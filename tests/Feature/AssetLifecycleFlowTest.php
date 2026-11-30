@@ -299,4 +299,30 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     $this->get(route('assets.index'))->assertOk()->assertSee('Loan Form');
     $this->get(route('asset-transactions.index'))->assertOk()->assertSee('Download Loan Form');
     $this->get(route('assets.show', $asset))->assertOk()->assertSee('Loan Form');
+
+    // 5. Verify loan_form blade omits / Administrator, / Supervisor, and address footer
+    $html = view('pdf.loan_form', [
+        'document_number' => 'LOAN-IT/2026/11/0001',
+        'borrower_name' => 'Andi Borrower',
+        'borrower_contact' => 'andi@example.com',
+        'department' => 'IT',
+        'location' => 'HQ',
+        'loan_date' => '30 Nov 2026',
+        'return_date' => '05 Dec 2026',
+        'purpose' => 'Client Demo',
+        'issued_by' => 'Dzul Khair Aropian',
+        'supervisor_name' => '',
+        'supervisor_position' => '',
+        'it_manager_name' => 'Afrizal Rajab',
+        'returned_at' => '',
+        'returned_by' => '',
+        'return_notes' => '',
+        'items' => [],
+    ])->render();
+
+    expect($html)->toContain('IT Support');
+    expect($html)->toContain('IT Manager');
+    expect($html)->not->toContain('/ Administrator');
+    expect($html)->not->toContain('/ Supervisor');
+    expect($html)->not->toContain('Jalan Rawa Gelam');
 });
