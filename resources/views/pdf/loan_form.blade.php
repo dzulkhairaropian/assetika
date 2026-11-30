@@ -1,272 +1,213 @@
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="utf-8">
     <title>Equipment Loan Form</title>
     <style>
         @page {
-            margin: 26px 34px 26px 34px;
+            margin: 22px 32px;
         }
+
         body {
             font-family: Arial, Helvetica, sans-serif;
-            font-size: 10px;
-            color: #111827;
+            font-size: 11.5px;
+            padding: 0 8px;
             line-height: 1.4;
-            margin: 0;
+            color: #111827;
+        }
+
+        .logo {
+            text-align: left;
+            margin-bottom: 4px;
+        }
+
+        .company-slogan {
+            text-align: right;
+            font-size: 10px;
+            margin-top: -24px;
+        }
+
+        .doc-title {
+            text-align: center;
+            font-weight: bold;
+            margin-top: 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        .doc-number {
+            text-align: center;
+            margin-bottom: 12px;
+            font-size: 11.5px;
+        }
+
+        .section-title {
+            font-weight: bold;
+            margin-top: 8px;
+            margin-bottom: 3px;
+        }
+
+        table.info-wrapper {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table.info-wrapper > tbody > tr > td {
+            vertical-align: top;
             padding: 0;
         }
 
-        /* Letterhead */
-        .letterhead {
+        table.info-table {
             width: 100%;
             border-collapse: collapse;
-            border-bottom: 2px solid #111827;
-            margin-bottom: 14px;
-        }
-        .letterhead td {
-            vertical-align: bottom;
-            padding-bottom: 8px;
-        }
-        .company-block {
-            text-align: right;
-        }
-        .company-name {
-            font-size: 11px;
-            font-weight: bold;
-            letter-spacing: 0.4px;
-            color: #111827;
-            text-transform: uppercase;
-        }
-        .company-dept {
-            font-size: 9px;
-            color: #4b5563;
-            margin-top: 2px;
         }
 
-        /* Document Title */
-        .title-row {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 12px;
-        }
-        .title-row td {
-            vertical-align: middle;
-        }
-        .doc-title {
-            font-size: 15px;
-            font-weight: bold;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-            color: #111827;
-        }
-        .doc-subtitle {
-            font-size: 9px;
-            color: #4b5563;
-            margin-top: 1px;
-        }
-        .doc-meta-box {
-            text-align: right;
-            font-size: 9.5px;
-            color: #111827;
-        }
-        .doc-no-value {
-            font-family: "Courier New", Courier, monospace;
-            font-weight: bold;
-            font-size: 10px;
+        table.info-table td {
+            padding: 2px 6px 2px 0 !important;
+            line-height: 1.3;
+            vertical-align: top;
         }
 
-        /* Section Label */
-        .section-label {
-            font-size: 9px;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            color: #111827;
-            border-bottom: 1px solid #111827;
-            padding-bottom: 3px;
-            margin: 12px 0 6px 0;
+        table.info-table td.lbl {
+            width: 102px;
+            white-space: nowrap;
         }
 
-        /* Standard Corporate Grid Tables */
-        .form-grid {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 10px;
-        }
-        .form-grid th,
-        .form-grid td {
-            border: 1px solid #9ca3af;
-            padding: 5px 7px;
-            font-size: 9.5px;
-            vertical-align: middle;
-        }
-        .form-grid td.label-cell {
-            width: 16%;
-            background-color: #f3f4f6;
-            color: #374151;
-            font-weight: bold;
-        }
-        .form-grid td.val-cell {
-            width: 34%;
-            color: #111827;
-            height: 16px;
+        table.info-table td.val {
+            border-bottom: 1px dotted #9ca3af;
         }
 
-        /* Equipment Table */
         .items-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 10px;
+            margin-top: 4px;
+            margin-bottom: 6px;
         }
+
         .items-table th {
-            border: 1px solid #6b7280;
+            border: 1px solid #374151;
             background-color: #f3f4f6;
             color: #111827;
-            font-size: 8.8px;
+            font-size: 10px;
             font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-            padding: 6px 6px;
+            padding: 4px 5px;
             text-align: left;
         }
+
         .items-table td {
-            border: 1px solid #9ca3af;
-            padding: 6px 6px;
-            font-size: 9.5px;
-            color: #111827;
+            border: 1px solid #6b7280;
+            padding: 4px 5px;
+            font-size: 10.5px;
+            line-height: 1.25;
             vertical-align: middle;
-            height: 23px;
+            height: 19px;
         }
+
         .text-center {
             text-align: center;
         }
-        .mono {
-            font-family: "Courier New", Courier, monospace;
-            font-weight: bold;
-        }
-        .sn-sub {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 8.2px;
-            font-weight: normal;
-            color: #4b5563;
-            margin-top: 1px;
+
+        .terms-block {
+            margin-top: 6px;
         }
 
-        /* Terms */
         .terms-list {
-            margin: 4px 0 10px 0;
-            padding-left: 16px;
-        }
-        .terms-list li {
-            font-size: 9px;
-            color: #374151;
-            margin-bottom: 2px;
-            line-height: 1.38;
+            margin: 3px 0 6px 0;
+            padding-left: 18px;
         }
 
-        /* Checkboxes */
+        .terms-list li {
+            font-size: 10.5px;
+            line-height: 1.3;
+            margin-bottom: 2px;
+        }
+
         .chk {
             display: inline-block;
             width: 8px;
             height: 8px;
-            border: 1px solid #374151;
-            margin-right: 4px;
+            border: 1px solid #111827;
+            margin-right: 3px;
             vertical-align: middle;
         }
 
-        /* Classic Corporate Signatures */
-        .sig-table {
+        .signature-area {
+            margin-top: 12px;
             width: 100%;
-            border-collapse: collapse;
-            margin-top: 18px;
         }
-        .sig-table td {
-            width: 33.33%;
-            text-align: center;
-            vertical-align: top;
-            padding: 0 10px;
-        }
-        .sig-role {
-            font-size: 9.5px;
-            color: #374151;
-            margin-bottom: 52px;
-        }
-        .sig-name {
-            font-size: 10px;
-            font-weight: bold;
-            color: #111827;
-            text-decoration: underline;
-        }
-        .sig-title {
-            font-size: 8.8px;
-            color: #4b5563;
-            margin-top: 2px;
+
+        .sig-space {
+            height: 44px;
         }
     </style>
 </head>
+
 <body>
-    <!-- Letterhead -->
-    <table class="letterhead">
+    <div class="logo">
+        <img src="{{ public_path('images/diastikalogo.png') }}" height="68px" />
+        <div class="company-slogan">
+            Your Partner for Best Solution
+        </div>
+    </div>
+
+    <div class="doc-title">EQUIPMENT LOAN FORM</div>
+    <div class="doc-number">
+        No.{{ $document_number }}
+    </div>
+
+    <div class="section-title">Borrower &amp; Loan Schedule:</div>
+    <table class="info-wrapper">
         <tr>
-            <td style="width: 45%;">
-                @if(file_exists(public_path('images/diastikalogo.png')))
-                    <img src="{{ public_path('images/diastikalogo.png') }}" height="44" alt="Company Logo">
-                @else
-                    <strong style="font-size: 14px;">ASSETIKA</strong>
-                @endif
+            <td style="width: 49%; padding-right: 12px;">
+                <table class="info-table">
+                    <tr>
+                        <td class="lbl">Borrower Name</td>
+                        <td style="width: 10px;">:</td>
+                        <td class="val">{{ $borrower_name ?: '' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Department</td>
+                        <td>:</td>
+                        <td class="val">{{ $department ?: '' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Email / Ext.</td>
+                        <td>:</td>
+                        <td class="val">{{ $borrower_contact ?: '' }}</td>
+                    </tr>
+                </table>
             </td>
-            <td style="width: 55%;" class="company-block">
-                <div class="company-name">PT. Diastika Biotekindo Tbk</div>
-                <div class="company-dept">IT Asset Management &bull; Your Partner for Best Solution</div>
+            <td style="width: 49%; padding-left: 12px;">
+                <table class="info-table">
+                    <tr>
+                        <td class="lbl">Loan Date</td>
+                        <td style="width: 10px;">:</td>
+                        <td class="val">{{ $loan_date ?: '' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Expected Return</td>
+                        <td>:</td>
+                        <td class="val">{{ $return_date ?: '' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Location</td>
+                        <td>:</td>
+                        <td class="val">{{ $location ?: '' }}</td>
+                    </tr>
+                </table>
             </td>
         </tr>
     </table>
-
-    <!-- Document Title & Reference -->
-    <table class="title-row">
+    <table class="info-table" style="margin-top: 2px;">
         <tr>
-            <td style="width: 60%;">
-                <div class="doc-title">Equipment Loan Form</div>
-                <div class="doc-subtitle">IT Asset &amp; Equipment Borrowing Record</div>
-            </td>
-            <td style="width: 40%;" class="doc-meta-box">
-                <div>Document No: <span class="doc-no-value">{{ $document_number }}</span></div>
-                @if(!empty($loan_date))
-                    <div style="font-size: 8.8px; color: #4b5563; margin-top: 2px;">Date: {{ $loan_date }}</div>
-                @endif
-            </td>
+            <td class="lbl">Purpose / Notes</td>
+            <td style="width: 10px;">:</td>
+            <td class="val">{{ $purpose ?: '' }}</td>
         </tr>
     </table>
 
-    <!-- 1. Borrower & Schedule -->
-    <div class="section-label">Borrower &amp; Loan Details</div>
-    <table class="form-grid">
-        <tr>
-            <td class="label-cell">Borrower Name</td>
-            <td class="val-cell"><strong>{{ $borrower_name ?: '' }}</strong></td>
-            <td class="label-cell">Loan Date</td>
-            <td class="val-cell">{{ $loan_date ?: '' }}</td>
-        </tr>
-        <tr>
-            <td class="label-cell">Department</td>
-            <td class="val-cell">{{ $department ?: '' }}</td>
-            <td class="label-cell">Expected Return</td>
-            <td class="val-cell">{{ $return_date ?: '' }}</td>
-        </tr>
-        <tr>
-            <td class="label-cell">Email / Ext.</td>
-            <td class="val-cell">{{ $borrower_contact ?: '' }}</td>
-            <td class="label-cell">Location / Site</td>
-            <td class="val-cell">{{ $location ?: '' }}</td>
-        </tr>
-        <tr>
-            <td class="label-cell">Purpose / Notes</td>
-            <td class="val-cell" colspan="3">{{ $purpose ?: '' }}</td>
-        </tr>
-    </table>
-
-    <!-- 2. Borrowed Equipment -->
-    <div class="section-label">Borrowed Equipment</div>
+    <div class="section-title" style="margin-top: 8px;">Borrowed Equipment Details:</div>
     <table class="items-table">
         <thead>
             <tr>
@@ -286,12 +227,12 @@
             @for($i = 0; $i < $totalRows; $i++)
                 @php $item = $items[$i] ?? null; @endphp
                 <tr>
-                    <td class="text-center">{{ $i + 1 }}</td>
-                    <td class="mono">
+                    <td class="text-center">{{ $i + 1 }}.</td>
+                    <td>
                         @if($item)
-                            {{ $item['asset_tag'] }}
+                            <strong>{{ $item['asset_tag'] }}</strong>
                             @if(!empty($item['serial_number']))
-                                <div class="sn-sub">S/N: {{ $item['serial_number'] }}</div>
+                                <div style="font-size: 9px; color: #4b5563;">S/N: {{ $item['serial_number'] }}</div>
                             @endif
                         @endif
                     </td>
@@ -299,7 +240,7 @@
                     <td class="text-center">{{ $item['qty'] ?? '' }}</td>
                     <td>{{ $item['accessories'] ?? '' }}</td>
                     <td>{{ $item['condition'] ?? '' }}</td>
-                    <td style="font-size: 8.8px; white-space: nowrap;">
+                    <td style="font-size: 9.5px; white-space: nowrap;">
                         <span class="chk"></span>Good &nbsp;
                         <span class="chk"></span>Issue
                     </td>
@@ -308,57 +249,83 @@
         </tbody>
     </table>
 
-    <!-- 3. Terms -->
-    <div class="section-label">Terms &amp; Responsibility</div>
-    <ol class="terms-list">
-        <li>The borrower assumes full responsibility for the care, physical security, and proper operational use of all borrowed equipment.</li>
-        <li>Equipment is strictly for official company business and must not be transferred to a third party without prior IT approval.</li>
-        <li>All borrowed items and included accessories must be returned to IT on or before the Expected Return Date stated above.</li>
-        <li>Any damage, malfunction, or loss occurring during the loan period must be reported to IT Support immediately.</li>
-    </ol>
+    <div class="terms-block">
+        <div class="section-title" style="font-size: 11px; text-transform: uppercase;">TERMS &amp; LOAN AGREEMENT</div>
+        <ol class="terms-list">
+            <li>The Borrower assumes full responsibility for the care, physical security, and proper operational use of all borrowed equipment.</li>
+            <li>Equipment is strictly for official company business and must not be transferred or lent to third parties without IT approval.</li>
+            <li>All borrowed items and included accessories must be returned to IT on or before the Expected Return Date stated above.</li>
+            <li>Any hardware damage, malfunction, or loss occurring during custody must be reported immediately to IT Support.</li>
+        </ol>
+    </div>
 
-    <!-- 4. Return Verification -->
-    <div class="section-label">Return Verification (Filled Upon Return)</div>
-    <table class="form-grid">
+    <div class="section-title" style="margin-top: 6px;">Return Verification (Filled Upon Return):</div>
+    <table class="info-wrapper">
         <tr>
-            <td class="label-cell">Returned Date</td>
-            <td class="val-cell">{{ $returned_at ?: '' }}</td>
-            <td class="label-cell">Received By</td>
-            <td class="val-cell">{{ $returned_by ?: '' }}</td>
+            <td style="width: 49%; padding-right: 12px;">
+                <table class="info-table">
+                    <tr>
+                        <td class="lbl">Returned Date</td>
+                        <td style="width: 10px;">:</td>
+                        <td class="val">{{ $returned_at ?: '' }}</td>
+                    </tr>
+                </table>
+            </td>
+            <td style="width: 49%; padding-left: 12px;">
+                <table class="info-table">
+                    <tr>
+                        <td class="lbl">Received By</td>
+                        <td style="width: 10px;">:</td>
+                        <td class="val">{{ $returned_by ?: '' }}</td>
+                    </tr>
+                </table>
+            </td>
         </tr>
+    </table>
+    <table class="info-table" style="margin-top: 2px;">
         <tr>
-            <td class="label-cell">Return Status</td>
-            <td class="val-cell" colspan="3">
-                <span class="chk"></span>Complete &amp; Good Condition &nbsp;&nbsp;&nbsp;&nbsp;
-                <span class="chk"></span>Minor Issue &nbsp;&nbsp;&nbsp;&nbsp;
+            <td class="lbl">Return Status</td>
+            <td style="width: 10px;">:</td>
+            <td style="padding-top: 3px;">
+                <span class="chk"></span>Complete &amp; Good Condition &nbsp;&nbsp;&nbsp;
+                <span class="chk"></span>Minor Issue &nbsp;&nbsp;&nbsp;
                 <span class="chk"></span>Damaged / Missing Parts
             </td>
         </tr>
         <tr>
-            <td class="label-cell">Return Notes</td>
-            <td class="val-cell" colspan="3">{{ $return_notes ?: '' }}</td>
+            <td class="lbl">Return Notes</td>
+            <td>:</td>
+            <td class="val">{{ $return_notes ?: '' }}</td>
         </tr>
     </table>
 
-    <!-- Signatures -->
-    <table class="sig-table">
-        <tr>
-            <td>
-                <div class="sig-role">Borrower,</div>
-                <div class="sig-name">{{ $borrower_name ?: '________________________' }}</div>
-                <div class="sig-title">{{ $department ?: 'User / Recipient' }}</div>
-            </td>
-            <td>
-                <div class="sig-role">Issued By,</div>
-                <div class="sig-name">{{ $issued_by ?: '________________________' }}</div>
-                <div class="sig-title">IT Support</div>
-            </td>
-            <td>
-                <div class="sig-role">Approved / Knowing,</div>
-                <div class="sig-name">{{ $supervisor_name ?: ($it_manager_name ?? 'Afrizal Rajab') }}</div>
-                <div class="sig-title">{{ $supervisor_position ?: 'IT Manager' }}</div>
-            </td>
-        </tr>
-    </table>
+    <p style="margin: 6px 0 4px 0;">Thus, this Equipment Loan Form is made and used as it should.</p>
+
+    <div class="signature-area">
+        <table style="width: 100%; border: none; border-collapse: collapse;">
+            <tr>
+                <td style="width: 33.33%; text-align: center; vertical-align: top; border: none; padding: 0 6px;">
+                    Borrower,
+                    <div class="sig-space"></div>
+                    <div style="font-weight: bold; text-decoration: underline;">({{ $borrower_name ?: '________________________' }})</div>
+                    <div style="font-size: 10.5px; color: #4b5563;">{{ $department ?: 'User / Recipient' }}</div>
+                </td>
+                <td style="width: 33.33%; text-align: center; vertical-align: top; border: none; padding: 0 6px;">
+                    Issued By,
+                    <div class="sig-space"></div>
+                    <div style="font-weight: bold; text-decoration: underline;">({{ $issued_by ?: '________________________' }})</div>
+                    <div style="font-size: 10.5px; color: #4b5563;">IT Support</div>
+                </td>
+                <td style="width: 33.33%; text-align: center; vertical-align: top; border: none; padding: 0 6px;">
+                    Approved / Knowing,
+                    <div class="sig-space"></div>
+                    <div style="font-weight: bold; text-decoration: underline;">({{ $supervisor_name ?: ($it_manager_name ?? 'Afrizal Rajab') }})</div>
+                    <div style="font-size: 10.5px; color: #4b5563;">{{ $supervisor_position ?: 'IT Manager' }}</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
 </body>
+
 </html>
