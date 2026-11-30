@@ -1,370 +1,275 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-    <meta charset="utf-8">
     <title>Minutes of Handover</title>
     <style>
-        @page {
-            margin: 26px 34px 26px 34px;
-        }
         body {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 10px;
-            color: #111827;
-            line-height: 1.4;
-            margin: 0;
-            padding: 0;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            padding: 5px 20px;
+            line-height: 1.6;
         }
 
-        /* Letterhead */
-        .letterhead {
-            width: 100%;
-            border-collapse: collapse;
-            border-bottom: 2px solid #111827;
-            margin-bottom: 14px;
-        }
-        .letterhead td {
-            vertical-align: bottom;
-            padding-bottom: 8px;
-        }
-        .company-block {
-            text-align: right;
-        }
-        .company-name {
-            font-size: 11px;
-            font-weight: bold;
-            letter-spacing: 0.4px;
-            color: #111827;
-            text-transform: uppercase;
-        }
-        .company-dept {
-            font-size: 9px;
-            color: #4b5563;
-            margin-top: 2px;
-        }
-
-        /* Document Title */
-        .title-row {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 10px;
-        }
-        .title-row td {
-            vertical-align: middle;
-        }
-        .doc-title {
-            font-size: 15px;
-            font-weight: bold;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-            color: #111827;
-        }
-        .doc-subtitle {
-            font-size: 9px;
-            color: #4b5563;
-            margin-top: 1px;
-        }
-        .doc-meta-box {
-            text-align: right;
-            font-size: 9.5px;
-            color: #111827;
-        }
-        .doc-no-value {
-            font-family: "Courier New", Courier, monospace;
-            font-weight: bold;
-            font-size: 10px;
-        }
-
-        .intro-text {
-            font-size: 9.5px;
-            color: #1f2937;
-            margin: 0 0 10px 0;
-            line-height: 1.45;
-        }
-
-        /* Section Label */
-        .section-label {
-            font-size: 9px;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            color: #111827;
-            border-bottom: 1px solid #111827;
-            padding-bottom: 3px;
-            margin: 11px 0 6px 0;
-        }
-
-        /* Standard Corporate Grid Tables */
-        .form-grid {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 8px;
-        }
-        .form-grid td {
-            border: 1px solid #9ca3af;
-            padding: 5px 7px;
-            font-size: 9.5px;
-            vertical-align: top;
-        }
-        .form-grid td.label-cell {
-            width: 17%;
-            background-color: #f3f4f6;
-            color: #374151;
-            font-weight: bold;
-        }
-        .form-grid td.val-cell {
-            width: 33%;
-            color: #111827;
-        }
-
-        /* Asset Summary Table */
-        .items-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 8px;
-        }
-        .items-table th {
-            border: 1px solid #6b7280;
-            background-color: #f3f4f6;
-            color: #111827;
-            font-size: 8.8px;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-            padding: 6px;
+        .logo {
             text-align: left;
+            margin-bottom: 5px;
         }
-        .items-table td {
-            border: 1px solid #9ca3af;
-            padding: 6px;
-            font-size: 9.5px;
-            color: #111827;
-            vertical-align: middle;
+
+        .company-slogan {
+            text-align: right;
+            font-size: 10px;
+            margin-top: -30px;
         }
-        .text-center {
+
+        .doc-title {
             text-align: center;
+            font-weight: bold;
+            margin-top: 20px;
+            font-size: 15px;
+            text-transform: uppercase;
         }
-        .mono {
-            font-family: "Courier New", Courier, monospace;
+
+        .doc-number {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        table.info-table td {
+            padding: 0px 0 !important;
+            line-height: 1.2;
+        }
+
+        .section-title {
             font-weight: bold;
         }
 
-        /* Terms */
-        .terms-list {
-            margin: 4px 0 10px 0;
-            padding-left: 16px;
-        }
-        .terms-list li {
-            font-size: 9px;
-            color: #374151;
-            margin-bottom: 2px;
-            line-height: 1.38;
-        }
-
-        /* Classic Corporate Signatures */
-        .sig-table {
+        .spec-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 14px;
         }
-        .sig-table td {
-            width: 50%;
-            text-align: center;
+
+        .spec-table td {
+            padding: 0px !important;
+            line-height: 1.15;
             vertical-align: top;
-            padding: 4px 12px;
         }
-        .sig-role {
-            font-size: 9.5px;
-            color: #374151;
-            margin-bottom: 46px;
+
+        .signature-area {
+            margin-top: 10px;
+            width: 100%;
         }
-        .sig-knowing-heading {
-            font-size: 9px;
+
+        .signature-box {
+            width: 32%;
+            text-align: center;
+            float: left;
+        }
+
+        .signature-name {
+            margin-top: 45px;
             font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            color: #111827;
-            padding-top: 12px;
-            padding-bottom: 4px;
-        }
-        .sig-name {
-            font-size: 10px;
-            font-weight: bold;
-            color: #111827;
             text-decoration: underline;
         }
-        .sig-title {
-            font-size: 8.8px;
-            color: #4b5563;
-            margin-top: 2px;
+
+        .clearfix::after {
+            content: "";
+            clear: both;
+            display: table;
+        }
+
+        footer {
+            margin-top: 80px;
+            font-size: 10px;
         }
     </style>
 </head>
+
 <body>
     @php
         $handoverDate = $checkout->checked_out_at ?? $checkout->created_at ?? now();
-        $docSeqNo = 'No.'.$sequence_number.'/IT/'.$company_code.'/HD/'.$handoverDate->format('m').'/'.$handoverDate->format('Y');
-        $giverDept = $giver->department?->name ?? 'IT Department';
-        $receiverDept = $checkout->department?->name ?? $receiver->department?->name ?? '—';
-        $handoverLocation = $checkout->location?->name ?? $asset->location?->name ?? '—';
+        $specNo = 8;
     @endphp
 
-    <!-- Letterhead -->
-    <table class="letterhead">
-        <tr>
-            <td style="width: 45%;">
-                @if(file_exists(public_path('images/diastikalogo.png')))
-                    <img src="{{ public_path('images/diastikalogo.png') }}" height="44" alt="Company Logo">
-                @else
-                    <strong style="font-size: 14px;">ASSETIKA</strong>
-                @endif
-            </td>
-            <td style="width: 55%;" class="company-block">
-                <div class="company-name">PT. Diastika Biotekindo Tbk</div>
-                <div class="company-dept">IT Asset Management &bull; Your Partner for Best Solution</div>
-            </td>
-        </tr>
-    </table>
+    <div class="logo">
+        <img src="{{ public_path('images/diastikalogo.png') }}" height="100px" />
+        <div class="company-slogan">
+            Your Partner for Best Solution
+        </div>
+    </div>
 
-    <!-- Document Title & Reference -->
-    <table class="title-row">
-        <tr>
-            <td style="width: 56%;">
-                <div class="doc-title">Minutes of Handover</div>
-                <div class="doc-subtitle">Berita Acara Serah Terima Aset IT (BAST Checkout)</div>
-            </td>
-            <td style="width: 44%;" class="doc-meta-box">
-                <div>Document No: <span class="doc-no-value">{{ $docSeqNo }}</span></div>
-                <div style="font-size: 8.8px; color: #4b5563; margin-top: 2px;">Handover Date: {{ $handoverDate->format('d M Y, H:i') }}</div>
-            </td>
-        </tr>
-    </table>
+    <div class="doc-title">MINUTES OF HANDOVER</div>
+    <div class="doc-number">
+        No.{{ $sequence_number }}/IT/{{ $company_code }}/HD/{{ $handoverDate->format('m') }}/{{ $handoverDate->format('Y') }}
+    </div>
 
-    <p class="intro-text">
-        On <strong>{{ $day }}</strong>, <strong>{{ $date }} {{ $month }} {{ $year }}</strong>, an official IT asset handover for
-        <strong>{{ trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? 'IT Asset')) }}</strong>
-        has been executed between the following parties:
+    <p>On the day <strong>{{ $day }}</strong> date <strong>{{ $date }}</strong> months
+        <strong>{{ $month }}</strong>
+        in
+        <strong>{{ $year }}</strong> the handover of <strong>{{ $asset->product->name ?? 'Asset' }}</strong> has
+        been carried
+        out
+        well between:
     </p>
 
-    <!-- 1. Parties -->
-    <div class="section-label">Parties Involved</div>
-    <table class="form-grid">
+    <table class="info-table" style="margin-top: -10px">
         <tr>
-            <td class="label-cell">First Party (Giver)</td>
-            <td class="val-cell"><strong>{{ $giver->name }}</strong></td>
-            <td class="label-cell">Second Party (Receiver)</td>
-            <td class="val-cell"><strong>{{ $receiver->name }}</strong></td>
+            <td>Name</td>
+            <td>: {{ $giver->name }}</td>
         </tr>
         <tr>
-            <td class="label-cell">Position</td>
-            <td class="val-cell">{{ $giver->position?->name ?? $giver_position }}</td>
-            <td class="label-cell">Position</td>
-            <td class="val-cell">{{ $receiver->position?->name ?? $receiver_position }}</td>
+            <td>Position</td>
+            <td>:
+                @if ($giver->position)
+                    {{ $giver->position->name }}
+                @else
+                    {{ $giver_position }}
+                @endif
+            </td>
         </tr>
         <tr>
-            <td class="label-cell">Department</td>
-            <td class="val-cell">{{ $giverDept }}</td>
-            <td class="label-cell">Department</td>
-            <td class="val-cell">{{ $receiverDept }}</td>
-        </tr>
-        <tr>
-            <td class="label-cell">Email</td>
-            <td class="val-cell">{{ $giver->email ?? '—' }}</td>
-            <td class="label-cell">Email / Location</td>
-            <td class="val-cell">{{ $receiver->email ?? '—' }} &bull; {{ $handoverLocation }}</td>
+            <td>Department</td>
+            <td>: {{ $giver->department?->name ?? 'IT Department' }}</td>
         </tr>
     </table>
+    <div class="section-title">As a FIRST PARTY,</div>
 
-    <!-- 2. Asset Summary & Technical Specifications -->
-    <div class="section-label">Handed Over Equipment Details</div>
-    <table class="items-table">
-        <thead>
-            <tr>
-                <th style="width: 22%;">Asset Tag</th>
-                <th style="width: 28%;">Brand &amp; Model</th>
-                <th style="width: 14%;">Category</th>
-                <th style="width: 20%;">Serial Number (S/N)</th>
-                <th style="width: 6%;" class="text-center">Qty</th>
-                <th style="width: 10%;">Condition</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td class="mono">{{ $asset->asset_tag }}</td>
-                <td>{{ trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? '—')) }}</td>
-                <td>{{ $asset->product?->category?->name ?? '—' }}</td>
-                <td class="mono">{{ $asset->serial_number ?: '—' }}</td>
-                <td class="text-center">1</td>
-                <td>{{ $asset->condition_report ?? 'Good' }}</td>
-            </tr>
-        </tbody>
+    <div class="section-title">With</div>
+    <table class="info-table">
+        <tr>
+            <td>Name</td>
+            <td>: {{ $receiver->name }}</td>
+        </tr>
+        <tr>
+            <td>Position</td>
+            <td>:
+                @if ($receiver->position)
+                    {{ $receiver->position->name }}
+                @else
+                    {{ $receiver_position }}
+                @endif
+            </td>
+        </tr>
+        <tr>
+            <td>Department</td>
+            <td>: {{ $checkout->department?->name ?? $receiver->department?->name ?? '-' }}</td>
+        </tr>
+        <tr>
+            <td>Location</td>
+            <td>: {{ $checkout->location?->name ?? $asset->location?->name ?? '-' }}</td>
+        </tr>
     </table>
+    <div class="section-title">As a SECOND PARTY,</div>
 
-    <table class="form-grid">
+    <div class="section-title" style="margin-top: 10px">Asset Specifications:</div>
+    <table class="spec-table">
         <tr>
-            <td class="label-cell">Device Hostname</td>
-            <td class="val-cell mono">{{ $asset->device_name ?: '—' }}</td>
-            <td class="label-cell">Operating System</td>
-            <td class="val-cell">{{ $asset->operatingSystem?->name ?? '—' }}</td>
+            <td>1.</td>
+            <td>Brand</td>
+            <td>: {{ $asset->product->brand->name ?? '-' }}</td>
         </tr>
         <tr>
-            <td class="label-cell">Specifications</td>
-            <td class="val-cell" colspan="3">{{ $asset->specification ?: '—' }}</td>
+            <td>2.</td>
+            <td>Type</td>
+            <td>: {{ $asset->product->name ?? '-' }}</td>
         </tr>
         <tr>
-            <td class="label-cell">Completeness / Acc.</td>
-            <td class="val-cell">{{ $asset->accessories ?: '—' }}</td>
-            <td class="label-cell">Assignment Term</td>
-            <td class="val-cell">{{ $checkout->expected_return_date ? 'Temporary (Due '.$checkout->expected_return_date->format('d M Y').')' : 'Standard Operational Assignment' }}</td>
+            <td>3.</td>
+            <td>Asset Tag</td>
+            <td>: {{ $asset->asset_tag }}</td>
         </tr>
+        <tr>
+            <td>4.</td>
+            <td>Specifications</td>
+            <td>: {{ $asset->specification ?? '-' }}</td>
+        </tr>
+        <tr>
+            <td>5.</td>
+            <td>Serial Number</td>
+            <td>: {{ $asset->serial_number ?? '-' }}</td>
+        </tr>
+        <tr>
+            <td>6.</td>
+            <td>Completeness</td>
+            <td>: {{ $asset->accessories ?? '-' }}</td>
+        </tr>
+        <tr>
+            <td>7.</td>
+            <td>Condition</td>
+            <td>: {{ $asset->condition_report ?? 'Good' }}</td>
+        </tr>
+        <tr>
+            <td>{{ $specNo++ }}.</td>
+            <td>Device Name</td>
+            <td>: {{ $asset->device_name ?? '-' }}</td>
+        </tr>
+        <tr>
+            <td>{{ $specNo++ }}.</td>
+            <td>Operating System</td>
+            <td>: {{ $asset->operatingSystem?->name ?? '-' }}</td>
+        </tr>
+        @if($checkout->expected_return_date)
+            <tr>
+                <td>{{ $specNo++ }}.</td>
+                <td>Expected Return</td>
+                <td>: {{ $checkout->expected_return_date->format('d M Y') }}</td>
+            </tr>
+        @endif
         @if(!empty($checkout->checkout_notes))
             <tr>
-                <td class="label-cell">Handover Notes</td>
-                <td class="val-cell" colspan="3">{{ $checkout->checkout_notes }}</td>
+                <td>{{ $specNo++ }}.</td>
+                <td>Notes</td>
+                <td>: {{ $checkout->checkout_notes }}</td>
             </tr>
         @endif
     </table>
 
-    <!-- 3. Terms -->
-    <div class="section-label">Terms &amp; Handover Agreement</div>
-    <ol class="terms-list">
-        <li>The Second Party confirms receipt of the above IT asset and all listed completeness/accessories in good working condition.</li>
-        <li>The asset shall be used strictly for official company operations and must not be transferred or lent to third parties without IT approval.</li>
-        <li>Any hardware damage, malfunction, or loss occurring during custody must be reported immediately to IT Support.</li>
-        <li>The asset and all accessories must be returned to IT Support upon role transfer, employment termination, or hardware replacement.</li>
-    </ol>
+    <p>Thus, the Handover Minutes are made and used as they should.</p>
 
-    <!-- Signatures -->
-    <table class="sig-table">
-        <tr>
-            <td>
-                <div class="sig-role">Submitted By (First Party),</div>
-                <div class="sig-name">({{ $giver->name }})</div>
-                <div class="sig-title">{{ $giver->position?->name ?? $giver_position }}</div>
-            </td>
-            <td>
-                <div class="sig-role">Received By (Second Party),</div>
-                <div class="sig-name">({{ $receiver->name }})</div>
-                <div class="sig-title">{{ $receiver->position?->name ?? $receiver_position }}</div>
-            </td>
-        </tr>
-        <tr>
-            <td colspan="2" class="sig-knowing-heading">Knowing &amp; Approved By</td>
-        </tr>
-        <tr>
-            <td @if(empty($supervisor_name)) colspan="2" @endif>
-                <div class="sig-role" style="margin-bottom: 42px;">&nbsp;</div>
-                <div class="sig-name">({{ $it_manager_name ?? 'Afrizal Rajab' }})</div>
-                <div class="sig-title">{{ $it_manager_position ?? 'IT Manager' }}</div>
-            </td>
-            @if(!empty($supervisor_name))
-                <td>
-                    <div class="sig-role" style="margin-bottom: 42px;">&nbsp;</div>
-                    <div class="sig-name">({{ $supervisor_name }})</div>
-                    <div class="sig-title">{{ $supervisor_position ?? 'Supervisor' }}</div>
+    <div class="signature-area clearfix" style="margin-top: 15px;">
+        <table style="width: 100%; border: none; border-collapse: collapse;">
+            <tr>
+                <td style="width: 50%; text-align: center; vertical-align: top; border: none; padding: 0;">
+                    The Submitted,<br><br><br><br><br>
+                    <div style="font-weight: bold; text-decoration: underline;">({{ $giver->name }})</div>
+                    <div style="font-size: 11px; color: #4b5563;">{{ $giver->position?->name ?? $giver_position ?? '' }}</div>
                 </td>
-            @endif
-        </tr>
-    </table>
+                <td style="width: 50%; text-align: center; vertical-align: top; border: none; padding: 0;">
+                    The Receiver,<br><br><br><br><br>
+                    <div style="font-weight: bold; text-decoration: underline;">({{ $receiver->name }})</div>
+                    <div style="font-size: 11px; color: #4b5563;">{{ $receiver->position?->name ?? $receiver_position ?? '' }}</div>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" style="text-align: center; border: none; padding-top: 20px; padding-bottom: 5px;">
+                    <strong style="text-transform: uppercase; font-size: 12px;">Knowing</strong>
+                </td>
+            </tr>
+            <tr>
+                <td style="width: 50%; text-align: center; vertical-align: top; border: none; padding: 0;">
+                    <br><br><br><br>
+                    <div style="font-weight: bold; text-decoration: underline;">({{ $it_manager_name ?? 'Afrizal Rajab' }})</div>
+                    <div style="font-size: 11px; color: #4b5563;">{{ $it_manager_position ?? 'IT Manager' }}</div>
+                </td>
+                <td style="width: 50%; text-align: center; vertical-align: top; border: none; padding: 0;">
+                    @if(!empty($supervisor_name))
+                        <br><br><br><br>
+                        <div style="font-weight: bold; text-decoration: underline;">({{ $supervisor_name }})</div>
+                        <div style="font-size: 11px; color: #4b5563;">{{ $supervisor_position ?? 'Supervisor' }}</div>
+                    @endif
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <footer>
+        Jalan Rawa Gelam V Blok L, Kav 11-13, Gedung Etana Lantai 3,<br>
+        Kelurahan Jatinegara, Kecamatan Cakung, Jakarta Timur,<br>
+        DKI Jakarta, 13930<br>
+        T: (+62) 21 38865038 - 38865045 - 38865047<br>
+        E: customer.service@diastika.co.id &nbsp;&nbsp; www.diastika.co.id
+    </footer>
+
 </body>
+
 </html>
