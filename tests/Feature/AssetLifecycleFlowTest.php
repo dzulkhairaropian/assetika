@@ -330,10 +330,11 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     $bastResponse = $this->get(route('assets.bast', [$asset, $checkout]));
     $bastResponse->assertOk();
     $bastResponse->assertHeader('content-type', 'application/pdf');
-    expect($bastResponse->headers->get('content-disposition'))->toContain('BAST-Checkout_ACM-NB-260501-001_Andi-Borrower_');
+    $expectedPrefix = sprintf('ACM-HD-%s-%s-001-Andi-Borrower.pdf', now()->format('m'), now()->format('Y'));
+    expect($bastResponse->headers->get('content-disposition'))->toContain($expectedPrefix);
 
     $bastHtml = view('pdf.bast', [
-        'asset' => $asset->load(['product.brand', 'product.category', 'operatingSystem', 'location']),
+        'asset' => $asset->load(['product.brand', 'product.category', 'location']),
         'checkout' => $checkout->load(['department', 'location', 'checkedOutByUser.position', 'checkedOutByUser.department', 'checkedOutToUser.position', 'checkedOutToUser.department']),
         'sequence_number' => '001',
         'company_code' => 'ACM',
@@ -352,5 +353,6 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     ])->render();
 
     expect($bastHtml)->toContain('TERMS &amp; HANDOVER AGREEMENT');
+    expect($bastHtml)->not->toContain('Operating System');
     expect($bastHtml)->not->toContain('Jalan Rawa Gelam');
 });

@@ -210,11 +210,6 @@
             <td>Device Name</td>
             <td>: {{ $asset->device_name ?? '-' }}</td>
         </tr>
-        <tr>
-            <td>{{ $specNo++ }}.</td>
-            <td>Operating System</td>
-            <td>: {{ $asset->operatingSystem?->name ?? '-' }}</td>
-        </tr>
         @if($checkout->expected_return_date)
             <tr>
                 <td>{{ $specNo++ }}.</td>

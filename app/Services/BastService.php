@@ -57,9 +57,9 @@ class BastService
                 'supervisor_position' => $supervisorPosition,
             ]);
 
-            $safeTag = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) ($asset->asset_tag ?? 'Asset'));
             $safeUser = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) ($user->name ?? 'User'));
-            $fileName = trim("BAST-Return_{$safeTag}_{$safeUser}_{$dateForBast->format('Y-m-d')}", '-').'.pdf';
+            $safeUser = trim((string) $safeUser, '-') ?: 'User';
+            $fileName = sprintf('%s-RT-%s-%s-%s-%s.pdf', $companyCode, $dateForBast->format('m'), $dateForBast->format('Y'), $seqStr, $safeUser);
 
             return $pdf->download($fileName);
         }
@@ -100,9 +100,9 @@ class BastService
             'supervisor_position' => $supervisorPosition,
         ])->setPaper('a4', 'portrait');
 
-        $safeTag = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) ($asset->asset_tag ?? 'Asset'));
         $safeUser = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) ($receiver->name ?? 'User'));
-        $fileName = trim("BAST-Checkout_{$safeTag}_{$safeUser}_{$dateForBast->format('Y-m-d')}", '-').'.pdf';
+        $safeUser = trim((string) $safeUser, '-') ?: 'User';
+        $fileName = sprintf('%s-HD-%s-%s-%s-%s.pdf', $companyCode, $dateForBast->format('m'), $dateForBast->format('Y'), $seqStr, $safeUser);
 
         return $pdf->download($fileName);
     }
