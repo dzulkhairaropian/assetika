@@ -13,8 +13,8 @@ class BastService
 {
     public static function generateBastPdf(Asset $asset, AssetCheckout $checkout): Response
     {
-        $asset->load(['product.brand', 'product.category', 'department.company', 'assignedToUser.position']);
-        $checkout->load(['checkedOutByUser.position', 'checkedOutToUser.position', 'checkedInByUser.position', 'supervisor.position']);
+        $asset->load(['product.brand', 'product.category', 'department.company', 'location', 'operatingSystem', 'assignedToUser.position']);
+        $checkout->load(['checkedOutByUser.position', 'checkedOutByUser.department', 'checkedOutToUser.position', 'checkedOutToUser.department', 'checkedInByUser.position', 'supervisor.position', 'department', 'location']);
 
         $companyCode = optional(optional($asset->department)->company)->code ?? 'DB';
 
@@ -89,14 +89,14 @@ class BastService
             'month' => $dateForBast->format('F'),
             'year' => $dateForBast->format('Y'),
             'giver' => $giver,
-            'giver_position' => $giver->position?->name ?? 'IT Staff',
+            'giver_position' => $giver->position?->name ?? 'IT Support',
             'receiver' => $receiver,
             'receiver_position' => $receiver->position?->name ?? 'Staff',
             'it_manager_name' => 'Afrizal Rajab',
             'it_manager_position' => 'IT Manager',
             'supervisor_name' => $supervisorName,
             'supervisor_position' => $supervisorPosition,
-        ]);
+        ])->setPaper('a4', 'portrait');
 
         $fileName = 'BAST-IT-'.str_replace(' ', '-', $receiver->name ?? 'User').'-'.$dateForBast->format('Ymd').'.pdf';
 

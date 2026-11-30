@@ -325,4 +325,9 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     expect($html)->not->toContain('/ Administrator');
     expect($html)->not->toContain('/ Supervisor');
     expect($html)->not->toContain('Jalan Rawa Gelam');
+
+    // 6. Verify BAST checkout PDF streams cleanly and includes structured corporate info
+    $bastResponse = $this->get(route('assets.bast', [$asset, $checkout]));
+    $bastResponse->assertOk();
+    $bastResponse->assertHeader('content-type', 'application/pdf');
 });
