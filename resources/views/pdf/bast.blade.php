@@ -2,57 +2,86 @@
 <html>
 
 <head>
+    <meta charset="utf-8">
     <title>Minutes of Handover</title>
     <style>
+        @page {
+            margin: 22px 32px;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            font-size: 14px;
-            padding: 5px 20px;
-            line-height: 1.6;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11.5px;
+            padding: 0 8px;
+            line-height: 1.4;
+            color: #111827;
         }
 
         .logo {
             text-align: left;
-            margin-bottom: 5px;
+            margin-bottom: 4px;
         }
 
         .company-slogan {
             text-align: right;
             font-size: 10px;
-            margin-top: -30px;
+            margin-top: -24px;
         }
 
         .doc-title {
             text-align: center;
             font-weight: bold;
-            margin-top: 20px;
-            font-size: 15px;
+            margin-top: 10px;
+            font-size: 14px;
             text-transform: uppercase;
         }
 
         .doc-number {
             text-align: center;
-            margin-bottom: 25px;
+            margin-bottom: 12px;
+            font-size: 11.5px;
+        }
+
+        table.info-table {
+            border-collapse: collapse;
         }
 
         table.info-table td {
-            padding: 0px 0 !important;
-            line-height: 1.2;
+            padding: 1px 8px 1px 0 !important;
+            line-height: 1.25;
+            vertical-align: top;
         }
 
         .section-title {
             font-weight: bold;
+            margin-top: 4px;
         }
 
         .spec-table {
             width: 100%;
             border-collapse: collapse;
+            margin-top: 2px;
         }
 
         .spec-table td {
-            padding: 0px !important;
-            line-height: 1.15;
+            padding: 1.5px 4px 1.5px 0 !important;
+            line-height: 1.22;
             vertical-align: top;
+        }
+
+        .terms-block {
+            margin-top: 8px;
+        }
+
+        .terms-list {
+            margin: 3px 0 6px 0;
+            padding-left: 18px;
+        }
+
+        .terms-list li {
+            font-size: 10.5px;
+            line-height: 1.3;
+            margin-bottom: 2px;
         }
 
         .signature-area {
@@ -60,27 +89,8 @@
             width: 100%;
         }
 
-        .signature-box {
-            width: 32%;
-            text-align: center;
-            float: left;
-        }
-
-        .signature-name {
-            margin-top: 45px;
-            font-weight: bold;
-            text-decoration: underline;
-        }
-
-        .clearfix::after {
-            content: "";
-            clear: both;
-            display: table;
-        }
-
-        footer {
-            margin-top: 80px;
-            font-size: 10px;
+        .sig-space {
+            height: 44px;
         }
     </style>
 </head>
@@ -92,7 +102,7 @@
     @endphp
 
     <div class="logo">
-        <img src="{{ public_path('images/diastikalogo.png') }}" height="100px" />
+        <img src="{{ public_path('images/diastikalogo.png') }}" height="68px" />
         <div class="company-slogan">
             Your Partner for Best Solution
         </div>
@@ -103,18 +113,15 @@
         No.{{ $sequence_number }}/IT/{{ $company_code }}/HD/{{ $handoverDate->format('m') }}/{{ $handoverDate->format('Y') }}
     </div>
 
-    <p>On the day <strong>{{ $day }}</strong> date <strong>{{ $date }}</strong> months
-        <strong>{{ $month }}</strong>
-        in
-        <strong>{{ $year }}</strong> the handover of <strong>{{ $asset->product->name ?? 'Asset' }}</strong> has
-        been carried
-        out
-        well between:
+    <p style="margin: 0 0 8px 0;">
+        On the day <strong>{{ $day }}</strong> date <strong>{{ $date }}</strong> months
+        <strong>{{ $month }}</strong> in <strong>{{ $year }}</strong> the handover of
+        <strong>{{ $asset->product->name ?? 'Asset' }}</strong> has been carried out well between:
     </p>
 
-    <table class="info-table" style="margin-top: -10px">
+    <table class="info-table">
         <tr>
-            <td>Name</td>
+            <td style="width: 90px;">Name</td>
             <td>: {{ $giver->name }}</td>
         </tr>
         <tr>
@@ -134,10 +141,10 @@
     </table>
     <div class="section-title">As a FIRST PARTY,</div>
 
-    <div class="section-title">With</div>
+    <div class="section-title" style="margin-top: 6px;">With</div>
     <table class="info-table">
         <tr>
-            <td>Name</td>
+            <td style="width: 90px;">Name</td>
             <td>: {{ $receiver->name }}</td>
         </tr>
         <tr>
@@ -161,11 +168,11 @@
     </table>
     <div class="section-title">As a SECOND PARTY,</div>
 
-    <div class="section-title" style="margin-top: 10px">Asset Specifications:</div>
+    <div class="section-title" style="margin-top: 8px;">Asset Specifications:</div>
     <table class="spec-table">
         <tr>
-            <td>1.</td>
-            <td>Brand</td>
+            <td style="width: 20px;">1.</td>
+            <td style="width: 125px;">Brand</td>
             <td>: {{ $asset->product->brand->name ?? '-' }}</td>
         </tr>
         <tr>
@@ -224,51 +231,55 @@
         @endif
     </table>
 
-    <p>Thus, the Handover Minutes are made and used as they should.</p>
+    <div class="terms-block">
+        <div class="section-title" style="font-size: 11px; text-transform: uppercase;">TERMS &amp; HANDOVER AGREEMENT</div>
+        <ol class="terms-list">
+            <li>The Second Party confirms receipt of the above IT asset and all listed completeness/accessories in good working condition.</li>
+            <li>The asset shall be used strictly for official company operations and must not be transferred or lent to third parties without IT approval.</li>
+            <li>Any hardware damage, malfunction, or loss occurring during custody must be reported immediately to IT Support.</li>
+            <li>The asset and all accessories must be returned to IT Support upon role transfer, employment termination, or hardware replacement.</li>
+        </ol>
+    </div>
 
-    <div class="signature-area clearfix" style="margin-top: 15px;">
+    <p style="margin: 4px 0 6px 0;">Thus, the Handover Minutes are made and used as they should.</p>
+
+    <div class="signature-area">
         <table style="width: 100%; border: none; border-collapse: collapse;">
             <tr>
                 <td style="width: 50%; text-align: center; vertical-align: top; border: none; padding: 0;">
-                    The Submitted,<br><br><br><br><br>
+                    The Submitted,
+                    <div class="sig-space"></div>
                     <div style="font-weight: bold; text-decoration: underline;">({{ $giver->name }})</div>
-                    <div style="font-size: 11px; color: #4b5563;">{{ $giver->position?->name ?? $giver_position ?? '' }}</div>
+                    <div style="font-size: 10.5px; color: #4b5563;">{{ $giver->position?->name ?? $giver_position ?? '' }}</div>
                 </td>
                 <td style="width: 50%; text-align: center; vertical-align: top; border: none; padding: 0;">
-                    The Receiver,<br><br><br><br><br>
+                    The Receiver,
+                    <div class="sig-space"></div>
                     <div style="font-weight: bold; text-decoration: underline;">({{ $receiver->name }})</div>
-                    <div style="font-size: 11px; color: #4b5563;">{{ $receiver->position?->name ?? $receiver_position ?? '' }}</div>
+                    <div style="font-size: 10.5px; color: #4b5563;">{{ $receiver->position?->name ?? $receiver_position ?? '' }}</div>
                 </td>
             </tr>
             <tr>
-                <td colspan="2" style="text-align: center; border: none; padding-top: 20px; padding-bottom: 5px;">
-                    <strong style="text-transform: uppercase; font-size: 12px;">Knowing</strong>
+                <td colspan="2" style="text-align: center; border: none; padding-top: 10px; padding-bottom: 2px;">
+                    <strong style="text-transform: uppercase; font-size: 11px;">Knowing</strong>
                 </td>
             </tr>
             <tr>
                 <td style="width: 50%; text-align: center; vertical-align: top; border: none; padding: 0;">
-                    <br><br><br><br>
+                    <div class="sig-space"></div>
                     <div style="font-weight: bold; text-decoration: underline;">({{ $it_manager_name ?? 'Afrizal Rajab' }})</div>
-                    <div style="font-size: 11px; color: #4b5563;">{{ $it_manager_position ?? 'IT Manager' }}</div>
+                    <div style="font-size: 10.5px; color: #4b5563;">{{ $it_manager_position ?? 'IT Manager' }}</div>
                 </td>
                 <td style="width: 50%; text-align: center; vertical-align: top; border: none; padding: 0;">
                     @if(!empty($supervisor_name))
-                        <br><br><br><br>
+                        <div class="sig-space"></div>
                         <div style="font-weight: bold; text-decoration: underline;">({{ $supervisor_name }})</div>
-                        <div style="font-size: 11px; color: #4b5563;">{{ $supervisor_position ?? 'Supervisor' }}</div>
+                        <div style="font-size: 10.5px; color: #4b5563;">{{ $supervisor_position ?? 'Supervisor' }}</div>
                     @endif
                 </td>
             </tr>
         </table>
     </div>
-
-    <footer>
-        Jalan Rawa Gelam V Blok L, Kav 11-13, Gedung Etana Lantai 3,<br>
-        Kelurahan Jatinegara, Kecamatan Cakung, Jakarta Timur,<br>
-        DKI Jakarta, 13930<br>
-        T: (+62) 21 38865038 - 38865045 - 38865047<br>
-        E: customer.service@diastika.co.id &nbsp;&nbsp; www.diastika.co.id
-    </footer>
 
 </body>
 

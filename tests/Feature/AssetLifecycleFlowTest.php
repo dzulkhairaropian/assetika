@@ -326,8 +326,31 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     expect($html)->not->toContain('/ Supervisor');
     expect($html)->not->toContain('Jalan Rawa Gelam');
 
-    // 6. Verify BAST checkout PDF streams cleanly and includes structured corporate info
+    // 6. Verify BAST checkout PDF downloads cleanly with recommended filename and includes Terms & Handover Agreement
     $bastResponse = $this->get(route('assets.bast', [$asset, $checkout]));
     $bastResponse->assertOk();
     $bastResponse->assertHeader('content-type', 'application/pdf');
+    expect($bastResponse->headers->get('content-disposition'))->toContain('BAST-Checkout_ACM-NB-260501-001_Andi-Borrower_');
+
+    $bastHtml = view('pdf.bast', [
+        'asset' => $asset->load(['product.brand', 'product.category', 'operatingSystem', 'location']),
+        'checkout' => $checkout->load(['department', 'location', 'checkedOutByUser.position', 'checkedOutByUser.department', 'checkedOutToUser.position', 'checkedOutToUser.department']),
+        'sequence_number' => '001',
+        'company_code' => 'ACM',
+        'day' => 'Monday',
+        'date' => '30',
+        'month' => 'November',
+        'year' => '2026',
+        'giver' => $this->admin,
+        'giver_position' => 'IT Support',
+        'receiver' => $holder,
+        'receiver_position' => 'Staff',
+        'it_manager_name' => 'Afrizal Rajab',
+        'it_manager_position' => 'IT Manager',
+        'supervisor_name' => null,
+        'supervisor_position' => null,
+    ])->render();
+
+    expect($bastHtml)->toContain('TERMS &amp; HANDOVER AGREEMENT');
+    expect($bastHtml)->not->toContain('Jalan Rawa Gelam');
 });

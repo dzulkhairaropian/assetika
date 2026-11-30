@@ -57,9 +57,11 @@ class BastService
                 'supervisor_position' => $supervisorPosition,
             ]);
 
-            $fileName = 'BAST-IT-RETURN-'.str_replace(' ', '-', $user->name ?? 'User').'-'.$dateForBast->format('Ymd').'.pdf';
+            $safeTag = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) ($asset->asset_tag ?? 'Asset'));
+            $safeUser = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) ($user->name ?? 'User'));
+            $fileName = trim("BAST-Return_{$safeTag}_{$safeUser}_{$dateForBast->format('Y-m-d')}", '-').'.pdf';
 
-            return $pdf->stream($fileName);
+            return $pdf->download($fileName);
         }
 
         $dateForBast = Carbon::parse($checkout->checked_out_at ?? $checkout->created_at);
@@ -98,9 +100,11 @@ class BastService
             'supervisor_position' => $supervisorPosition,
         ])->setPaper('a4', 'portrait');
 
-        $fileName = 'BAST-IT-'.str_replace(' ', '-', $receiver->name ?? 'User').'-'.$dateForBast->format('Ymd').'.pdf';
+        $safeTag = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) ($asset->asset_tag ?? 'Asset'));
+        $safeUser = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) ($receiver->name ?? 'User'));
+        $fileName = trim("BAST-Checkout_{$safeTag}_{$safeUser}_{$dateForBast->format('Y-m-d')}", '-').'.pdf';
 
-        return $pdf->stream($fileName);
+        return $pdf->download($fileName);
     }
 
     public static function generateLoanFormPdf(?AssetCheckout $checkout = null, array $options = []): Response
