@@ -167,7 +167,7 @@
                                 <td class="px-4 py-2.5 text-end whitespace-nowrap">
                                     <div class="flex items-center justify-end gap-1.5">
                                         @if($asset->currentCheckout)
-                                            <a href="{{ route('assets.bast', [$asset->id, $asset->currentCheckout->id]) }}" target="_blank"
+                                            <a href="{{ route('assets.bast', [$asset->id, $asset->currentCheckout->id, \App\Services\BastService::bastUrlSlug($asset, $asset->currentCheckout)]) }}" download="{{ \App\Services\BastService::bastUrlSlug($asset, $asset->currentCheckout) }}"
                                                class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-semibold text-brand-600 shadow-xs hover:bg-brand-50 dark:border-gray-800 dark:bg-gray-950 dark:text-brand-400 dark:hover:bg-brand-500/10 transition"
                                                title="Download BAST Handover PDF">
                                                 <i data-lucide="file-text" class="w-3.5 h-3.5"></i>

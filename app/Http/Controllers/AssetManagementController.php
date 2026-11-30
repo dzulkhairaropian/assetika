@@ -128,7 +128,7 @@ class AssetManagementController extends Controller
         return redirect()->route('assets.show', $asset)->with('success', 'Asset checked in successfully.');
     }
 
-    public function showBAST(Request $request, $asset, AssetCheckout $checkout)
+    public function showBAST(Request $request, $asset, AssetCheckout $checkout, ?string $filename = null)
     {
         if (! ($asset instanceof Asset)) {
             $asset = Asset::findOrFail($asset);
@@ -160,7 +160,7 @@ class AssetManagementController extends Controller
         ]);
     }
 
-    public function downloadCheckoutLoanForm(Request $request, $asset, AssetCheckout $checkout)
+    public function downloadCheckoutLoanForm(Request $request, $asset, AssetCheckout $checkout, ?string $filename = null)
     {
         if (! ($asset instanceof Asset)) {
             $asset = Asset::findOrFail($asset);

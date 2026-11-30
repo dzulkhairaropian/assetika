@@ -723,8 +723,8 @@ class AssetController extends Controller
             'product.brand',
             'status',
             'location',
-            'department',
-            'currentCheckout',
+            'department.company',
+            'currentCheckout.checkedOutToUser',
         ])
             ->where(function ($q) use ($userId) {
                 $q->where('assigned_to_user_id', $userId)

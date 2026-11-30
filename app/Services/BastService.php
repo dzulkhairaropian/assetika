@@ -11,6 +11,35 @@ use Illuminate\Http\Response;
 
 class BastService
 {
+    private static function sanitizeFilePart(string $value, string $fallback = 'User'): string
+    {
+        $clean = trim((string) preg_replace('/[^A-Za-z0-9\-]+/', '-', $value), '-');
+
+        return $clean !== '' ? $clean : $fallback;
+    }
+
+    public static function bastUrlSlug(Asset $asset, AssetCheckout $checkout, ?string $seqStr = null): string
+    {
+        $isReturn = $checkout->checked_in_at !== null;
+        $date = Carbon::parse($isReturn ? $checkout->checked_in_at : ($checkout->checked_out_at ?? $checkout->created_at ?? now()));
+        $companyCode = self::sanitizeFilePart((string) ($asset->department?->company?->code ?? 'DB'), 'DB');
+        $type = $isReturn ? 'RT' : 'HD';
+        $userName = $checkout->checkedOutToUser?->name ?? $asset->assignedToUser?->name ?? $asset->user_name ?? 'User';
+        $safeUser = self::sanitizeFilePart($userName, 'User');
+        $seqSegment = $seqStr ?? str_pad((string) $checkout->id, 3, '0', STR_PAD_LEFT);
+
+        return sprintf('%s-%s-%s-%s-%s-%s.pdf', $companyCode, $type, $date->format('m'), $date->format('Y'), $seqSegment, $safeUser);
+    }
+
+    public static function loanFormUrlSlug(Asset $asset, AssetCheckout $checkout): string
+    {
+        $date = Carbon::parse($checkout->checked_out_at ?? $checkout->created_at ?? now());
+        $userName = $checkout->checkedOutToUser?->name ?? $asset->assignedToUser?->name ?? $asset->user_name ?? 'User';
+        $safeUser = self::sanitizeFilePart($userName, 'User');
+
+        return sprintf('Equipment-Loan-Form-%s-%s.pdf', $safeUser, $date->format('Ymd'));
+    }
+
     public static function generateBastPdf(Asset $asset, AssetCheckout $checkout): Response
     {
         $asset->load(['product.brand', 'product.category', 'department.company', 'location', 'operatingSystem', 'assignedToUser.position']);
@@ -57,9 +86,7 @@ class BastService
                 'supervisor_position' => $supervisorPosition,
             ]);
 
-            $safeUser = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) ($user->name ?? 'User'));
-            $safeUser = trim((string) $safeUser, '-') ?: 'User';
-            $fileName = sprintf('%s-RT-%s-%s-%s-%s.pdf', $companyCode, $dateForBast->format('m'), $dateForBast->format('Y'), $seqStr, $safeUser);
+            $fileName = self::bastUrlSlug($asset, $checkout, $seqStr);
 
             return $pdf->download($fileName);
         }
@@ -100,9 +127,7 @@ class BastService
             'supervisor_position' => $supervisorPosition,
         ])->setPaper('a4', 'portrait');
 
-        $safeUser = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) ($receiver->name ?? 'User'));
-        $safeUser = trim((string) $safeUser, '-') ?: 'User';
-        $fileName = sprintf('%s-HD-%s-%s-%s-%s.pdf', $companyCode, $dateForBast->format('m'), $dateForBast->format('Y'), $seqStr, $safeUser);
+        $fileName = self::bastUrlSlug($asset, $checkout, $seqStr);
 
         return $pdf->download($fileName);
     }

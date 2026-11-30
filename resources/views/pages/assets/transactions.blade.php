@@ -239,12 +239,12 @@
                                 <td class="px-4 py-2.5 text-center whitespace-nowrap">
                                     @if($tx->asset)
                                         <div class="flex items-center justify-center gap-1">
-                                            <a href="{{ route('assets.bast', [$tx->asset->id, $tx->id]) }}" target="_blank"
+                                            <a href="{{ route('assets.bast', [$tx->asset->id, $tx->id, \App\Services\BastService::bastUrlSlug($tx->asset, $tx)]) }}" download="{{ \App\Services\BastService::bastUrlSlug($tx->asset, $tx) }}"
                                                class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-semibold text-brand-600 shadow-sm hover:bg-brand-50 dark:border-gray-800 dark:bg-gray-950 dark:text-brand-400 dark:hover:bg-brand-500/10 transition" title="Download BAST PDF">
                                                 <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                                                 <span>BAST</span>
                                             </a>
-                                            <a href="{{ route('assets.loan-form.checkout', [$tx->asset->id, $tx->id]) }}"
+                                            <a href="{{ route('assets.loan-form.checkout', [$tx->asset->id, $tx->id, \App\Services\BastService::loanFormUrlSlug($tx->asset, $tx)]) }}" download="{{ \App\Services\BastService::loanFormUrlSlug($tx->asset, $tx) }}"
                                                class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-semibold text-emerald-600 shadow-sm hover:bg-emerald-50 dark:border-gray-800 dark:bg-gray-950 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition" title="Download Equipment Loan Form PDF">
                                                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                                                 <span>Loan</span>

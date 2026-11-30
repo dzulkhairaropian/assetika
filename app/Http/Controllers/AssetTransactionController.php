@@ -19,6 +19,7 @@ class AssetTransactionController extends Controller
     {
         $query = AssetCheckout::with([
             'asset.product.brand',
+            'asset.department.company',
             'department',
             'checkedOutToUser.department',
             'checkedOutByUser',

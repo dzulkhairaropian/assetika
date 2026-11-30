@@ -16,6 +16,7 @@ use App\Models\TicketStatus;
 use App\Models\TicketType;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Services\BastService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 
@@ -326,12 +327,13 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     expect($html)->not->toContain('/ Supervisor');
     expect($html)->not->toContain('Jalan Rawa Gelam');
 
-    // 6. Verify BAST checkout PDF downloads cleanly with recommended filename and includes Terms & Handover Agreement
-    $bastResponse = $this->get(route('assets.bast', [$asset, $checkout]));
+    // 6. Verify BAST checkout PDF downloads cleanly with recommended filename (both with and without filename URL slug)
+    $bastResponse = $this->get(route('assets.bast', [$asset, $checkout, BastService::bastUrlSlug($asset, $checkout)]));
     $bastResponse->assertOk();
     $bastResponse->assertHeader('content-type', 'application/pdf');
     $expectedPrefix = sprintf('ACM-HD-%s-%s-001-Andi-Borrower.pdf', now()->format('m'), now()->format('Y'));
     expect($bastResponse->headers->get('content-disposition'))->toContain($expectedPrefix);
+    $this->get(route('assets.bast.edit', [$asset, $checkout]))->assertOk();
 
     $bastHtml = view('pdf.bast', [
         'asset' => $asset->load(['product.brand', 'product.category', 'location']),

@@ -204,10 +204,10 @@ Route::middleware('auth')->group(function () {
             Route::post('checkout', [AssetManagementController::class, 'processCheckout'])->name('assets.checkout.process');
             Route::get('checkin', [AssetManagementController::class, 'showCheckin'])->name('assets.checkin');
             Route::post('checkin', [AssetManagementController::class, 'processCheckin'])->name('assets.checkin.process');
-            Route::get('bast/{checkout}', [AssetManagementController::class, 'showBAST'])->name('assets.bast');
-            Route::get('loan-form/{checkout}', [AssetManagementController::class, 'downloadCheckoutLoanForm'])->name('assets.loan-form.checkout');
             Route::get('bast/{checkout}/edit', [AssetManagementController::class, 'editBAST'])->name('assets.bast.edit');
             Route::put('bast/{checkout}', [AssetManagementController::class, 'updateBAST'])->name('assets.bast.update');
+            Route::get('bast/{checkout}/{filename?}', [AssetManagementController::class, 'showBAST'])->where('filename', '[A-Za-z0-9._-]+\.pdf')->name('assets.bast');
+            Route::get('loan-form/{checkout}/{filename?}', [AssetManagementController::class, 'downloadCheckoutLoanForm'])->where('filename', '[A-Za-z0-9._-]+\.pdf')->name('assets.loan-form.checkout');
             Route::get('maintenance', [AssetManagementController::class, 'showMaintenance'])->name('assets.maintenance');
             Route::post('maintenance', [AssetManagementController::class, 'processMaintenance'])->name('assets.maintenance.process');
             Route::get('maintenance/{maintenance}/complete', [AssetManagementController::class, 'showCompleteMaintenance'])->name('assets.maintenance.complete');
