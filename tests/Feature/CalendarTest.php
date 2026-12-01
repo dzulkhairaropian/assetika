@@ -1,0 +1,162 @@
+<?php
+
+use App\Models\Asset;
+use App\Models\AssetCheckout;
+use App\Models\AssetMaintenance;
+use App\Models\CalendarEvent;
+use App\Models\Category;
+use App\Models\Company;
+use App\Models\Department;
+use App\Models\License;
+use App\Models\Location;
+use App\Models\MasterCategory;
+use App\Models\Product;
+use App\Models\Renewal;
+use App\Models\Status;
+use App\Models\StockCount;
+use App\Models\Ticket;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Role::firstOrCreate(['name' => 'super_admin']);
+    Role::firstOrCreate(['name' => 'it_admin']);
+
+    $this->company = Company::create(['name' => 'Diastika Corp', 'code' => 'DB']);
+    $this->dept = Department::create(['company_id' => $this->company->id, 'name' => 'IT Dept', 'code' => 'IT']);
+    $this->location = Location::create(['name' => 'HQ Office']);
+
+    $this->admin = User::factory()->create(['company_id' => $this->company->id, 'department_id' => $this->dept->id]);
+    $this->admin->assignRole('super_admin');
+
+    $this->regularUser = User::factory()->create(['company_id' => $this->company->id, 'department_id' => $this->dept->id]);
+
+    $masterCat = MasterCategory::firstOrCreate(['name' => 'IT Asset', 'code' => 'IT']);
+    $cat = Category::firstOrCreate(['name' => 'Laptop', 'code' => 'NB', 'master_category_id' => $masterCat->id]);
+    $this->product = Product::create(['name' => 'ThinkPad T14', 'category_id' => $cat->id, 'master_category_id' => $masterCat->id]);
+    $this->statusDeployed = Status::create(['name' => 'Deployed', 'color' => 'primary']);
+});
+
+test('calendar page renders with snipe-it style date and view query params and sidebar link', function () {
+    $this->actingAs($this->admin);
+
+    $response = $this->get(route('calendar.index', ['date' => '2026-12-01', 'view' => 'dayGridMonth']));
+
+    $response->assertOk();
+    $response->assertSee('data-initial-date="2026-12-01"', false);
+    $response->assertSee('data-initial-view="dayGridMonth"', false);
+    $response->assertSee('Asset Calendar');
+    $response->assertSee('Check-in Due');
+    $response->assertSee('Warranty Expiry');
+    $response->assertSee('License Expiry');
+});
+
+test('calendar events api returns operational itam events and supports custom event crud', function () {
+    $this->actingAs($this->admin);
+
+    $asset = Asset::create([
+        'asset_tag' => 'DB/NB/261201/001',
+        'product_id' => $this->product->id,
+        'department_id' => $this->dept->id,
+        'location_id' => $this->location->id,
+        'status_id' => $this->statusDeployed->id,
+        'warranty_expiry_date' => '2026-12-18',
+    ]);
+
+    AssetCheckout::create([
+        'asset_id' => $asset->id,
+        'checked_out_by_user_id' => $this->admin->id,
+        'checked_out_to_user_id' => $this->regularUser->id,
+        'department_id' => $this->dept->id,
+        'location_id' => $this->location->id,
+        'checked_out_at' => '2026-12-01 09:00:00',
+        'expected_return_date' => '2026-12-10',
+    ]);
+
+    AssetMaintenance::create([
+        'asset_id' => $asset->id,
+        'service_provider' => 'Dell Official Service',
+        'start_date' => '2026-12-05',
+        'description' => 'Keyboard replacement',
+    ]);
+
+    License::create([
+        'name' => 'Adobe Creative Cloud',
+        'seats' => 10,
+        'expiration_date' => '2026-12-22',
+    ]);
+
+    StockCount::create([
+        'name' => 'Q4 IT Inventory Audit',
+        'location_id' => $this->location->id,
+        'created_by_user_id' => $this->admin->id,
+        'status' => 'in_progress',
+        'start_date' => '2026-12-15',
+    ]);
+
+    Renewal::create([
+        'name' => 'Fortigate Firewall Support',
+        'type' => 'Firewall',
+        'expiration_date' => '2026-12-28',
+    ]);
+
+    Ticket::create([
+        'request_id' => 'INC-CAL-001',
+        'subject' => 'VPN Issue',
+        'requester_user_id' => $this->regularUser->id,
+        'sla_due_at' => '2026-12-08 17:00:00',
+    ]);
+
+    $res = $this->getJson(route('api.calendar.events', [
+        'start' => '2026-12-01',
+        'end' => '2026-12-31',
+    ]));
+
+    $res->assertOk();
+    $events = collect($res->json());
+
+    expect($events->pluck('extendedProps.category')->all())->toContain(
+        'checkin_due',
+        'maintenance',
+        'warranty',
+        'license',
+        'audit',
+        'renewal',
+        'ticket_sla'
+    );
+
+    // Regular user only sees their own checkout due & ticket SLA
+    $this->actingAs($this->regularUser);
+    $userEvents = collect($this->getJson(route('api.calendar.events', [
+        'start' => '2026-12-01',
+        'end' => '2026-12-31',
+    ]))->json());
+
+    $userCategories = $userEvents->pluck('extendedProps.category')->unique()->all();
+    expect($userCategories)->toContain('checkin_due', 'ticket_sla');
+    expect($userCategories)->not->toContain('warranty', 'license', 'audit', 'maintenance');
+
+    // Custom event create, update, and delete
+    $this->actingAs($this->admin);
+    $storeRes = $this->postJson(route('api.calendar.store'), [
+        'title' => 'Year-End Laptop Refresh',
+        'start' => '2026-12-20',
+        'calendar' => 'Primary',
+    ]);
+    $storeRes->assertOk()->assertJsonPath('success', true);
+    $createdId = $storeRes->json('event.id');
+
+    $this->putJson(route('api.calendar.update', 'custom_'.$createdId), [
+        'title' => 'Updated Refresh Window',
+        'start' => '2026-12-21',
+        'calendar' => 'Success',
+    ])->assertOk();
+
+    expect(CalendarEvent::find($createdId)?->title)->toBe('Updated Refresh Window');
+
+    $this->deleteJson(route('api.calendar.destroy', 'custom_'.$createdId))->assertOk();
+    expect(CalendarEvent::find($createdId))->toBeNull();
+});

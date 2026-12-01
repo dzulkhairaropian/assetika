@@ -30,6 +30,11 @@ class MenuHelper
                             'path' => '/my-assets',
                         ],
                         [
+                            'name' => 'Calendar',
+                            'icon' => 'calendar',
+                            'path' => '/calendar',
+                        ],
+                        [
                             'name' => 'Ticketing System',
                             'icon' => 'ticket',
                             'path' => '/tickets',
@@ -122,6 +127,8 @@ class MenuHelper
             $assetItems[] = ['name' => 'Depreciations', 'icon' => 'catalog', 'path' => '/depreciations'];
             $assetItems[] = ['name' => 'Stock Audit', 'icon' => 'support', 'path' => '/stock-counts'];
         }
+
+        $assetItems[] = ['name' => 'Asset Calendar', 'icon' => 'calendar', 'path' => '/calendar'];
 
         $groups[] = [
             'title' => 'Assets & Inventory',
@@ -260,6 +267,7 @@ class MenuHelper
             'report' => '<i data-lucide="chart-bar" class="w-6 h-6"></i>',
             'label' => '<i data-lucide="tag" class="w-6 h-6"></i>',
             'upload' => '<i data-lucide="upload" class="w-6 h-6"></i>',
+            'calendar' => '<i data-lucide="calendar" class="w-6 h-6"></i>',
             default => '<i data-lucide="circle" class="w-6 h-6"></i>',
         };
     }

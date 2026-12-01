@@ -308,9 +308,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Calendar Page
-    Route::get('calendar', function () {
-        return view('pages.calender');
-    })->name('calendar.index');
+    Route::get('calendar', [CalendarController::class, 'index'])->name('calendar.index');
     Route::get('api/calendar/events', [CalendarController::class, 'events'])->name('api.calendar.events');
     Route::post('api/calendar/events', [CalendarController::class, 'store'])->name('api.calendar.store');
     Route::put('api/calendar/events/{id}', [CalendarController::class, 'update'])->name('api.calendar.update');
