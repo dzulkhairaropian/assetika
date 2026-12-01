@@ -179,11 +179,14 @@ Keep **standard shadcn/ui admin dashboard typography** (compact, high-scanabilit
 ## 5. Standardized `shadcn/ui` Component Patterns
 
 ### 5.1 List / CRUD Page Pattern
-1. **`<PageHeader>`**: Title + concise subtitle on left; `Export` / `Import` (`variant="outline"`) + primary `+ New ...` (`variant="default"`, Charcoal `#141413` / `#faf9f5`) on right.
-2. **`<SummaryTabs>`**: `<Tabs>` synced to `?tab=...` via `nuqs`, active tab accented with `2px` `--brand-accent` (`#d97757`) underline and count badges from a single SQL `COUNT(*) FILTER (WHERE ...)` query.
-3. **`<FilterBar>` + `<AdvancedFilterSheet>`**: Instant debounced `<Input>`, inline quick `<Select>` / `<AsyncCombobox>` filters, plus slide-over `<Sheet>` for date ranges, multi-selects, and aging filters.
-4. **`<BulkActionBar>`**: Warm tinted floating bar (`bg-secondary border`) visible when `selectedIds.length > 0` (`Bulk Edit`, `Bulk Checkout`, `Print Labels`, `Delete Selected` with `<AlertDialog>`).
-5. **`<DataTable>`**: `@tanstack/react-table` with `1px` horizontal hairline row dividers, `bg-muted/60` header row, subtle `hover:bg-accent/60`, column visibility toggle, sticky `<DropdownMenu>` actions, and clean `<EmptyState>`.
+- **No Decorative Stat Cards Rule**: Index/List pages must **never** render separate KPI Stat Cards above the table (Stat Cards belong exclusively on Dashboards). All segment counts live inside **`<SummaryPillTabs>`** within the single **Unified Table Card**.
+- **Outside Card**: `<PageHeader>`, `<Toast / Alert>`, and `<BulkActionBar>` sit above the Unified Table Card.
+- **Inside Unified Table Card (`bg-card border rounded-xl`)**:
+  1. **`<SummaryPillTabs>`**: Scrollable horizontal `<Tabs>` synced to `?tab=...` via `nuqs`, active tab accented with `2px` `--brand-accent` (`#d97757`) underline and count badges from a single SQL `COUNT(*) FILTER (WHERE ...)` query.
+  2. **`<DataTableToolbar>`**: Left = debounced `<SearchInput>` + `<FilterPopover>`/`<FilterSheet>` (with active filter count badge); Right = secondary utilities (`Loan Form`, `Import`, `Export Excel`) + primary `+ New ...` (`variant="default"`, Charcoal `#141413` / `#faf9f5`).
+  3. **`<DataTable>`**: `@tanstack/react-table` with permission-gated checkbox column (only shown if bulk actions are permitted), `<SortableColumnHeader>`, `1px` horizontal hairline row dividers, `bg-muted/60` header row, subtle `hover:bg-accent/60`, column visibility toggle, `<DropdownMenu>` row actions, and `<EmptyState>`.
+  4. **`<DataTablePagination>`**: `"Showing X–Y of Z"`, per-page selector (`10/25/50/100/250`), and page buttons.
+- **`<BulkActionBar>`**: Warm tinted bar (`bg-secondary border`) visible when `selectedIds.length > 0` (`Export Selected`, `Bulk Delete` via `<AlertDialog>`, plus module-specific bulk actions).
 
 ### 5.2 Create / Edit Form Pattern
 - **2-Column Asymmetric Layout**: `grid gap-6 xl:grid-cols-[minmax(0,1.75fr)_340px]`.
@@ -199,3 +202,33 @@ Keep **standard shadcn/ui admin dashboard typography** (compact, high-scanabilit
 - **Top KPI Row**: `grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4`, showing real SQL metric (`tabular-nums`), hairline card border, and period trend pill.
 - **Analytics Row**: `<ChartContainer>` wrapping `recharts` using `--chart-1`..`--chart-5` (`#141413`, `#d97757`, `#6a9bcc`, `#788c5d`, `#c46686`) with `<ChartTooltip>` and `<Skeleton>` Suspense loading.
 - **Empty State Policy**: Render clean empty states (`"No data recorded for this period"`) when zero records exist—never substitute dummy metrics.
+
+---
+
+## 6. Core CRUD Page Blueprint (Reference Implementation: IT Assets)
+
+The **IT Assets** module defines the canonical component architecture reused across all other CRUD modules (`Tickets`, `Consumables`, `Components`, `Licenses`, `Kits`, `Projects`, `Users`, and `Master Data`).
+
+### 6.1 Reusable Global Primitives (`src/components/crud/`)
+- `<PageHeader />`: Breadcrumb, title, subtitle, optional back link.
+- `<SummaryPillTabs />`: Horizontal scrollable pill tabs with SQL `FILTER` count badges + `?tab=` URL sync (`nuqs`).
+- `<DataTableToolbar />` + `<FilterPopover />` / `<FilterSheet />`: Debounced search, multi-select `<AsyncCombobox />`, date range picker, active filter count badge, `Clear All`, `Apply`, and right-side CTA buttons.
+- `<BulkActionBar />`: Sticky/inline bar shown when `selectedIds.length > 0` (`Export`, `Bulk Delete` via `<ConfirmDeleteDialog />`, plus module-specific slot).
+- `<DataTable />` + `<SortableHeader />` + `<DataTablePagination />` + `<EmptyState />`.
+- `<FormShell />` + `<FormActionPanel />` + `<CloneBanner />`: Asymmetric 2-column form layout (`1.75fr / 340px`) with sticky save/draft/cancel card.
+- `<EntityHeaderCard />` + `<MetadataList />`: Entity hero card with monospace tag, status badges, operational action toolbar, and `1px` hairline key-value rows.
+
+### 6.2 Asset Page Component Breakdown
+1. **Index (`/assets`)**:
+   - *Outside Card*: `<PageHeader />`, `<Toast />`, `<BulkActionBar />` (`Copies` input, `Bulk Checkout`, `Bulk Edit` dialog, `Print Labels`, `Loan Form PDF`, `Export Selected`, `Delete`).
+   - *Unified Card*: `<SummaryPillTabs />` (`All`, `Added Today`, `Draft`, `Ready to Deploy`, `Deployed`, `In Repair`, `Broken`, `Retired`, `Sold / For Sale`, `Aged`), `<DataTableToolbar />` (Search + Multi-Filters: `Company`, `Status`, `Category`, `Product`, `Department`, `Location`, `Year`, `Aging`, `Created Date Range` + `Loan Form` / `Export Excel` / `+ Add Asset`), `<DataTable />` (Checkbox, `Asset Tag / Device`, `Hardware & Serial`, `Status`, `Notes`, `Assigned Holder`, `Age & Acquisition`, `Warranty`, `Actions` dropdown), and `<DataTablePagination />`.
+2. **Create / Clone / Edit (`/assets/create`, `/assets/create?clone_from=id`, `/assets/[id]/edit`)**:
+   - `<CloneBanner />` (when cloning; auto-focuses `Serial Number`).
+   - Left Form Cards: *Identification & Assignment* (`Product`, `Status`, `Serial Number` + random generator, `Department`, `Location`), *Hardware & Software Specs* (`OS`, `Specification`, `Accessories`, `Notes`, `Components Stripped` switch), *Procurement & Depreciation* (`Vendor`, `Purchase Date`, `Release Date`, `Warranty Expiry`, `Purchase Cost`, `Depreciation`), and conditional *Disposal / Sale Details* (shown when terminal `Sold` status is selected).
+   - Right Sticky `<FormActionPanel />`: `Save / Update`, `Save & Create Another`, `Save as Draft`, `Cancel`.
+3. **Details (`/assets/[id]`)**:
+   - Conditional `<ReplacementDueBanner />` when `age >= useful_life_years`.
+   - `<EntityHeaderCard />` (`asset_tag` mono, status & warning badges, primary operational CTA `Check-out` / `Check-in` / `Complete Repair`, secondary `Maintenance`, `Edit`, `Clone`, `Print Label`, and `More` menu: `Transfer`, `Replace/Swap`, `Mark Broken`, `Retire`, `Delete`).
+   - Left `1/3` Inspector: *Current / Last Holder* card, *Financial & Book Value* card, *Lifecycle & Warranty* card, and *QR Scan Label* card (`<QRCodeSVG />`).
+   - Right `2/3` Segmented `<Tabs>`: `Specifications`, `Components`, `Movement & BAST`, `Maintenance`, `Tickets`, and `Asset Events`.
+4. **Dialogs / Drawers**: `<ConfirmDeleteDialog />`, `<BulkEditDialog />`, `<LoanFormDialog />`, `<AssetCheckoutDialog />`, `<AssetCheckinDialog />`, `<BrokenDialog />`, `<RetireDialog />`.
