@@ -110,8 +110,8 @@
 }
 ```
 
-### 2.3 Semantic Status Tokens (Driven by `statuses.color` & `priorities.color`)
-Muted earthy/clear tones harmonized with Warm Paper surfaces while preserving instant operational legibility:
+### 2.3 Semantic Status Tokens & Mandatory Prefix Icon Rule
+Every status, priority, SLA state, and warranty/aging badge **must render a `12px–14px` Lucide prefix icon** (`gap-1.5`, `statuses.icon` / semantic icon) before its label—never a plain text-only or dot-only pill. Muted earthy/clear tones harmonize with Warm Paper surfaces while preserving instant operational legibility:
 
 | Semantic Key | Light Badge (`bg` / `text` / `border`) | Dark Badge (`bg` / `text` / `border`) | Typical Domain Usage |
 | :--- | :--- | :--- | :--- |
