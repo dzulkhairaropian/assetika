@@ -49,9 +49,11 @@ test('calendar page renders with snipe-it style date and view query params and s
     $response->assertSee('data-initial-date="2026-12-01"', false);
     $response->assertSee('data-initial-view="dayGridMonth"', false);
     $response->assertSee('Asset Calendar');
-    $response->assertSee('Check-in Due');
-    $response->assertSee('Warranty Expiry');
-    $response->assertSee('License Expiry');
+    $response->assertSee('Checked Out');
+    $response->assertSee('Expected Check-in');
+    $response->assertSee('Asset EOL');
+    $response->assertSee('Warranty Expires');
+    $response->assertSee('License Expires');
 });
 
 test('calendar events api returns operational itam events and supports custom event crud', function () {
@@ -64,6 +66,16 @@ test('calendar events api returns operational itam events and supports custom ev
         'location_id' => $this->location->id,
         'status_id' => $this->statusDeployed->id,
         'warranty_expiry_date' => '2026-12-18',
+    ]);
+
+    // Older asset reaching 4-year EOL in December 2026
+    Asset::create([
+        'asset_tag' => 'DB/NB/221209/002',
+        'product_id' => $this->product->id,
+        'department_id' => $this->dept->id,
+        'location_id' => $this->location->id,
+        'status_id' => $this->statusDeployed->id,
+        'release_date' => '2022-12-09',
     ]);
 
     AssetCheckout::create([
@@ -107,7 +119,8 @@ test('calendar events api returns operational itam events and supports custom ev
         'request_id' => 'INC-CAL-001',
         'subject' => 'VPN Issue',
         'requester_user_id' => $this->regularUser->id,
-        'sla_due_at' => '2026-12-08 17:00:00',
+        'assigned_to_id' => $this->admin->id,
+        'request_date' => '2026-12-08',
     ]);
 
     $res = $this->getJson(route('api.calendar.events', [
@@ -119,16 +132,18 @@ test('calendar events api returns operational itam events and supports custom ev
     $events = collect($res->json());
 
     expect($events->pluck('extendedProps.category')->all())->toContain(
+        'checked_out',
         'checkin_due',
         'maintenance',
+        'asset_eol',
         'warranty',
         'license',
         'audit',
         'renewal',
-        'ticket_sla'
+        'ticket'
     );
 
-    // Regular user only sees their own checkout due & ticket SLA
+    // Regular user only sees their own checkout, checkin due, & assigned/requested ticket
     $this->actingAs($this->regularUser);
     $userEvents = collect($this->getJson(route('api.calendar.events', [
         'start' => '2026-12-01',
@@ -136,8 +151,8 @@ test('calendar events api returns operational itam events and supports custom ev
     ]))->json());
 
     $userCategories = $userEvents->pluck('extendedProps.category')->unique()->all();
-    expect($userCategories)->toContain('checkin_due', 'ticket_sla');
-    expect($userCategories)->not->toContain('warranty', 'license', 'audit', 'maintenance');
+    expect($userCategories)->toContain('checked_out', 'checkin_due', 'ticket');
+    expect($userCategories)->not->toContain('warranty', 'asset_eol', 'license', 'audit', 'maintenance');
 
     // Custom event create, update, and delete
     $this->actingAs($this->admin);

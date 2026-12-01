@@ -8,15 +8,17 @@
 @php
     $categories = [
         ['key' => 'all', 'label' => 'All Events', 'dot' => 'bg-gray-500', 'show' => true],
-        ['key' => 'checkin_due', 'label' => 'Check-in Due', 'dot' => 'bg-orange-500', 'show' => true],
+        ['key' => 'checked_out', 'label' => 'Checked Out', 'dot' => 'bg-brand-500', 'show' => true],
+        ['key' => 'checkin_due', 'label' => 'Expected Check-in', 'dot' => 'bg-orange-500', 'show' => true],
         ['key' => 'maintenance', 'label' => 'Maintenance', 'dot' => 'bg-purple-500', 'show' => $isItAdmin],
-        ['key' => 'warranty', 'label' => 'Warranty Expiry', 'dot' => 'bg-teal-500', 'show' => $isItAdmin],
-        ['key' => 'license', 'label' => 'License Expiry', 'dot' => 'bg-sky-500', 'show' => $isItAdmin],
-        ['key' => 'audit', 'label' => 'Stock Audits', 'dot' => 'bg-brand-500', 'show' => $isItAdmin],
+        ['key' => 'asset_eol', 'label' => 'Asset EOL', 'dot' => 'bg-teal-500', 'show' => $isItAdmin],
+        ['key' => 'warranty', 'label' => 'Warranty Expires', 'dot' => 'bg-sky-500', 'show' => $isItAdmin],
+        ['key' => 'license', 'label' => 'License Expires', 'dot' => 'bg-indigo-500', 'show' => $isItAdmin],
+        ['key' => 'audit', 'label' => 'Audit Due', 'dot' => 'bg-fuchsia-500', 'show' => $isItAdmin],
         ['key' => 'renewal', 'label' => 'Renewals', 'dot' => 'bg-amber-500', 'show' => $isItAdmin || $isGaAdmin],
         ['key' => 'ga_vehicle', 'label' => 'GA Vehicles', 'dot' => 'bg-rose-500', 'show' => $isGaAdmin],
-        ['key' => 'ticket_sla', 'label' => 'Ticket SLA', 'dot' => 'bg-error-500', 'show' => true],
-        ['key' => 'project_task', 'label' => 'Project Tasks', 'dot' => 'bg-indigo-500', 'show' => $isItAdmin || $isGaAdmin],
+        ['key' => 'ticket', 'label' => 'Tickets', 'dot' => 'bg-error-500', 'show' => true],
+        ['key' => 'project_task', 'label' => 'Project Tasks', 'dot' => 'bg-cyan-500', 'show' => $isItAdmin || $isGaAdmin],
         ['key' => 'custom', 'label' => 'Custom Events', 'dot' => 'bg-emerald-500', 'show' => true],
     ];
 @endphp

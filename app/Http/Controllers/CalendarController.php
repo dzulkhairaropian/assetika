@@ -49,8 +49,59 @@ class CalendarController extends Controller
 
         $events = [];
 
-        // 1. Expected Check-ins / Return Due Dates (Active Checkouts with expected_return_date)
-        $checkoutQuery = AssetCheckout::with([
+        // 1. Checked Out Assets (all checkouts by checked_out_at in visible range)
+        $checkedOutQuery = AssetCheckout::with([
+            'asset.product.brand',
+            'checkedOutToUser',
+            'checkedOutByUser',
+            'department',
+            'location',
+        ])
+            ->whereBetween('checked_out_at', [$rangeStart->copy()->startOfDay(), $rangeEnd->copy()->endOfDay()]);
+
+        if (! $isItAdmin) {
+            $checkedOutQuery->where('checked_out_to_user_id', $user?->id ?? 0);
+        }
+
+        foreach ($checkedOutQuery->get() as $checkout) {
+            $asset = $checkout->asset;
+            if (! $asset || ! $checkout->checked_out_at) {
+                continue;
+            }
+            $holderName = $checkout->checkedOutToUser?->name ?? 'Assigned User';
+            $isActive = $checkout->checked_in_at === null;
+
+            $events[] = [
+                'id' => 'checkout_'.$checkout->id,
+                'title' => 'Checked out: '.$asset->asset_tag.' -> '.$holderName,
+                'start' => $checkout->checked_out_at->format('Y-m-d'),
+                'allDay' => true,
+                'extendedProps' => [
+                    'calendar' => $isActive ? 'Primary' : 'Success',
+                    'category' => 'checked_out',
+                    'category_label' => 'Checked Out',
+                    'badge' => $isActive ? 'Active Custody' : 'Returned '.$checkout->checked_in_at->format('d M'),
+                    'subtitle' => trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? $asset->device_name ?? '')),
+                    'date_display' => $checkout->checked_out_at->format('d M Y, H:i'),
+                    'editable' => false,
+                    'target_url' => route('assets.show', $asset),
+                    'checkin_url' => ($isItAdmin && $isActive) ? route('assets.checkin', $asset) : null,
+                    'details' => [
+                        'Asset Tag' => $asset->asset_tag,
+                        'Device / Model' => trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? '-')),
+                        'Holder' => $holderName,
+                        'Department' => $checkout->department?->name ?? '-',
+                        'Location' => $checkout->location?->name ?? '-',
+                        'Issued By' => $checkout->checkedOutByUser?->name ?? '-',
+                        'Expected Return' => $checkout->expected_return_date?->format('d M Y') ?? 'Standard Assignment',
+                        'Notes' => $checkout->checkout_notes ?: '-',
+                    ],
+                ],
+            ];
+        }
+
+        // 2. Expected Check-ins / Return Due Dates (Active Checkouts with expected_return_date)
+        $checkoutDueQuery = AssetCheckout::with([
             'asset.product.brand',
             'checkedOutToUser',
             'department',
@@ -61,22 +112,21 @@ class CalendarController extends Controller
             ->whereBetween('expected_return_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()]);
 
         if (! $isItAdmin) {
-            $checkoutQuery->where('checked_out_to_user_id', $user?->id ?? 0);
+            $checkoutDueQuery->where('checked_out_to_user_id', $user?->id ?? 0);
         }
 
-        foreach ($checkoutQuery->get() as $checkout) {
+        foreach ($checkoutDueQuery->get() as $checkout) {
             $asset = $checkout->asset;
             if (! $asset) {
                 continue;
             }
             $isOverdue = $checkout->isOverdue();
             $holderName = $checkout->checkedOutToUser?->name ?? 'Assigned User';
-            $dueStr = $checkout->expected_return_date->format('Y-m-d');
 
             $events[] = [
                 'id' => 'checkin_due_'.$checkout->id,
-                'title' => 'Check-in Due: '.$asset->asset_tag.' ('.$holderName.')',
-                'start' => $dueStr,
+                'title' => 'Expected Check-in: '.$asset->asset_tag.' ('.$holderName.')',
+                'start' => $checkout->expected_return_date->format('Y-m-d'),
                 'allDay' => true,
                 'extendedProps' => [
                     'calendar' => $isOverdue ? 'Danger' : 'Warning',
@@ -102,15 +152,14 @@ class CalendarController extends Controller
         }
 
         if ($isItAdmin) {
-            // 2. Asset Maintenance & Repairs
+            // 3. Asset Maintenance & Repairs
             $maintenances = AssetMaintenance::with(['asset.product.brand', 'maintenanceType'])
-                ->whereNotNull('start_date')
                 ->where(function ($q) use ($rangeStart, $rangeEnd) {
                     $q->whereBetween('start_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
                         ->orWhereBetween('completion_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
-                        ->orWhere(function ($open) use ($rangeEnd) {
-                            $open->whereNull('completion_date')
-                                ->whereDate('start_date', '<=', $rangeEnd->toDateString());
+                        ->orWhere(function ($fallback) use ($rangeStart, $rangeEnd) {
+                            $fallback->whereNull('start_date')
+                                ->whereBetween('created_at', [$rangeStart->copy()->startOfDay(), $rangeEnd->copy()->endOfDay()]);
                         });
                 })
                 ->get();
@@ -120,6 +169,10 @@ class CalendarController extends Controller
                 if (! $asset) {
                     continue;
                 }
+                $startDate = $maint->start_date ?? $maint->created_at;
+                if (! $startDate) {
+                    continue;
+                }
                 $isCompleted = $maint->completion_date !== null;
                 $endDate = $maint->completion_date
                     ? $maint->completion_date->copy()->addDay()->format('Y-m-d')
@@ -127,8 +180,8 @@ class CalendarController extends Controller
 
                 $events[] = [
                     'id' => 'maint_'.$maint->id,
-                    'title' => 'Maint: '.$asset->asset_tag.' - '.($maint->service_provider ?: 'Internal IT'),
-                    'start' => $maint->start_date->format('Y-m-d'),
+                    'title' => 'Maintenance: '.$asset->asset_tag.' - '.($maint->service_provider ?: 'Internal IT'),
+                    'start' => $startDate->format('Y-m-d'),
                     'end' => $endDate,
                     'allDay' => true,
                     'extendedProps' => [
@@ -136,12 +189,13 @@ class CalendarController extends Controller
                         'category' => 'maintenance',
                         'category_label' => 'Maintenance',
                         'badge' => $isCompleted ? 'Completed' : 'In Repair',
-                        'subtitle' => $maint->description ?: ($maint->notes ?: 'Hardware maintenance'),
-                        'date_display' => $maint->start_date->format('d M Y').($maint->completion_date ? ' -> '.$maint->completion_date->format('d M Y') : ' (Ongoing)'),
+                        'subtitle' => $maint->description ?: ($maint->notes ?: 'Hardware service & repair'),
+                        'date_display' => $startDate->format('d M Y').($maint->completion_date ? ' -> '.$maint->completion_date->format('d M Y') : ' (Ongoing)'),
                         'editable' => false,
                         'target_url' => route('assets.show', $asset),
                         'details' => [
                             'Asset Tag' => $asset->asset_tag,
+                            'Device' => trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? '-')),
                             'Service Provider' => $maint->service_provider ?: 'Internal IT',
                             'Type' => $maint->maintenanceType?->name ?? '-',
                             'Issue / Description' => $maint->description ?: '-',
@@ -152,40 +206,81 @@ class CalendarController extends Controller
                 ];
             }
 
-            // 3. Asset Warranty Expirations
-            $warranties = Asset::with(['product.brand', 'department', 'status'])
-                ->whereNotNull('warranty_expiry_date')
-                ->whereBetween('warranty_expiry_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
+            // 4. Asset EOL (End of Useful Life) & Warranty Expirations
+            $eolAndWarranties = Asset::with(['product.brand', 'product.category', 'department', 'status'])
+                ->where(function ($q) use ($rangeStart, $rangeEnd) {
+                    $q->whereBetween('warranty_expiry_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
+                        ->orWhereNotNull('release_date')
+                        ->orWhereNotNull('purchase_date');
+                })
                 ->get();
 
-            foreach ($warranties as $asset) {
-                $isExpired = $asset->warranty_expiry_date->isPast();
-                $events[] = [
-                    'id' => 'warranty_'.$asset->id,
-                    'title' => 'Warranty: '.$asset->asset_tag.' ('.($asset->device_name ?: $asset->product?->name ?? 'Asset').')',
-                    'start' => $asset->warranty_expiry_date->format('Y-m-d'),
-                    'allDay' => true,
-                    'extendedProps' => [
-                        'calendar' => $isExpired ? 'Danger' : 'Teal',
-                        'category' => 'warranty',
-                        'category_label' => 'Warranty Expiry',
-                        'badge' => $isExpired ? 'Expired' : 'Expiring',
-                        'subtitle' => trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? '')),
-                        'date_display' => $asset->warranty_expiry_date->format('d M Y'),
-                        'editable' => false,
-                        'target_url' => route('assets.show', $asset),
-                        'details' => [
-                            'Asset Tag' => $asset->asset_tag,
-                            'Model' => trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? '-')),
-                            'Serial Number' => $asset->serial_number ?: '-',
-                            'Status' => $asset->status?->name ?? '-',
-                            'Department' => $asset->department?->name ?? '-',
+            foreach ($eolAndWarranties as $asset) {
+                if ($asset->warranty_expiry_date && $asset->warranty_expiry_date->betweenIncluded($rangeStart, $rangeEnd)) {
+                    $isExpired = $asset->warranty_expiry_date->isPast();
+                    $events[] = [
+                        'id' => 'warranty_'.$asset->id,
+                        'title' => 'Warranty expires: '.$asset->asset_tag.' - '.($asset->product?->model ?? $asset->product?->name ?? $asset->device_name ?? 'Asset'),
+                        'start' => $asset->warranty_expiry_date->format('Y-m-d'),
+                        'allDay' => true,
+                        'extendedProps' => [
+                            'calendar' => $isExpired ? 'Danger' : 'Info',
+                            'category' => 'warranty',
+                            'category_label' => 'Warranty Expiry',
+                            'badge' => $isExpired ? 'Expired' : 'Expiring',
+                            'subtitle' => trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? '')),
+                            'date_display' => $asset->warranty_expiry_date->format('d M Y'),
+                            'editable' => false,
+                            'target_url' => route('assets.show', $asset),
+                            'details' => [
+                                'Asset Tag' => $asset->asset_tag,
+                                'Model' => trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? '-')),
+                                'Serial Number' => $asset->serial_number ?: '-',
+                                'Status' => $asset->status?->name ?? '-',
+                                'Department' => $asset->department?->name ?? '-',
+                            ],
                         ],
-                    ],
-                ];
+                    ];
+                }
+
+                $statusSlug = strtolower((string) ($asset->status?->name ?? ''));
+                if (in_array($statusSlug, ['retired', 'disposed', 'disposal', 'sold'], true)) {
+                    continue;
+                }
+
+                $acqDate = $asset->release_date ?? $asset->purchase_date;
+                if ($acqDate) {
+                    $eolDate = $acqDate->copy()->addYears($asset->useful_life_years);
+                    if ($eolDate->betweenIncluded($rangeStart, $rangeEnd)) {
+                        $events[] = [
+                            'id' => 'eol_'.$asset->id,
+                            'title' => 'Asset EOL: '.$asset->asset_tag.' - '.($asset->product?->model ?? $asset->product?->name ?? $asset->device_name ?? 'Asset'),
+                            'start' => $eolDate->format('Y-m-d'),
+                            'allDay' => true,
+                            'extendedProps' => [
+                                'calendar' => 'Teal',
+                                'category' => 'asset_eol',
+                                'category_label' => 'Asset EOL',
+                                'badge' => $eolDate->isPast() ? 'Reached EOL' : 'EOL Target ('.$asset->useful_life_years.'y)',
+                                'subtitle' => 'Acquired '.$acqDate->format('d M Y').' • Target '.$asset->useful_life_years.' years',
+                                'date_display' => $eolDate->format('d M Y'),
+                                'editable' => false,
+                                'target_url' => route('assets.show', $asset),
+                                'details' => [
+                                    'Asset Tag' => $asset->asset_tag,
+                                    'Model' => trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? '-')),
+                                    'Acquired Date' => $acqDate->format('d M Y'),
+                                    'Useful Life Target' => $asset->useful_life_years.' years',
+                                    'Status' => $asset->status?->name ?? '-',
+                                    'Department' => $asset->department?->name ?? '-',
+                                ],
+                            ],
+                        ];
+                    }
+                }
             }
 
-            // 4. Software License Expirations
+            // 5. Software License Expirations
             $licenses = License::whereNotNull('expiration_date')
                 ->whereBetween('expiration_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
                 ->get();
@@ -194,7 +289,7 @@ class CalendarController extends Controller
                 $isExpired = $lic->expiration_date->isPast();
                 $events[] = [
                     'id' => 'license_'.$lic->id,
-                    'title' => 'License Expiry: '.$lic->name,
+                    'title' => 'License expires: '.$lic->name,
                     'start' => $lic->expiration_date->format('Y-m-d'),
                     'allDay' => true,
                     'extendedProps' => [
@@ -217,7 +312,7 @@ class CalendarController extends Controller
                 ];
             }
 
-            // 5. Stock Audits
+            // 6. Stock Audits
             $audits = StockCount::with('location')
                 ->whereNotNull('start_date')
                 ->where(function ($q) use ($rangeStart, $rangeEnd) {
@@ -235,7 +330,7 @@ class CalendarController extends Controller
                     'end' => $audit->end_date ? $audit->end_date->copy()->addDay()->format('Y-m-d') : null,
                     'allDay' => true,
                     'extendedProps' => [
-                        'calendar' => $isDone ? 'Success' : 'Primary',
+                        'calendar' => $isDone ? 'Success' : 'Purple',
                         'category' => 'audit',
                         'category_label' => 'Stock Audit',
                         'badge' => ucfirst((string) ($audit->status ?? 'Planned')),
@@ -254,7 +349,7 @@ class CalendarController extends Controller
             }
         }
 
-        // 6. Renewals / Expiry Items (IT & GA Admins)
+        // 7. Renewals / Expiry Items (IT & GA Admins)
         if ($isItAdmin || $isGaAdmin) {
             $renewals = Renewal::with(['vendor', 'responsibleUser'])
                 ->whereNotNull('expiration_date')
@@ -290,7 +385,7 @@ class CalendarController extends Controller
             }
         }
 
-        // 7. GA Vehicle Compliance Dates (Tax, Plate, Insurance)
+        // 8. GA Vehicle Compliance Dates (Tax, Plate, Insurance)
         if ($isGaAdmin) {
             $vehicles = GaAssetVehicle::with('asset')->get();
             foreach ($vehicles as $veh) {
@@ -333,10 +428,20 @@ class CalendarController extends Controller
             }
         }
 
-        // 8. Tickets SLA Due
-        $ticketQuery = Ticket::with(['status', 'priority', 'asset', 'assignedTo'])
-            ->whereNotNull('sla_due_at')
-            ->whereBetween('sla_due_at', [$rangeStart, $rangeEnd]);
+        // 9. Tickets (SLA Due Date, Request Date, or Created Date + Assigned User info)
+        $ticketQuery = Ticket::with(['status', 'priority', 'asset', 'assignedTo', 'requesterUser'])
+            ->where(function ($q) use ($rangeStart, $rangeEnd) {
+                $q->whereBetween('sla_due_at', [$rangeStart, $rangeEnd])
+                    ->orWhere(function ($noSla) use ($rangeStart, $rangeEnd) {
+                        $noSla->whereNull('sla_due_at')
+                            ->whereBetween('request_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()]);
+                    })
+                    ->orWhere(function ($fallback) use ($rangeStart, $rangeEnd) {
+                        $fallback->whereNull('sla_due_at')
+                            ->whereNull('request_date')
+                            ->whereBetween('created_at', [$rangeStart->copy()->startOfDay(), $rangeEnd->copy()->endOfDay()]);
+                    });
+            });
 
         if (! $isItAdmin) {
             $ticketQuery->where(function ($q) use ($user) {
@@ -348,33 +453,45 @@ class CalendarController extends Controller
 
         foreach ($ticketQuery->get() as $t) {
             $isClosed = (bool) ($t->status?->is_closed ?? false);
+            $eventDate = $t->sla_due_at ?? $t->request_date ?? $t->created_at;
+            if (! $eventDate) {
+                continue;
+            }
+            $isSla = $t->sla_due_at !== null;
+            $assigneeName = $t->assignedTo?->name;
+
+            $color = $isClosed
+                ? 'Success'
+                : (($isSla && $t->sla_due_at->isPast()) ? 'Danger' : ($assigneeName ? 'Primary' : 'Warning'));
+
             $events[] = [
                 'id' => 't_'.$t->id,
-                'title' => 'SLA #'.$t->request_id.': '.$t->subject,
-                'start' => $t->sla_due_at->toIso8601String(),
-                'allDay' => false,
+                'title' => ($isSla ? 'SLA ' : 'Ticket ').'#'.$t->request_id.': '.$t->display_subject.($assigneeName ? ' ['.$assigneeName.']' : ''),
+                'start' => $eventDate->format('Y-m-d'),
+                'allDay' => true,
                 'extendedProps' => [
-                    'calendar' => $isClosed ? 'Success' : ($t->sla_due_at->isPast() ? 'Danger' : 'Warning'),
-                    'category' => 'ticket_sla',
-                    'category_label' => 'Ticket SLA',
+                    'calendar' => $color,
+                    'category' => 'ticket',
+                    'category_label' => $isSla ? 'Ticket SLA' : 'Ticket',
                     'badge' => $t->status?->name ?? 'Open',
-                    'subtitle' => ($t->priority?->name ? $t->priority->name.' Priority' : 'Ticket').($t->asset ? ' • '.$t->asset->asset_tag : ''),
-                    'date_display' => $t->sla_due_at->format('d M Y, H:i'),
+                    'subtitle' => ($assigneeName ? 'Assigned: '.$assigneeName : 'Unassigned').($t->asset ? ' • '.$t->asset->asset_tag : ''),
+                    'date_display' => $isSla ? 'SLA Due: '.$t->sla_due_at->format('d M Y, H:i') : $eventDate->format('d M Y'),
                     'editable' => false,
                     'target_url' => route('tickets.show', $t),
                     'details' => [
                         'Ticket ID' => '#'.$t->request_id,
-                        'Subject' => $t->subject,
+                        'Subject' => $t->display_subject,
                         'Status' => $t->status?->name ?? '-',
                         'Priority' => $t->priority?->name ?? '-',
-                        'Assignee' => $t->assignedTo?->name ?? 'Unassigned',
+                        'Assigned To' => $assigneeName ?: 'Unassigned',
+                        'Requester' => $t->requesterUser?->name ?? $t->requester_name ?? '-',
                         'Asset' => $t->asset?->asset_tag ?? '-',
                     ],
                 ],
             ];
         }
 
-        // 9. Project Tasks Due
+        // 10. Project Tasks Due
         $tasks = ProjectTask::with(['project', 'statusRel', 'assignedTo'])
             ->whereNotNull('due_date')
             ->whereBetween('due_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
@@ -412,7 +529,7 @@ class CalendarController extends Controller
             ];
         }
 
-        // 10. Custom Scheduled Events
+        // 11. Custom Scheduled Events
         try {
             $customQuery = CalendarEvent::query();
             if (! $isItAdmin && ! $isGaAdmin) {
