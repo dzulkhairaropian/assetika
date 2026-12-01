@@ -23,18 +23,18 @@
     ];
 @endphp
 
-<div class="space-y-4">
+<div class="space-y-3">
     <!-- Filter Bar & Quick Controls (Snipe-IT Style Operational Calendar Toolbar) -->
-    <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
-        <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+    <div class="rounded-2xl border border-gray-200 bg-white p-3 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+        <div class="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between">
             <!-- Interactive Category Legend / Filter Pills -->
-            <div class="flex flex-wrap items-center gap-1.5" id="calendar-category-filters">
+            <div class="flex flex-wrap items-center gap-1" id="calendar-category-filters">
                 @foreach($categories as $cat)
                     @if($cat['show'])
                         <button type="button"
                             data-calendar-filter="{{ $cat['key'] }}"
-                            class="calendar-filter-pill inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all duration-150 {{ $cat['key'] === 'all' ? 'border-brand-500 bg-brand-50 text-brand-700 dark:border-brand-500/60 dark:bg-brand-500/15 dark:text-brand-300 font-semibold' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800' }}">
-                            <span class="h-2 w-2 rounded-full {{ $cat['dot'] }}"></span>
+                            class="calendar-filter-pill inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-all duration-150 {{ $cat['key'] === 'all' ? 'border-brand-500 bg-brand-50 text-brand-700 dark:border-brand-500/60 dark:bg-brand-500/15 dark:text-brand-300 font-semibold' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800' }}">
+                            <span class="h-1.5 w-1.5 rounded-full {{ $cat['dot'] }}"></span>
                             <span>{{ $cat['label'] }}</span>
                             <span data-filter-count="{{ $cat['key'] }}" class="rounded-full bg-gray-100 px-1.5 py-0.2 text-[10px] font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-300">0</span>
                         </button>
@@ -43,20 +43,20 @@
             </div>
 
             <!-- Right Utility Controls: Search, Jump to Date, Add Event -->
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                 <div class="relative flex items-center">
                     <span class="pointer-events-none absolute left-2.5 text-gray-400">
                         <i data-lucide="search" class="h-3.5 w-3.5"></i>
                     </span>
                     <input type="text" id="calendar-search-input" placeholder="Search asset, user, item..."
-                        class="h-9 w-48 sm:w-56 rounded-lg border border-gray-200 bg-gray-50/70 pl-8 pr-3 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200" />
+                        class="h-8 w-44 sm:w-48 rounded-lg border border-gray-200 bg-gray-50/70 pl-8 pr-2.5 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200" />
                 </div>
 
                 <input type="date" id="calendar-jump-date" value="{{ $initialDate }}" title="Jump to Date"
-                    class="h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-700 focus:border-brand-500 focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200" />
+                    class="h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs font-medium text-gray-700 focus:border-brand-500 focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200" />
 
                 <button type="button" id="btn-open-add-event"
-                    class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 active:scale-[0.98] transition-all">
+                    class="inline-flex h-8 items-center gap-1 rounded-lg bg-brand-500 px-3 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 active:scale-[0.98] transition-all">
                     <i data-lucide="plus" class="h-3.5 w-3.5"></i>
                     <span>Add Event</span>
                 </button>
@@ -68,7 +68,7 @@
     <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="custom-calendar">
             <div id="calendar"
-                class="min-h-[700px]"
+                class="text-xs"
                 data-initial-date="{{ $initialDate }}"
                 data-initial-view="{{ $initialView }}">
             </div>

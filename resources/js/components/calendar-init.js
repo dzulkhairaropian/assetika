@@ -152,7 +152,8 @@ export function calendarInit() {
     initialDate,
     selectable: true,
     editable: true,
-    dayMaxEvents: 4,
+    height: "auto",
+    dayMaxEvents: 3,
     navLinks: true,
     nowIndicator: true,
     eventStartEditable: true,
@@ -357,7 +358,7 @@ export function calendarInit() {
       activeCategory = btn.dataset.calendarFilter || "all";
       document.querySelectorAll(".calendar-filter-pill").forEach((pill) => {
         const isCurrent = pill === btn;
-        pill.className = `calendar-filter-pill inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all duration-150 ${
+        pill.className = `calendar-filter-pill inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-all duration-150 ${
           isCurrent
             ? "border-brand-500 bg-brand-50 text-brand-700 dark:border-brand-500/60 dark:bg-brand-500/15 dark:text-brand-300 font-semibold"
             : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800"
