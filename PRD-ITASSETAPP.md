@@ -254,7 +254,7 @@ Every domain feature is structured as an isolated module under `src/modules/<mod
 
 ## 7. UI/UX & shadcn/ui Design Standards
 
-See [DESIGN-ITASSETAPP.md](./DESIGN-ITASSETAPP.md) for complete tokens and component specs (`#465fff` primary brand accent, `Outfit` + `JetBrains Mono` typography, `<DataTable>`, `<SummaryTabs>`, `<FilterBar>`, `<BulkActionBar>`, `<AsyncCombobox>`, `Cmd+K` `<CommandDialog>`).
+See [DESIGN-ITASSETAPP.md](./DESIGN-ITASSETAPP.md) for complete tokens and component specs (`shadcn/ui` admin typography & layout styled with Warm Paper `#faf9f5`, Charcoal Ink `#141413` primary CTA, Terracotta Clay `#d97757` subtle brand accent, `Plus Jakarta Sans` / `Inter` + `JetBrains Mono`, `<DataTable>`, `<SummaryTabs>`, `<FilterBar>`, `<BulkActionBar>`, `<AsyncCombobox>`, `Cmd+K` `<CommandDialog>`).
 
 ---
 

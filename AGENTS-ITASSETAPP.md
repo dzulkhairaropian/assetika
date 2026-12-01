@@ -35,7 +35,7 @@
 - **Single Source of Truth Validation**: Define Zod schemas once in `validators.ts` and reuse them in both `react-hook-form` and Server Actions.
 - **No Duplicated Logic**: Extract shared query filters, state transition guards, and UI table toolbars into reusable helpers/components.
 - **Keep Functions Focused**: Prefer early returns, shallow nesting, and explicit error types over giant monolithic handlers.
-- **UI Consistency**: Follow `DESIGN-ITASSETAPP.md` (`shadcn/ui` primitives, `#465fff` primary accent, `Outfit` + `font-mono` for tags/IDs, `nuqs` URL state, async `<AsyncCombobox>` for FK pickers, and dark-mode semantic tokens).
+- **UI Consistency**: Follow `DESIGN-ITASSETAPP.md` (`shadcn/ui` primitives & admin ergonomics styled with Warm Paper & Charcoal Ink tokens `#faf9f5`/`#141413`/`#d97757`, `Plus Jakarta Sans`/`Inter` + `font-mono` for tags/IDs, `nuqs` URL state, async `<AsyncCombobox>` for FK pickers, and full dark-mode semantic tokens).
 
 ---
 
