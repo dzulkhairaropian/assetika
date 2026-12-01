@@ -1,27 +1,25 @@
-# Assetika — Product Requirements Document (Next.js + shadcn/ui Open-Source Edition)
+# Unified IT Operations, Asset & Service Management Platform — PRD (Next.js + shadcn/ui)
 
-> **Status**: Ready for Implementation (v1.0 Open-Source Specification)
+> **Status**: Ready for Implementation (v1.0 Specification)
 > **Target Stack**: Next.js 15+ (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui · PostgreSQL · Drizzle ORM · Better Auth
-> **License**: MIT / Apache-2.0
 
 ---
 
 ## 1. Product Vision & Goals
 
-**Assetika** is an open-source, self-hostable **Unified Enterprise Asset, Inventory, Facility/Fleet & IT Service Management** platform designed for single organizations and multi-company holdings.
+An **All-in-One IT Operations, Asset & Service Management Platform** built to unify **IT Helpdesk / Ticketing**, **IT Projects & Tasks**, **IT Asset Management (ITAM)**, **Consumables**, **Components**, **Software Licenses**, **Asset Kits**, **Physical Stock Audits**, **Knowledge Base**, and **IT Renewals** into a single cohesive system.
 
 ### Core Objectives
 1. **Multi-Tenant by Default**: Enforce strict organization isolation (`Holding/Group → Company → Department/Location`) across every query, mutation, export, dashboard, and background worker.
 2. **Zero Hardcoded Artifacts**: All branding, signatory names/titles, currency, locale, date formats, and asset tag patterns must be configurable per organization or instance. Zero hardcoded sample/dummy metrics in production views.
 3. **Strict Domain Integrity**: Enforce explicit state machines, row-level locking/transactions, and immutable audit ledgers for asset lifecycles, stock movements, license seats, and SLA metrics.
 4. **Clean Decoupling**: Separate **ITAM Event History** (`asset_events`) from **ITSM Helpdesk Tickets** (`tickets`) so routine inventory checkouts/checkins do not distort service-desk KPIs or SLA compliance.
-5. **1-Command Open-Source DX**: Boot locally in minutes via `docker compose up -d` (Next.js + PostgreSQL + MinIO S3 + Mailpit).
+5. **Turnkey Deployment**: Boot locally or on-prem in minutes via `docker compose up -d` (Next.js + PostgreSQL + MinIO S3 + Mailpit/SMTP).
 
 ---
 
 ## 2. Target Tech Stack & Packages
 
-### 2.1 Core Stack
 | Layer | Package / Tool | Purpose |
 | :--- | :--- | :--- |
 | **Framework** | `next` (App Router, RSC, Server Actions), `react`, `typescript` | Full-stack application shell, SSR tables/dashboards, API route handlers |
@@ -31,12 +29,12 @@
 | **Charts & Command** | `recharts` (`shadcn/ui Charts`), `cmdk` | Responsive charts + global `Cmd+K` command palette |
 | **ORM & Database** | `drizzle-orm`, `drizzle-kit`, `pg` (PostgreSQL 16+) | Type-safe SQL, partial unique indexes, transactions, atomic sequence counters |
 | **Auth, Org & RBAC** | `better-auth` (`organization`, `admin`, `accessControl`), `@casl/ability`, `@casl/react` | Session auth, OIDC/SSO, multi-company scoping, dynamic role permissions + conditional row rules |
-| **PDF & QR** | `@react-pdf/renderer`, `qrcode.react`, `qrcode` | Handover BAST, Return BAST, Equipment Loan Form, GA BAST, and printable QR labels |
+| **PDF & QR** | `@react-pdf/renderer`, `qrcode.react`, `qrcode` | Handover BAST, Return BAST, Equipment Loan Form, and printable QR labels |
 | **Import / Export** | `exceljs`, `papaparse` | Formatted `.xlsx` reports, Stock Opname templates, streaming CSV parsing & preview |
-| **Jobs & Scheduler** | `pg-boss` | Postgres-backed cron/queue (SLA breach checks, renewal/STNK reminders, LDAP sync, DB backups) |
-| **Email** | `nodemailer`, `@react-email/components` | SMTP-agnostic transactional notifications & React-based email templates |
+| **Jobs & Scheduler** | `pg-boss` | Postgres-backed cron/queue (SLA breach checks, license/domain/warranty reminders, LDAP sync, DB backups) |
+| **Email** | `nodemailer`, `@react-email/components` | SMTP transactional notifications & React-based email templates |
 | **Storage & Backups** | `@aws-sdk/client-s3`, `archiver` | S3/MinIO/R2 presigned file uploads (evidence, attachments, logos) & zipped `pg_dump` backups |
-| **Calendar & Dates** | `@fullcalendar/react` (+ daygrid/timegrid/list), `react-day-picker`, `date-fns` | Unified schedule view & shadcn date/range pickers |
+| **Calendar & Dates** | `@fullcalendar/react` (+ daygrid/timegrid/list), `react-day-picker`, `date-fns` | Unified IT calendar & shadcn date/range pickers |
 | **LDAP / AD (Optional)** | `ldapts` | TypeScript Active Directory user & computer object sync |
 | **DX & QA** | `biome`, `vitest`, `@playwright/test`, `husky`, `lint-staged` | Linting, formatting, unit/state-machine tests, E2E flow tests, pre-commit checks |
 
@@ -50,8 +48,8 @@ Instance Settings
  └── Group / Holding (optional parent container)
       └── Company (primary tenant boundary; owns code, logo, currency, signatories)
            ├── Departments (cost centers / divisions)
-           ├── Locations (offices, warehouses, branches)
-           └── Users, Assets, Inventory, Tickets, Projects, Renewals
+           ├── Locations (offices, data centers, branches)
+           └── Users, IT Assets, Inventory, Tickets, Projects, Renewals
 ```
 
 ### 3.2 Roles & Scope Boundaries
@@ -60,7 +58,6 @@ Instance Settings
 | **`super_admin`** | Global (all Groups & Companies) | Full system access: system settings, roles & permissions, backups, LDAP/OIDC config, user & tenant management. |
 | **`group_admin`** | All Companies sharing `user.groupId` | Cross-subsidiary oversight, company/dept/user management within group, cross-company transfer approvals, dashboards. |
 | **`it_admin`** | Single `user.companyId` | Full ITAM (Assets, Transfers, Maintenance, Replacements, Transactions), Consumables, Components, Licenses, Kits, Stock Audit, ITSM Tickets, SLA, KB, Projects, Renewals, Company Users (`user` role only). |
-| **`ga_admin`** | Single `user.companyId` | General Affairs Assets, GA Categories, Vehicle Fleet & Tax/Plate Renewals, GA Assignments/BAST, GA Maintenance, Organization Locations/Depts (read). |
 | **`user`** | Personal (`userId` / `companyId`) | `My Assets` (view + download own BAST), `Service Catalog & My Requests`, `My Tickets` (create, view, comment, edit while open), `Knowledge Base` (read). |
 
 ### 3.3 Mandatory Security Rules
@@ -75,7 +72,7 @@ Instance Settings
 ## 4. Core PostgreSQL Data Model (Drizzle Schema Guidelines)
 
 ### 4.1 Multi-Tenant & Uniqueness Conventions
-- **Tenant Column**: Every business entity (`assets`, `ga_assets`, `consumables`, `component_units`, `component_stocks`, `licenses`, `kits`, `tickets`, `service_requests`, `stock_counts`, `projects`, `renewals`, `asset_transfers`, `calendar_events`) includes a non-null `company_id` foreign key.
+- **Tenant Column**: Every business entity (`assets`, `consumables`, `component_units`, `component_stocks`, `licenses`, `kits`, `tickets`, `service_requests`, `stock_counts`, `projects`, `renewals`, `asset_transfers`, `calendar_events`) includes a non-null `company_id` foreign key.
 - **Partial Unique Indexes**: All soft-deletable unique identifiers use PostgreSQL partial unique indexes so deleted records never block new tags/codes:
   - `assets (asset_tag) WHERE deleted_at IS NULL`
   - `assets (serial_number) WHERE deleted_at IS NULL AND serial_number IS NOT NULL`
@@ -85,8 +82,8 @@ Instance Settings
 
 ### 4.2 Domain Tables Summary
 1. **Organization & Auth**: `groups`, `companies`, `departments`, `locations`, `positions`, `users`, `roles`, `permissions`, `role_permissions`, `organization_settings` (currency, date format, BAST signatory name/title, tag templates, public QR policy).
-2. **Catalog & Lookups**: `master_categories`, `categories` (with `code`, `useful_life_years`, `device_type`), `brands`, `products`, `operating_systems`, `vendors`, `depreciations`, `maintenance_types`, `statuses` (typed by domain: `it_asset`, `ga_asset`, `component`, `project`, `project_task`).
-3. **ITAM Core**:
+2. **Catalog & Lookups**: `master_categories`, `categories` (with `code`, `useful_life_years`, `device_type`), `brands`, `products`, `operating_systems`, `vendors`, `depreciations`, `maintenance_types`, `statuses` (typed by domain: `it_asset`, `component`, `project`, `project_task`).
+3. **IT Asset Core (ITAM)**:
    - `assets` (`id`, `company_id`, `department_id`, `location_id`, `product_id`, `status_id`, `vendor_id`, `operating_system_id`, `depreciation_id`, `parent_asset_id`, `public_token` UUID, `asset_tag`, `serial_number`, `device_name`, `specification` JSONB, `accessories`, `is_components_stripped`, `purchase_date`, `release_date`, `warranty_expiry_date`, `purchase_cost`, `sale_price`, `buyer_name`, `sale_date`, `retired_at`, `retirement_reason`, `assigned_to_user_id`, `current_checkout_id`, `notes`).
    - `asset_checkouts` (checkout & checkin timestamps, actor IDs, `supervisor_user_id`, `department_id`, `location_id`, `expected_return_date`, `condition_report`, `checkin_status_id`, `checkout_evidence_key`, `checkin_evidence_key`, `bast_sequence_number`).
    - `asset_maintenances` (`asset_id`, `vendor_id`, `maintenance_type_id`, `service_provider_name`, `cost`, `start_date`, `completion_date`, `description`, `notes`, `evidence_key`, `outcome_status_id`).
@@ -98,20 +95,16 @@ Instance Settings
    - `licenses` (`company_id`, `name`, `product_key`, `seats`, `manufacturer`, `purchase_date`, `expiration_date`, `purchase_cost`) + `license_seats` (`license_id`, `assigned_to_type`, `assigned_to_id`, `checked_out_at`, `checked_out_by_id`, `checked_in_at`, `checked_in_by_id`, `notes`).
    - `kits` (`company_id`, `name`, `description`) + `kit_items` (`kit_id`, `item_type`, `item_id`, `qty`).
    - `stock_counts` (`company_id`, `name`, `location_id`, `status`, `start_date`, `end_date`, `created_by_id`) + `stock_count_items` (`stock_count_id`, `asset_id`, `expected_status`, `found_status`, `verified_by_id`, `verified_at`, `resolution_action`, `notes`).
-5. **Unified Service Requests**:
+5. **Unified IT Service Requests**:
    - `service_requests` (`company_id`, `request_number`, `requester_id`, `department_id`, `location_id`, `status`, `processed_by_id`, `processed_at`, `notes`, `admin_notes`) + `service_request_items` (`request_id`, `item_type` [`hardware_category` | `consumable` | `license`], `item_id`, `qty_requested`, `qty_fulfilled`, `status`).
-6. **ITSM, SLA & Knowledge Base**:
+6. **ITSM Helpdesk, SLA & Knowledge Base**:
    - `ticket_types`, `ticket_categories`, `ticket_subcategories`, `priorities`, `ticket_statuses` (`is_closed`, `is_paused`), `sla_statuses` (`IN_PROGRESS`, `PAUSED`, `FULFILLED`, `BREACHED`), `sla_policies` (`company_id`, `priority_id`, `response_target_minutes`, `resolution_target_hours`), `labels`, `sources`.
    - `tickets` (`company_id`, `request_id`, `subject`, `problem_description`, `ticket_type_id`, `ticket_category_id`, `ticket_subcategory_id`, `priority_id`, `status_id`, `sla_status_id`, `source_id`, `label_id`, `requester_user_id`, `assigned_to_id`, `created_by_id`, `asset_id`, `sla_due_at`, `sla_paused_at`, `sla_paused_minutes`, `first_responded_at`, `response_time_minutes`, `completed_at`, `resolution_time_hours`, `resolution_notes`, `internal_notes`, `estimated_hours`, `actual_hours`).
    - `ticket_comments`, `ticket_histories`, `attachments` (polymorphic S3 object keys).
    - `kb_categories`, `kb_articles` (`company_id`, `category_id`, `author_id`, `title`, `slug`, `content`, `is_published`, `views_count`), `kb_tags`.
-7. **GA Assets & Fleet**:
-   - `ga_asset_categories`, `ga_asset_subcategories`, `ga_assets` (`company_id`, `department_id`, `location_id`, `asset_code`, `name`, `category_id`, `subcategory_id`, `qty`, `status_id`, `purchase_date`, `purchase_price`, `additional_cost`, `total_asset_value`, `warranty_expiry_date`, `current_holder_id`, `image_key`, `retired_at`, `retirement_reason`).
-   - `ga_asset_vehicles` (`ga_asset_id`, `license_plate`, `chassis_number`, `engine_number`, `bpkb_number`, `stnk_number`, `tax_due_date`, `plate_expiry_date`, `last_service_date`, `last_odometer`, `insurance_policy_number`, `insurance_expiry_date`).
-   - `ga_asset_assignments`, `ga_maintenance_logs`.
-8. **Projects, Renewals & Calendar**:
+7. **IT Projects, Renewals & Calendar**:
    - `projects` (`company_id`, `code`, `name`, `description`, `owner_id`, `status_id`, `priority`, `start_date`, `due_date`, `budget`, `ticket_id`) + `project_tasks` (`project_id`, `title`, `description`, `assigned_to_id`, `status_id`, `priority`, `due_date`, `ticket_id`, `asset_id`).
-   - `renewals` (`company_id`, `name`, `type`, `vendor_id`, `responsible_user_id`, `issued_date`, `expiration_date`, `reminder_days_before`, `cost`, `auto_renew`, `status`, `notes`).
+   - `renewals` (`company_id`, `name`, `type` [`domain` | `ssl` | `software` | `cloud` | `warranty` | `contract`], `vendor_id`, `responsible_user_id`, `issued_date`, `expiration_date`, `reminder_days_before`, `cost`, `auto_renew`, `status`, `notes`).
    - `calendar_events` (`company_id`, `user_id`, `title`, `start_at`, `end_at`, `all_day`, `category_color`).
 
 ---
@@ -136,7 +129,7 @@ Instance Settings
   - `to_company_id` and `to_department_id` are both required, and `to_department.company_id` must equal `to_company_id`.
   - Asset must be `Ready to Deploy` (not checked out, not in repair, not retired) both at request creation and inside the approval transaction.
 
-### 5.3 Unified Service Request State Machine
+### 5.3 Unified IT Service Request State Machine
 - **States**: `pending` → `approved` → `partially_fulfilled` | `fulfilled` | `rejected` | `cancelled`.
 - **Invariants**:
   - `approve` checks availability (does not mark `approved` if 0 items can be reserved/fulfilled).
@@ -155,7 +148,7 @@ Instance Settings
 
 ---
 
-## 6. Module Functional Requirements (FR-01 to FR-12)
+## 6. Module Functional Requirements (FR-01 to FR-11)
 
 - **FR-01 Auth, Profile & Users**: Credentials + OIDC/SSO login, inactive-user session invalidation, password reset, admin user CRUD with company scoping and role hierarchy enforcement, immutable org fields on `/profile`.
 - **FR-02 Master Data**: CRUD + bulk delete + search/pagination for Groups, Companies, Departments, Positions, Locations, Master Categories, Categories (`useful_life_years`, `device_type`), Brands, Products, Operating Systems, Vendors, Depreciations, Maintenance Types, Asset Statuses, and Ticket Lookups.
@@ -163,18 +156,17 @@ Instance Settings
 - **FR-04 BAST & Loan Form PDF**: Generate Handover BAST, Return BAST, and Equipment Loan Form PDFs via `@react-pdf/renderer`, using per-company sequential numbering (`bast_sequences`), configurable signatory metadata from `organization_settings`, and consistent download filenames.
 - **FR-05 Consumables & Stock Opname**: Consumable inventory (`In Stock` / `Low Stock` / `Out of Stock` computed automatically), atomic Restock / Checkout / Bulk Checkout with evidence upload, low-stock admin notifications, immutable Transaction Ledger + XLSX export, and Stock Opname template export/reconciliation import.
 - **FR-06 Components, Licenses & Kits**:
-  - Serialized `component_units` + pooled `component_stocks` with atomic attach/detach to Assets.
+  - Serialized `component_units` + pooled `component_stocks` with atomic attach/detach to IT Assets.
   - Licenses with `seats >= activeSeatsCount` validation, seat assignment to User or Asset, and non-destructive check-in preserving seat history.
-  - Kits bundling Assets, Licenses, Components, and Consumables with single atomic multi-resource checkout.
+  - Kits bundling IT Assets, Licenses, Components, and Consumables with single atomic multi-resource checkout.
 - **FR-07 Stock Count / Physical Audit**: Location-scoped audit sessions, barcode/QR scan verification (`found`, `missing`, `wrong_location`), lock session on `completed`, and optional follow-up action (update location or open missing-asset ticket).
-- **FR-08 Unified Service Requests**: Employee catalog (browse requestable Hardware Categories, Consumables, Licenses), request cart/submission, personal `My Requests` view, and admin fulfillment queue.
+- **FR-08 Unified IT Service Requests**: Employee catalog (browse requestable Hardware Categories, Consumables, Licenses), request submission, personal `My Requests` view, and admin fulfillment queue.
 - **FR-09 Ticketing, SLA & Knowledge Base**: Staff & self-service ticket portal, `Take Ticket`, quick status transitions, public/internal comments with attachments, SLA policy matrix per Priority, and full-CRUD Knowledge Base (`index`, `show`, `create`, `edit`, `delete`, `suggestions` during ticket creation).
-- **FR-10 GA Assets & Vehicle Fleet**: Company-scoped GA inventory, vehicle details (`plate`, `STNK`, `tax_due_date`, `plate_expiry_date`, `insurance_expiry_date`), 1-year tax / 5-year plate renewal workflow with maintenance cost log, GA Checkout/Checkin + GA BAST PDF, and expiry alerts.
-- **FR-11 Projects, Renewals & Calendar**: Projects with auto-generated codes (`PRJ-YYYYMM-XXXX`), Kanban/list tasks with weighted progress (`todo=0%`, `in_progress=50%`, `review=80%`, `done=100%`), task-to-ticket sync, Renewals expiry tracker, and FullCalendar aggregating Renewals, Ticket SLA due dates, Task due dates, and tenant-scoped custom events.
-- **FR-12 Dashboards, Bulk Import, Backups & Workers**:
-  - 4 SQL-aggregated Dashboards (**IT Assets**, **Service Desk**, **Finance/Book Value**, **GA Fleet**) with tenant-scoped caching and clean empty states (zero hardcoded numbers).
+- **FR-10 IT Projects, Renewals & Calendar**: Projects with auto-generated codes (`PRJ-YYYYMM-XXXX`), Kanban/list tasks with weighted progress (`todo=0%`, `in_progress=50%`, `review=80%`, `done=100%`), task-to-ticket sync, IT Renewals tracker (domains, SSL, software, cloud, contracts), and FullCalendar aggregating Renewals, Ticket SLA due dates, Task due dates, and tenant-scoped custom events.
+- **FR-11 Dashboards, Bulk Import, Backups & Workers**:
+  - 3 SQL-aggregated Dashboards (**IT Assets**, **Service Desk**, **Finance / Book Value**) with tenant-scoped caching and clean empty states (zero hardcoded numbers).
   - Bulk CSV Import with preview, Zod row validation, error report download, and downloadable templates.
-  - PostgreSQL + MinIO backup trigger/download/schedule (`super_admin` only) and `pg-boss` cron workers for SLA breach alerts, license/warranty/STNK/renewal expiry notifications, and optional `ldapts` AD sync.
+  - PostgreSQL + MinIO backup trigger/download/schedule (`super_admin` only) and `pg-boss` cron workers for SLA breach alerts, license/warranty/renewal expiry notifications, and optional `ldapts` AD sync.
 
 ---
 
@@ -190,22 +182,22 @@ Instance Settings
 
 ---
 
-## 8. Non-Functional Requirements & Environment Setup
+## 8. Environment Variables & Delivery Roadmap
 
 ### 8.1 Environment Variables (`.env.example`)
 ```env
-APP_NAME="Assetika"
+APP_NAME="IT Ops Platform"
 APP_URL="http://localhost:3000"
 ALLOW_PUBLIC_SIGNUP="false"
 PUBLIC_SCAN_SHOW_HOLDER="false"
 
-DATABASE_URL="postgresql://assetika:secret@localhost:5432/assetika"
+DATABASE_URL="postgresql://app:secret@localhost:5432/it_platform"
 BETTER_AUTH_SECRET="replace-with-32-char-random-secret"
 BETTER_AUTH_URL="http://localhost:3000"
 
 S3_ENDPOINT="http://localhost:9000"
 S3_REGION="us-east-1"
-S3_BUCKET="assetika-uploads"
+S3_BUCKET="it-platform-uploads"
 S3_ACCESS_KEY_ID="minioadmin"
 S3_SECRET_ACCESS_KEY="minioadmin"
 
@@ -213,7 +205,7 @@ SMTP_HOST="localhost"
 SMTP_PORT="1025"
 SMTP_USER=""
 SMTP_PASS=""
-SMTP_FROM="noreply@assetika.local"
+SMTP_FROM="noreply@company.local"
 
 LDAP_ENABLED="false"
 LDAP_URL="ldaps://dc.example.com:636"
@@ -223,9 +215,9 @@ LDAP_BASE_DN=""
 ```
 
 ### 8.2 Phased Delivery Roadmap & Definition of Done
-1. **Phase 0 — Repo Bootstrap & Schema**: Next.js + shadcn/ui + Drizzle PostgreSQL schema + `tag_sequences` + `withOrgScope` + `docker-compose.yml` + clean OSS demo seed + `LICENSE` / `CONTRIBUTING.md`.
+1. **Phase 0 — Project Bootstrap & Schema**: Next.js + shadcn/ui + Drizzle PostgreSQL schema + `tag_sequences` + `withOrgScope` + `docker-compose.yml` + clean demo seed.
 2. **Phase 1 — Auth, Org & Master Data**: `better-auth` + CASL RBAC, locked `/profile`, Users/Roles, Organization & Catalog Master CRUDs.
 3. **Phase 2 — ITAM Core & PDFs**: IT Assets, atomic Checkout/Checkin/Maintenance/Broken/Replace/Retire, 2-step Transfer, `@react-pdf/renderer` BAST & Loan Forms, UUID QR Scan.
 4. **Phase 3 — Inventory & Unified Requests**: Consumables + Opname, Component Units & Stocks, Non-destructive License Seats, Full Kit Checkout, Stock Audit, Unified Service Requests.
 5. **Phase 4 — ITSM, SLA & KB**: Tickets, Pause-aware SLA Engine (`FULFILLED`/`BREACHED`), Comments/Attachments, Full-CRUD Knowledge Base + Ticket Deflection.
-6. **Phase 5 — GA Fleet, Projects, Dashboards & Workers**: GA Assets & STNK tracker, Projects & Tasks, Calendar, Renewals, 4 SQL Dashboards, Bulk CSV Import, S3 Backups, `pg-boss` workers, and Vitest + Playwright E2E test suite passing in CI.
+6. **Phase 5 — Projects, Renewals, Dashboards & Workers**: IT Projects & Tasks, Calendar, Renewals, 3 SQL Dashboards, Bulk CSV Import, S3 Backups, `pg-boss` workers, and Vitest + Playwright E2E test suite passing in CI.
