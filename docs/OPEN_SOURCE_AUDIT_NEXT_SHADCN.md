@@ -1,6 +1,14 @@
-# Assetika — Full System Audit, Logical Fallacies & Next.js + shadcn/ui Open-Source Blueprint
+# Assetika OSS — Product Requirements Document (PRD), System Audit & Next.js + shadcn/ui Blueprint
 
-> **Audit Scope**: Complete walkthrough of the current Assetika codebase (Laravel 13 + Blade/Alpine + Tailwind CSS v4), covering all core and minor modules, end-to-end business flows, security & multi-tenancy boundaries, logical fallacies/bugs verified directly in source files, prioritized improvements, and a concrete open-source migration architecture for **Next.js (App Router) + shadcn/ui**.
+> **Document Purpose**: Dokumen ini berfungsi ganda sebagai **Audit Teknis** atas codebase Assetika saat ini (Laravel 13 + Blade/Alpine + Tailwind CSS v4) sekaligus **Product Requirements Document (PRD)** dan **Blueprint Arsitektur** untuk membangun ulang Assetika menjadi proyek **Open-Source** berbasis **Next.js (App Router) + shadcn/ui + PostgreSQL**.
+
+| Metadata | Detail |
+| :--- | :--- |
+| **Product Name** | Assetika (Open-Source Unified ITAM, GA Fleet & ITSM Platform) |
+| **Target Stack** | Next.js 15+ (App Router), TypeScript, Tailwind CSS v4, shadcn/ui, PostgreSQL, Drizzle ORM |
+| **Target License** | MIT / Apache-2.0 |
+| **Deployment Model** | Self-hosted Docker Compose (Next.js + PostgreSQL + MinIO S3 + Mailpit/SMTP) & Cloud-ready |
+| **Primary Language** | English (`en`) UI & domain copy, dengan dukungan i18n & mata uang/signatory terkonfigurasi |
 
 ---
 
@@ -20,7 +28,48 @@ However, auditing the implementation reveals that **it is not yet safe or clean 
 
 ---
 
-## 2. Inventory of Existing Flows (Core → Minor)
+## 2. Product Requirements Document (PRD) — Next.js Open-Source Edition
+
+### 2.1 Product Vision & Goals
+Membangun platform **Enterprise Asset, Inventory, Facility/Fleet & IT Service Management** open-source yang:
+1. **Multi-tenant sejak awal** (`Holding/Group → Company → Department/Location`) tanpa kebocoran data lintas entitas.
+2. **Zero hardcoded organization artifacts** (tanpa nama pejabat statis, tanpa mata uang hardcoded, tanpa dummy data di dashboard).
+3. **Self-hostable dalam 1 perintah** (`docker compose up -d`) dengan UX modern berbasis `shadcn/ui`.
+
+### 2.2 Target Personas & RBAC Matrix
+| Role | Scope Akses | Tanggung Jawab Utama |
+| :--- | :--- | :--- |
+| **`super_admin`** | Global (semua Group & Company) | Pengaturan sistem, Role & Permission, Backups, LDAP/OIDC, manajemen semua tenant. |
+| **`group_admin`** | Seluruh Company di bawah `group_id`-nya | Monitoring lintas anak usaha, approval transfer lintas company, manajemen admin company. |
+| **`it_admin`** | Terbatas pada `company_id` miliknya | ITAM (Assets, Checkout/Checkin/BAST, Maintenance, Retire, Replace), Consumables, Components, Licenses, Kits, Stock Audit, Tickets, KB, Projects. |
+| **`ga_admin`** | Terbatas pada `company_id` miliknya | General Affairs Assets, BAST GA, Vehicle Fleet & pajak/STNK/plat, GA Maintenance. |
+| **`user` (Employee)** | Personal & self-service | `My Assets` (+ download BAST miliknya), ajukan `Service Request`, buat & pantau `Tickets` miliknya, baca `Knowledge Base`. |
+
+### 2.3 Functional Requirements (FR) & Acceptance Criteria
+
+| ID | Modul | Requirement & Acceptance Criteria (Target v1.0 OSS) |
+| :--- | :--- | :--- |
+| **FR-01** | **Auth, Org & RBAC** | Sign-in via Credentials + OIDC/SSO (opsional LDAP sync); public `/signup` nonaktif default (`ALLOW_PUBLIC_SIGNUP=false`); `/profile` dilarang mengubah `role`, `company_id`, `department_id`, `is_active`; hanya `super_admin` yang boleh assign `super_admin`/`group_admin`. |
+| **FR-02** | **IT Asset Lifecycle** | CRUD Asset (Draft, Active, Clone), atomic tag generator via `tag_sequences`, Checkout/Checkin dengan row-lock & guard state machine, Bulk Checkout/Edit, Maintenance Start/Complete, Mark Broken, Atomic Swap/Replacement (Permanent/Loaner), Retire/Sale. Semua event tercatat di immutable `asset_events` (bukan tiket). |
+| **FR-03** | **BAST & Loan PDF** | Generate PDF Handover BAST, Return BAST, dan Equipment Loan Form dengan penomoran sekuensial per company/tahun yang konsisten, nama & jabatan signatory diambil dari `OrganizationSettings` (bukan hardcoded). |
+| **FR-04** | **Cross-Company Transfer** | Transfer antar departemen/company wajib memilih `to_company_id` & `to_department_id` valid; wajib `DB transaction`, validasi status aset masih eligible saat approval, dan opsional 2-step approval (Release → Accept). |
+| **FR-05** | **Inventory Sub-Modules** | **Consumables**: ledger stok atomik (`restock`, `checkout`, `reversal`) + export/import Stock Opname CSV/XLSX. **Components**: pisahkan unit terserial vs stok pooled. **Licenses**: seat history non-destruktif (`checked_in_at`, tanpa hard delete) + guard `seats >= used_seats`. **Kits**: checkout transaksional untuk semua tipe item (Assets, Licenses, Components, Consumables). **Stock Audit**: verifikasi lokasi & buat incident/discrepancy action saat status `missing`. |
+| **FR-06** | **Unified Service Requests** | Gabungkan `AssetRequest` & `ConsumableRequest` menjadi satu modul `ServiceRequest` (Catalog Hardware, Consumable, License) dengan state machine `pending → approved → fulfilled / rejected / cancelled`, kepemilikan strict per user, dan restock otomatis jika request yang sudah potong stok dibatalkan. |
+| **FR-07** | **ITSM, SLA & KB** | Ticketing dengan `first_responded_at`, kalkulasi `FULFILLED` vs `BREACHED` akurat (`completed_at <= sla_due_at`), dukungan pause timer (`is_paused`), dan integrasi penuh Knowledge Base (full CRUD + suggestions saat user membuat tiket). |
+| **FR-08** | **GA Assets & Fleet** | Terhubung ke `company_id`/`department_id`/`location_id`, tracking kendaraan (`license_plate`, `tax_due_date`, `plate_expiry_date`, `insurance_expiry_date`), GA BAST PDF, dan reminder otomatis sebelum jatuh tempo. |
+| **FR-09** | **Projects, Renewals & Calendar** | Project & Kanban Task (sync progress & linked ticket), Renewal expiry tracker, dan Calendar terpadu (Renewal, Ticket SLA, Task Due, Custom Events scoped per tenant). |
+| **FR-10** | **Dashboards, Import & Backups** | 4 Dashboard berbasis SQL aggregation (IT, Ticket, Finance, GA) dengan cache terisolasi per tenant dan **zero dummy data**; Bulk CSV Import tervalidasi Zod; Backup DB PostgreSQL otomatis ke S3/MinIO; Public QR Scan memakai `public_token` UUID (bukan ID sekuensial). |
+
+### 2.4 Non-Functional Requirements (NFR)
+- **NFR-01 Tenant Isolation**: 100% query & mutation wajib melewati `withOrgScope(actor)` di layer data/service.
+- **NFR-02 Portability**: Semua query tanggal/agregasi menggunakan SQL standar PostgreSQL (tidak ada `YEAR()`/`TIMESTAMPDIFF()` MySQL-only).
+- **NFR-03 Concurrency Safety**: Mutasi stok, seat lisensi, checkout aset, dan generator nomor tag wajib memakai database transaction + lock/atomic upsert.
+- **NFR-04 Auditability**: Perubahan status aset, transaksi stok, assignment lisensi, dan aktivitas admin tercatat lengkap dengan `actor_id` dan timestamp.
+- **NFR-05 OSS Developer Experience**: Tersedia `.env.example`, `docker-compose.yml`, seed data generik (tanpa PII nyata), unit test (`vitest`) + E2E (`playwright`), dan pre-commit check (`husky` + `biome`).
+
+---
+
+## 3. Inventory of Existing Flows (Core → Minor)
 
 ### A. Authentication, RBAC & Multi-Tenancy
 - **Auth (`LoginController`, `RegisterController`, `PasswordResetController`, `EnsureUserIsActive`)**:
@@ -107,7 +156,7 @@ However, auditing the implementation reveals that **it is not yet safe or clean 
 
 ---
 
-## 3. Logical Fallacies, Bugs & Security Flaws
+## 4. Logical Fallacies, Bugs & Security Flaws
 
 ### Severity: CRITICAL (Must Fix Before Open-Sourcing or Porting)
 
@@ -209,7 +258,7 @@ However, auditing the implementation reveals that **it is not yet safe or clean 
 
 ---
 
-## 4. Prioritized Improvements (Before/During Rewrite)
+## 5. Prioritized Improvements (Before/During Rewrite)
 
 ### Phase A — Domain & Business Logic Fixes
 1. **Decouple ITAM Audit Ledger from ITSM Tickets**:
@@ -242,9 +291,33 @@ However, auditing the implementation reveals that **it is not yet safe or clean 
 
 ---
 
-## 5. Open-Source Architecture Blueprint: Next.js + shadcn/ui
+## 6. Technical Architecture, Package Mapping & Migration Blueprint (Next.js + shadcn/ui)
 
-### 5.1 Recommended Tech Stack
+### 6.1 Laravel → Next.js Package & Ecosystem Mapping
+Tabel ini memetakan seluruh library/package dari `composer.json` dan `package.json` Assetika saat ini ke padanan open-source di ekosistem **Next.js + TypeScript + shadcn/ui**:
+
+| Package / Fitur di Assetika (Laravel) | Padanan di Next.js + shadcn/ui | Peran & Catatan Implementasi |
+| :--- | :--- | :--- |
+| **`spatie/laravel-permission`** (Roles, Permissions, Multi-Company Guard) | **`better-auth`** (plugins: `organization`, `admin`, `accessControl`) + **`@casl/ability`** (`@casl/react`) | `better-auth` menangani autentikasi, org/company (`Group → Company`), dan role/permission dasar; tambahkan **`CASL`** jika ingin role-permission dinamis dari UI `/roles` sekaligus conditional rule per-record (`company_id`, `requester_user_id`, status tiket). |
+| **Eloquent ORM, Migrations & Seeders** | **`drizzle-orm`** + **`drizzle-kit`** *(atau **Prisma**)* + **`pg`** | Type-safe SQL untuk PostgreSQL, mendukung partial unique index (`WHERE deleted_at IS NULL`) dan atomic `INSERT ... ON CONFLICT DO UPDATE` untuk `tag_sequences`. |
+| **`livewire/livewire` + `alpinejs`** | **Next.js App Router (RSC + Server Actions)** + **`@tanstack/react-table`** + **`nuqs`** | `@tanstack/react-table` menangani DataTable, sorting, dan bulk select; `nuqs` menyinkronkan filter/tab/pagination dengan URL query string. |
+| **Laravel `Request::validate()`** | **`zod`** + **`react-hook-form`** + **`@hookform/resolvers`** | Satu schema Zod dipakai bersama untuk validasi client-side form dan server-side mutation. |
+| **`barryvdh/laravel-dompdf`** (Handover BAST, Return BAST, Loan Form PDF) | **`@react-pdf/renderer`** *(atau **`playwright`** HTML-to-PDF)* | `@react-pdf/renderer` merender dokumen PDF langsung dari komponen JSX di Node tanpa dependency headless browser; gunakan `playwright` jika butuh CSS Tailwind penuh. |
+| **`maatwebsite/excel`** (XLSX/CSV Export & Stock Opname) | **`exceljs`** + **`papaparse`** | `exceljs` untuk export `.xlsx` terformat (Assets, Transactions, Tickets, Opname Template); `papaparse` untuk CSV parsing & preview saat bulk import. |
+| **`spatie/laravel-backup`** + `routes/console.php` | **`pg-boss`** + **`archiver`** + **`@aws-sdk/client-s3`** | `pg-boss` adalah scheduler & job queue berbasis PostgreSQL (tanpa butuh Redis) untuk menjalankan `pg_dump` backup ke S3/MinIO, SLA breach checker, dan reminder expiry. |
+| **Laravel `Mail` & `Notifications`** | **`nodemailer`** + **`@react-email/components`** | `nodemailer` wajib untuk proyek open-source self-hosted (kompatibel dengan SMTP apa pun + Mailpit lokal); `react-email` menyusun template email pakai React/JSX. |
+| **LDAP / Active Directory (`LdapService`)** | **`ldapts`** | Client LDAP/AD TypeScript modern (pengganti `ext-ldap` PHP) untuk sinkronisasi domain user dan computer objects. |
+| **`chart.js`** / ApexCharts | **`recharts`** (`shadcn/ui Charts`) | Konsisten dengan token warna & dark mode `shadcn/ui`. |
+| **`flatpickr`** | **`react-day-picker`** (`<Calendar>` bawaan `shadcn/ui`) | Date picker & range picker aksesibel dengan Radix Popover. |
+| **`@fullcalendar/*`** | **`@fullcalendar/react`** + `@fullcalendar/daygrid` + `@fullcalendar/timegrid` | Wrapper resmi React untuk FullCalendar agar seluruh modul Calendar tetap mulus. |
+| **QR Code (`qrcode.min.js`)** | **`qrcode.react`** + **`qrcode`** | `qrcode.react` untuk tampilan UI & print label; `qrcode` untuk generate data URL/SVG di dalam PDF. |
+| **Laravel `public` Disk Storage** | **`@aws-sdk/client-s3`** (MinIO / AWS S3 / Cloudflare R2) | Upload evidence BAST, lampiran tiket, dan logo company via presigned URL agar stateless di Docker/cloud. |
+| **Global Search / Quick Nav** | **`cmdk`** (`<Command>` bawaan `shadcn/ui`) | Command palette `Cmd+K` untuk lompat cepat ke Asset Tag, Tiket `#REQ-...`, atau User. |
+| **`laravel/pint` + `pestphp/pest`** | **`biome`** *(atau `eslint` + `prettier`)* + **`vitest`** + **`@playwright/test`** + **`husky`** + **`lint-staged`** | Code formatting/linting cepat, unit test state machine, E2E test flow utama, dan pre-commit hook bagi kontributor open-source. |
+
+---
+
+### 6.2 Core Stack Summary
 | Layer | Recommended Choice | Why (OSS Friendly & Production-Grade) |
 | :--- | :--- | :--- |
 | **Framework** | **Next.js 15+ (App Router)** + TypeScript | Unified full-stack DX, Server Components for fast tables/dashboards, Server Actions + Route Handlers for PDF/export/webhooks. |
@@ -253,14 +326,14 @@ However, auditing the implementation reveals that **it is not yet safe or clean 
 | **Charts** | **shadcn/ui Charts (`recharts`)** | Consistent light/dark tokens, responsive containers, zero ApexCharts/bundle bloat. |
 | **Forms & Validation** | **React Hook Form** + **Zod** | Single source of truth schemas shared between UI forms and Server Actions/API routes. |
 | **ORM & Database** | **PostgreSQL** + **Drizzle ORM** (or **Prisma**) | PostgreSQL handles multi-tenant indexing, JSONB custom fields, and `DATE_TRUNC`/`INTERVAL` cleanly; Drizzle gives zero-overhead type-safe SQL. |
-| **Auth & RBAC** | **Better Auth** (or **Auth.js v5**) | Built-in Credentials, OAuth/OIDC SSO, Organization/Team RBAC plugin, active-user hooks, and extensible LDAP/AD adapter. |
-| **PDF & Exports** | `@react-pdf/renderer` + `exceljs` + `qrcode.react` | Pure Node/TS PDF generation for BAST & Loan Forms (no PHP DomPDF quirks), streaming XLSX/CSV exports. |
+| **Auth & RBAC** | **Better Auth** + **CASL** (optional ABAC) | Built-in Credentials, OAuth/OIDC SSO, Organization/Team RBAC plugin, active-user hooks, and fine-grained resource conditions. |
+| **PDF & Exports** | `@react-pdf/renderer` + `exceljs` + `papaparse` + `qrcode.react` | Pure Node/TS PDF generation for BAST & Loan Forms (no PHP DomPDF quirks), streaming XLSX/CSV exports. |
 | **File Storage** | S3-compatible (`@aws-sdk/client-s3` + MinIO in Docker) | Works locally with MinIO in `docker-compose` and in production with AWS S3 / Cloudflare R2 via presigned URLs. |
-| **Background Jobs** | **BullMQ** (Redis) or **pg-boss** (Postgres-only) | Runs SLA breach checks, warranty/STNK/license expiry notifications, LDAP sync, and scheduled DB dumps—no extra infra needed with `pg-boss`. |
+| **Background Jobs** | **pg-boss** (Postgres-only) or **BullMQ** (Redis) | Runs SLA breach checks, warranty/STNK/license expiry notifications, LDAP sync, and scheduled DB dumps—no extra infra needed with `pg-boss`. |
 
 ---
 
-### 5.2 Proposed Repository Structure (OSS-Ready)
+### 6.3 Proposed Repository Structure (OSS-Ready)
 
 ```text
 assetika-next/
@@ -311,7 +384,7 @@ assetika-next/
 
 ---
 
-### 5.3 Key Database Schema Improvements (PostgreSQL)
+### 6.4 Key Database Schema Improvements (PostgreSQL)
 
 1. **Unified Tenant Ownership (`company_id` + `group_id`)**:
    - Add `company_id` (not null) to `assets`, `ga_assets`, `consumables`, `components`, `licenses`, `kits`, `tickets`, `stock_counts`, `projects`, `renewals`, `service_requests`, and `asset_transfers`.
@@ -332,7 +405,7 @@ assetika-next/
 
 ---
 
-### 5.4 UI/UX Mapping (TailAdmin Blade → shadcn/ui)
+### 6.5 UI/UX Mapping (TailAdmin Blade → shadcn/ui)
 
 | Current TailAdmin / Blade Pattern | Next.js + shadcn/ui Equivalent | UX Improvement |
 | :--- | :--- | :--- |
@@ -345,7 +418,7 @@ assetika-next/
 
 ---
 
-### 5.5 Phased Migration & Open-Source Release Roadmap
+### 6.6 Phased Migration & Open-Source Release Roadmap
 
 1. **Phase 0 — OSS Hygiene & Schema Design (Week 1)**
    - Finalize PostgreSQL Drizzle/Prisma schema, `tag_sequences`, partial unique indexes, and English-only domain copy + i18n-ready structure (`next-intl` optional).
