@@ -2,13 +2,12 @@
 
 @section('content')
 <div class="space-y-6">
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <x-common.page-breadcrumb pageTitle="Edit Ticket #{{ $ticket->request_id }}" :items="[['label' => 'Tickets', 'url' => route('tickets.index')], ['label' => '#' . $ticket->request_id]]" />
-            <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
+    <x-common.page-breadcrumb pageTitle="Edit Ticket #{{ $ticket->request_id }}" :items="[['label' => 'Tickets', 'url' => route('tickets.index')], ['label' => '#' . $ticket->request_id]]" />
+
+    <div class="-mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-xs text-gray-500 dark:text-gray-400">
                 Update support request status, priority, resolution logs, or assignment for ticket <strong class="font-mono text-gray-900 dark:text-white">#{{ $ticket->request_id }}</strong>.
-            </p>
-        </div>
+        </p>
         <div class="flex items-center gap-2">
             <a href="{{ route('tickets.show', $ticket) }}"
                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">

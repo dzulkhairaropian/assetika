@@ -2,13 +2,12 @@
 
 @section('content')
     <div class="space-y-6">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <x-common.page-breadcrumb pageTitle="Edit BAST Document" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => $asset->asset_tag, 'url' => route('assets.show', $asset)], ['label' => 'Edit BAST']]" />
-                <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
+        <x-common.page-breadcrumb pageTitle="Edit BAST Document" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => $asset->asset_tag, 'url' => route('assets.show', $asset)], ['label' => 'Edit BAST']]" />
+
+        <div class="-mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-xs text-gray-500 dark:text-gray-400">
                     Update handover parties, signing authorities, dates, and completeness remarks for asset <strong class="font-mono text-gray-900 dark:text-white">{{ $asset->asset_tag }}</strong>.
-                </p>
-            </div>
+            </p>
             <a href="{{ route('assets.show', $asset) }}"
                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>

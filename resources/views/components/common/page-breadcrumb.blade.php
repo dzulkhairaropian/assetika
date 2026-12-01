@@ -4,14 +4,14 @@
     'dashboardRoute' => null,
 ])
 
-<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+<div class="flex w-full flex-wrap items-center justify-between gap-3 mb-6">
     <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">
         {{ $pageTitle }}
     </h2>
     <nav>
-        <ol class="flex items-center gap-1.5">
+        <ol class="flex flex-wrap items-center gap-1.5">
             <li>
-                <a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400" href="{{ url('/') }}">
+                <a class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" href="{{ url('/') }}">
                     Home
                     <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -21,21 +21,23 @@
             @foreach($items as $item)
                 <li>
                     @if(isset($item['url']))
-                        <a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400" href="{{ $item['url'] }}">
+                        <a class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" href="{{ $item['url'] }}">
                             {{ $item['label'] }}
                             <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
                             </svg>
                         </a>
                     @else
-                        <span class="text-sm text-gray-500 dark:text-gray-400">{{ $item['label'] }}</span>
-                        <svg class="stroke-current inline" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
+                        <span class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
+                            {{ $item['label'] }}
+                            <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
                     @endif
                 </li>
             @endforeach
-            <li class="text-sm text-gray-800 dark:text-white/90">
+            <li class="text-sm font-medium text-gray-800 dark:text-white/90">
                 {{ $pageTitle }}
             </li>
         </ol>
