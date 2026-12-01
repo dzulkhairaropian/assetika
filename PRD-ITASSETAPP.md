@@ -1,7 +1,8 @@
-# Unified IT Operations, Asset & Service Management Platform — PRD (Next.js + shadcn/ui)
+# PRD-ITASSETAPP.md — Unified IT Operations, Asset & Service Management Platform
 
 > **Status**: Ready for Implementation (v1.0 Specification)
 > **Target Stack**: Next.js 15+ (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui · PostgreSQL · Drizzle ORM · Better Auth
+> **Related Docs**: [DESIGN-ITASSETAPP.md](./DESIGN-ITASSETAPP.md) · [ARCHITECTURE-ITASSETAPP.md](./ARCHITECTURE-ITASSETAPP.md) · [AGENTS-ITASSETAPP.md](./AGENTS-ITASSETAPP.md) · [README-ITASSETAPP.md](./README-ITASSETAPP.md)
 
 ---
 
@@ -74,14 +75,14 @@ Instance Settings
 
 ### 4.1 Modular & Multi-Tenant Database Conventions
 - **No Database Enums (`pgEnum` Forbidden)**: All domain classifications (statuses, priorities, transaction types, renewal types, depreciation methods, ticket types, audit findings) use relational lookup tables (`statuses`, `priorities`, `lookup_items`, `transaction_types`) keyed by `domain` / `master_category_id`. State machines read **behavioral boolean flags** (e.g., `is_initial`, `is_deployable`, `is_paused`, `is_closed`, `is_terminal`, `stock_direction`) rather than hardcoded names or enums.
-- **Modular Polymorphism via Registry**: Cross-module discriminators (`item_type`, `entity_type`, `attachable_type`, `target_type`) are stored as open `varchar(50)` module keys registered in `src/core/module-registry.ts`—allowing new modules to plug into Kits, Service Requests, Attachments, Calendar, Search, and Dashboards without schema migrations.
+- **Modular Polymorphism via Registry**: Cross-module discriminators (`item_module`, `entity_module`, `attachable_module`, `target_module`) are stored as open `varchar(50)` module keys registered in `src/core/module-registry.ts`—allowing new modules to plug into Kits, Service Requests, Attachments, Calendar, Search, and Dashboards without schema migrations.
 - **Tenant Column**: Every business entity (`assets`, `consumables`, `component_units`, `component_stocks`, `licenses`, `kits`, `tickets`, `service_requests`, `stock_counts`, `projects`, `renewals`, `asset_transfers`, `calendar_events`) includes a non-null `company_id` foreign key.
 - **Partial Unique Indexes**: All soft-deletable unique identifiers use PostgreSQL partial unique indexes so deleted records never block new tags/codes:
   - `assets (asset_tag) WHERE deleted_at IS NULL`
   - `assets (serial_number) WHERE deleted_at IS NULL AND serial_number IS NOT NULL`
   - `companies (code) WHERE deleted_at IS NULL`
 - **Atomic Tag Sequences**: Table `tag_sequences (company_id, category_id, year, last_seq)` incremented atomically via `INSERT ... ON CONFLICT DO UPDATE SET last_seq = tag_sequences.last_seq + 1 RETURNING last_seq`. Never use `COUNT(*) + 1`.
-- **Standardized Timestamps & Audit**: `created_at`, `updated_at`, `deleted_at` (where soft-delete applies), plus immutable `activity_logs (company_id, actor_id, entity_type, entity_id, action, diff_json, created_at)`.
+- **Standardized Timestamps & Audit**: `created_at`, `updated_at`, `deleted_at` (where soft-delete applies), plus immutable `activity_logs (company_id, actor_id, entity_module, entity_id, action, changes, ip_address, created_at)`.
 
 ### 4.2 Data Dictionary & Relationship Spec (PostgreSQL / Drizzle-Ready)
 
@@ -253,13 +254,7 @@ Every domain feature is structured as an isolated module under `src/modules/<mod
 
 ## 7. UI/UX & shadcn/ui Design Standards
 
-- **Visual Tokens**: Enterprise palette anchored on `#465fff` primary brand accent, neutral slate surfaces, semantic status colors (`emerald` Ready, `blue` Deployed, `amber` Service, `red` Broken/Breached, `slate` Retired), `Outfit` / `Inter` typography, WCAG AA contrast, and seamless Dark/Light mode.
-- **Standardized CRUD Pattern**:
-  1. **Page Header**: Title, description, primary CTA (`New ...`), secondary actions (`Import`, `Export`).
-  2. **KPI Summary Tabs**: `<Tabs>` with single-query SQL `FILTER (WHERE ...)` counts.
-  3. **Filter & Bulk Bar**: URL-synced search & multi-select filters (`nuqs`) + slide-over `<Sheet>` for advanced filters + sticky `<BulkActionBar>` when rows are checked.
-  4. **DataTable**: `@tanstack/react-table` with server-side pagination/sorting, column visibility toggle, and row actions `<DropdownMenu>`.
-  5. **Global Navigation**: Collapsible role-aware sidebar (100% synchronized with route permissions—no links leading to `403`), header notification `<Popover>`, and `Cmd+K` `<CommandDialog>` search.
+See [DESIGN-ITASSETAPP.md](./DESIGN-ITASSETAPP.md) for complete tokens and component specs (`#465fff` primary brand accent, `Outfit` + `JetBrains Mono` typography, `<DataTable>`, `<SummaryTabs>`, `<FilterBar>`, `<BulkActionBar>`, `<AsyncCombobox>`, `Cmd+K` `<CommandDialog>`).
 
 ---
 
