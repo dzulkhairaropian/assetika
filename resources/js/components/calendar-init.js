@@ -45,6 +45,8 @@ export function calendarInit() {
   const itamDetailsEl = document.getElementById("itam-modal-details");
   const itamLinkEl = document.getElementById("itam-modal-link");
   const itamCheckinLinkEl = document.getElementById("itam-modal-checkin-link");
+  const itamSecondaryLinkEl = document.getElementById("itam-modal-secondary-link");
+  const itamSecondaryLabelEl = document.getElementById("itam-modal-secondary-label");
 
   const openCustomModal = () => {
     if (customModal) {
@@ -281,6 +283,16 @@ export function calendarInit() {
           itamCheckinLinkEl.classList.remove("hidden");
         } else {
           itamCheckinLinkEl.classList.add("hidden");
+        }
+      }
+
+      if (itamSecondaryLinkEl) {
+        if (props.secondary_url) {
+          itamSecondaryLinkEl.href = props.secondary_url;
+          if (itamSecondaryLabelEl) itamSecondaryLabelEl.textContent = props.secondary_label || "Open Related";
+          itamSecondaryLinkEl.classList.remove("hidden");
+        } else {
+          itamSecondaryLinkEl.classList.add("hidden");
         }
       }
 

@@ -108,6 +108,10 @@
                     <button type="button" class="itam-modal-close rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
                         Close
                     </button>
+                    <a id="itam-modal-secondary-link" href="#" class="hidden inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 dark:hover:bg-gray-800 transition">
+                        <i data-lucide="link" class="h-3.5 w-3.5 text-brand-500"></i>
+                        <span id="itam-modal-secondary-label">Related</span>
+                    </a>
                     <a id="itam-modal-checkin-link" href="#" class="hidden inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition">
                         <i data-lucide="log-in" class="h-3.5 w-3.5"></i>
                         <span>Process Check-in</span>

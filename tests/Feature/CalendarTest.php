@@ -115,12 +115,14 @@ test('calendar events api returns operational itam events and supports custom ev
         'expiration_date' => '2026-12-28',
     ]);
 
-    Ticket::create([
+    $ticket = Ticket::create([
         'request_id' => 'INC-CAL-001',
         'subject' => 'VPN Issue',
         'requester_user_id' => $this->regularUser->id,
         'assigned_to_id' => $this->admin->id,
+        'asset_id' => $asset->id,
         'request_date' => '2026-12-08',
+        'sla_due_at' => '2026-12-12 17:00:00',
     ]);
 
     $res = $this->getJson(route('api.calendar.events', [
@@ -142,6 +144,13 @@ test('calendar events api returns operational itam events and supports custom ev
         'renewal',
         'ticket'
     );
+
+    $ticketEvent = $events->firstWhere('id', 't_'.$ticket->id);
+    expect($ticketEvent)->not->toBeNull();
+    expect($ticketEvent['extendedProps']['secondary_url'])->toBe(route('assets.show', $asset));
+
+    $checkoutEvent = $events->firstWhere('extendedProps.category', 'checked_out');
+    expect($checkoutEvent['extendedProps']['secondary_url'])->toBe(route('tickets.show', $ticket));
 
     // Regular user only sees their own checkout, checkin due, & assigned/requested ticket
     $this->actingAs($this->regularUser);

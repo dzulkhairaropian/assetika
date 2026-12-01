@@ -52,6 +52,7 @@ class CalendarController extends Controller
         // 1. Checked Out Assets (all checkouts by checked_out_at in visible range)
         $checkedOutQuery = AssetCheckout::with([
             'asset.product.brand',
+            'asset.tickets' => fn ($q) => $q->latest('id'),
             'checkedOutToUser',
             'checkedOutByUser',
             'department',
@@ -70,6 +71,7 @@ class CalendarController extends Controller
             }
             $holderName = $checkout->checkedOutToUser?->name ?? 'Assigned User';
             $isActive = $checkout->checked_in_at === null;
+            $linkedTicket = $asset->tickets->first();
 
             $events[] = [
                 'id' => 'checkout_'.$checkout->id,
@@ -86,6 +88,8 @@ class CalendarController extends Controller
                     'editable' => false,
                     'target_url' => route('assets.show', $asset),
                     'checkin_url' => ($isItAdmin && $isActive) ? route('assets.checkin', $asset) : null,
+                    'secondary_url' => $linkedTicket ? route('tickets.show', $linkedTicket) : null,
+                    'secondary_label' => $linkedTicket ? 'Ticket #'.$linkedTicket->request_id : null,
                     'details' => [
                         'Asset Tag' => $asset->asset_tag,
                         'Device / Model' => trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? '-')),
@@ -94,6 +98,7 @@ class CalendarController extends Controller
                         'Location' => $checkout->location?->name ?? '-',
                         'Issued By' => $checkout->checkedOutByUser?->name ?? '-',
                         'Expected Return' => $checkout->expected_return_date?->format('d M Y') ?? 'Standard Assignment',
+                        'Linked Ticket' => $linkedTicket ? '#'.$linkedTicket->request_id.' ('.$linkedTicket->display_subject.')' : '-',
                         'Notes' => $checkout->checkout_notes ?: '-',
                     ],
                 ],
@@ -153,7 +158,11 @@ class CalendarController extends Controller
 
         if ($isItAdmin) {
             // 3. Asset Maintenance & Repairs
-            $maintenances = AssetMaintenance::with(['asset.product.brand', 'maintenanceType'])
+            $maintenances = AssetMaintenance::with([
+                'asset.product.brand',
+                'asset.tickets' => fn ($q) => $q->latest('id'),
+                'maintenanceType',
+            ])
                 ->where(function ($q) use ($rangeStart, $rangeEnd) {
                     $q->whereBetween('start_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
                         ->orWhereBetween('completion_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
@@ -174,6 +183,7 @@ class CalendarController extends Controller
                     continue;
                 }
                 $isCompleted = $maint->completion_date !== null;
+                $linkedTicket = $asset->tickets->first();
                 $endDate = $maint->completion_date
                     ? $maint->completion_date->copy()->addDay()->format('Y-m-d')
                     : null;
@@ -193,6 +203,8 @@ class CalendarController extends Controller
                         'date_display' => $startDate->format('d M Y').($maint->completion_date ? ' -> '.$maint->completion_date->format('d M Y') : ' (Ongoing)'),
                         'editable' => false,
                         'target_url' => route('assets.show', $asset),
+                        'secondary_url' => $linkedTicket ? route('tickets.show', $linkedTicket) : null,
+                        'secondary_label' => $linkedTicket ? 'Ticket #'.$linkedTicket->request_id : null,
                         'details' => [
                             'Asset Tag' => $asset->asset_tag,
                             'Device' => trim(($asset->product?->brand?->name ?? '').' '.($asset->product?->model ?? $asset->product?->name ?? '-')),
@@ -200,6 +212,7 @@ class CalendarController extends Controller
                             'Type' => $maint->maintenanceType?->name ?? '-',
                             'Issue / Description' => $maint->description ?: '-',
                             'Cost' => $maint->cost > 0 ? 'Rp '.number_format((float) $maint->cost, 0, ',', '.') : '-',
+                            'Linked Ticket' => $linkedTicket ? '#'.$linkedTicket->request_id.' ('.$linkedTicket->display_subject.')' : '-',
                             'Notes' => $maint->notes ?: '-',
                         ],
                     ],
@@ -428,19 +441,13 @@ class CalendarController extends Controller
             }
         }
 
-        // 9. Tickets (SLA Due Date, Request Date, or Created Date + Assigned User info)
+        // 9. Tickets (Request Date, Created Date, SLA Due Date, Completed Date + Assigned User info)
         $ticketQuery = Ticket::with(['status', 'priority', 'asset', 'assignedTo', 'requesterUser'])
             ->where(function ($q) use ($rangeStart, $rangeEnd) {
-                $q->whereBetween('sla_due_at', [$rangeStart, $rangeEnd])
-                    ->orWhere(function ($noSla) use ($rangeStart, $rangeEnd) {
-                        $noSla->whereNull('sla_due_at')
-                            ->whereBetween('request_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()]);
-                    })
-                    ->orWhere(function ($fallback) use ($rangeStart, $rangeEnd) {
-                        $fallback->whereNull('sla_due_at')
-                            ->whereNull('request_date')
-                            ->whereBetween('created_at', [$rangeStart->copy()->startOfDay(), $rangeEnd->copy()->endOfDay()]);
-                    });
+                $q->whereBetween('request_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
+                    ->orWhereBetween('sla_due_at', [$rangeStart->copy()->startOfDay(), $rangeEnd->copy()->endOfDay()])
+                    ->orWhereBetween('completed_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
+                    ->orWhereBetween('created_at', [$rangeStart->copy()->startOfDay(), $rangeEnd->copy()->endOfDay()]);
             });
 
         if (! $isItAdmin) {
@@ -453,42 +460,74 @@ class CalendarController extends Controller
 
         foreach ($ticketQuery->get() as $t) {
             $isClosed = (bool) ($t->status?->is_closed ?? false);
-            $eventDate = $t->sla_due_at ?? $t->request_date ?? $t->created_at;
-            if (! $eventDate) {
+            $primaryDate = $t->request_date ?? $t->created_at ?? $t->sla_due_at ?? $t->completed_date;
+            if (! $primaryDate) {
                 continue;
             }
-            $isSla = $t->sla_due_at !== null;
             $assigneeName = $t->assignedTo?->name;
-
-            $color = $isClosed
+            $baseColor = $isClosed
                 ? 'Success'
-                : (($isSla && $t->sla_due_at->isPast()) ? 'Danger' : ($assigneeName ? 'Primary' : 'Warning'));
+                : (($t->sla_due_at && $t->sla_due_at->isPast()) ? 'Danger' : ($assigneeName ? 'Primary' : 'Warning'));
 
-            $events[] = [
-                'id' => 't_'.$t->id,
-                'title' => ($isSla ? 'SLA ' : 'Ticket ').'#'.$t->request_id.': '.$t->display_subject.($assigneeName ? ' ['.$assigneeName.']' : ''),
-                'start' => $eventDate->format('Y-m-d'),
-                'allDay' => true,
-                'extendedProps' => [
-                    'calendar' => $color,
-                    'category' => 'ticket',
-                    'category_label' => $isSla ? 'Ticket SLA' : 'Ticket',
-                    'badge' => $t->status?->name ?? 'Open',
-                    'subtitle' => ($assigneeName ? 'Assigned: '.$assigneeName : 'Unassigned').($t->asset ? ' • '.$t->asset->asset_tag : ''),
-                    'date_display' => $isSla ? 'SLA Due: '.$t->sla_due_at->format('d M Y, H:i') : $eventDate->format('d M Y'),
-                    'editable' => false,
-                    'target_url' => route('tickets.show', $t),
-                    'details' => [
-                        'Ticket ID' => '#'.$t->request_id,
-                        'Subject' => $t->display_subject,
-                        'Status' => $t->status?->name ?? '-',
-                        'Priority' => $t->priority?->name ?? '-',
-                        'Assigned To' => $assigneeName ?: 'Unassigned',
-                        'Requester' => $t->requesterUser?->name ?? $t->requester_name ?? '-',
-                        'Asset' => $t->asset?->asset_tag ?? '-',
-                    ],
-                ],
+            $ticketDetails = [
+                'Ticket ID' => '#'.$t->request_id,
+                'Subject' => $t->display_subject,
+                'Status' => $t->status?->name ?? 'Open',
+                'Priority' => $t->priority?->name ?? '-',
+                'Assigned To' => $assigneeName ?: 'Unassigned',
+                'Requester' => $t->requesterUser?->name ?? $t->requester_name ?? '-',
+                'Asset' => $t->asset?->asset_tag ?? '-',
+                'SLA Due' => $t->sla_due_at?->format('d M Y, H:i') ?? '-',
             ];
+
+            if ($primaryDate->betweenIncluded($rangeStart, $rangeEnd)) {
+                $events[] = [
+                    'id' => 't_'.$t->id,
+                    'title' => 'Ticket #'.$t->request_id.': '.$t->display_subject.($assigneeName ? ' ['.$assigneeName.']' : ''),
+                    'start' => $primaryDate->format('Y-m-d'),
+                    'allDay' => true,
+                    'extendedProps' => [
+                        'calendar' => $baseColor,
+                        'category' => 'ticket',
+                        'category_label' => 'Ticket',
+                        'badge' => $t->status?->name ?? 'Open',
+                        'subtitle' => ($assigneeName ? 'Assigned: '.$assigneeName : 'Unassigned').($t->asset ? ' • '.$t->asset->asset_tag : ''),
+                        'date_display' => $primaryDate->format('d M Y'),
+                        'editable' => false,
+                        'target_url' => route('tickets.show', $t),
+                        'secondary_url' => $t->asset ? route('assets.show', $t->asset) : null,
+                        'secondary_label' => $t->asset ? 'Asset '.$t->asset->asset_tag : null,
+                        'details' => $ticketDetails,
+                    ],
+                ];
+            }
+
+            if (
+                ! $isClosed
+                && $t->sla_due_at
+                && $t->sla_due_at->format('Y-m-d') !== $primaryDate->format('Y-m-d')
+                && $t->sla_due_at->betweenIncluded($rangeStart, $rangeEnd)
+            ) {
+                $events[] = [
+                    'id' => 't_sla_'.$t->id,
+                    'title' => 'SLA Due #'.$t->request_id.': '.$t->display_subject.($assigneeName ? ' ['.$assigneeName.']' : ''),
+                    'start' => $t->sla_due_at->format('Y-m-d'),
+                    'allDay' => true,
+                    'extendedProps' => [
+                        'calendar' => $t->sla_due_at->isPast() ? 'Danger' : 'Warning',
+                        'category' => 'ticket',
+                        'category_label' => 'Ticket SLA Due',
+                        'badge' => $t->sla_due_at->isPast() ? 'SLA Overdue' : ($t->status?->name ?? 'Open'),
+                        'subtitle' => ($assigneeName ? 'Assigned: '.$assigneeName : 'Unassigned').($t->asset ? ' • '.$t->asset->asset_tag : ''),
+                        'date_display' => 'SLA Due: '.$t->sla_due_at->format('d M Y, H:i'),
+                        'editable' => false,
+                        'target_url' => route('tickets.show', $t),
+                        'secondary_url' => $t->asset ? route('assets.show', $t->asset) : null,
+                        'secondary_label' => $t->asset ? 'Asset '.$t->asset->asset_tag : null,
+                        'details' => $ticketDetails,
+                    ],
+                ];
+            }
         }
 
         // 10. Project Tasks Due
