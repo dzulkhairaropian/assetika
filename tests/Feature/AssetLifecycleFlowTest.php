@@ -382,4 +382,12 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     $knowingSection = strstr($bastReturnHtml, 'Knowing');
     expect($knowingSection)->not->toBeFalse();
     expect(strpos($knowingSection, 'Reza'))->toBeLessThan(strpos($knowingSection, 'Afrizal Rajab'));
+    expect($bastReturnHtml)->toContain('TERMS &amp; RETURN AGREEMENT');
+    expect($bastReturnHtml)->not->toContain('Operating System');
+    expect($bastReturnHtml)->not->toContain('Jalan Rawa Gelam');
+
+    $bastReturnResponse = $this->get(route('assets.bast', [$asset, $checkout->fresh(), BastService::bastUrlSlug($asset, $checkout->fresh())]));
+    $bastReturnResponse->assertOk();
+    $bastReturnResponse->assertHeader('content-type', 'application/pdf');
+    expect($bastReturnResponse->getContent())->toMatch('/\/Type\s*\/Pages\b[\s\S]*?\/Count\s+1\b/');
 });

@@ -43,7 +43,7 @@ class BastService
     public static function generateBastPdf(Asset $asset, AssetCheckout $checkout): Response
     {
         $asset->load(['product.brand', 'product.category', 'department.company', 'location', 'operatingSystem', 'assignedToUser.position']);
-        $checkout->load(['checkedOutByUser.position', 'checkedOutByUser.department', 'checkedOutToUser.position', 'checkedOutToUser.department', 'checkedInByUser.position', 'supervisor.position', 'department', 'location']);
+        $checkout->load(['checkedOutByUser.position', 'checkedOutByUser.department', 'checkedOutToUser.position', 'checkedOutToUser.department', 'checkedInByUser.position', 'checkedInByUser.department', 'supervisor.position', 'department', 'location']);
 
         $companyCode = optional(optional($asset->department)->company)->code ?? 'DB';
 
@@ -84,7 +84,7 @@ class BastService
                 'it_manager_position' => 'IT Manager',
                 'supervisor_name' => $supervisorName,
                 'supervisor_position' => $supervisorPosition,
-            ]);
+            ])->setPaper('a4', 'portrait');
 
             $fileName = self::bastUrlSlug($asset, $checkout, $seqStr);
 
