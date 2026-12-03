@@ -357,4 +357,29 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     expect($bastHtml)->toContain('TERMS &amp; HANDOVER AGREEMENT');
     expect($bastHtml)->not->toContain('Operating System');
     expect($bastHtml)->not->toContain('Jalan Rawa Gelam');
+
+    // Verify BAST return (checkin) aligns Returner's Supervisor on left and Receiver's IT Manager on right
+    $checkout->update(['checked_in_at' => now(), 'checked_in_by' => $this->admin->id]);
+    $bastReturnHtml = view('pdf.bast_checkin', [
+        'asset' => $asset->load(['product.brand', 'product.category', 'location']),
+        'checkout' => $checkout->fresh(['department', 'location', 'checkedOutByUser.position', 'checkedOutToUser.position']),
+        'sequence_number' => '040',
+        'company_code' => 'ACM',
+        'day' => 'Thursday',
+        'date' => '03',
+        'month' => 'December',
+        'year' => '2026',
+        'user' => $holder,
+        'user_position' => 'Staff',
+        'admin' => $this->admin,
+        'admin_position' => 'IT Support',
+        'it_manager_name' => 'Afrizal Rajab',
+        'it_manager_position' => 'IT Manager',
+        'supervisor_name' => 'Reza',
+        'supervisor_position' => 'Supervisor',
+    ])->render();
+
+    $knowingSection = strstr($bastReturnHtml, 'Knowing');
+    expect($knowingSection)->not->toBeFalse();
+    expect(strpos($knowingSection, 'Reza'))->toBeLessThan(strpos($knowingSection, 'Afrizal Rajab'));
 });
