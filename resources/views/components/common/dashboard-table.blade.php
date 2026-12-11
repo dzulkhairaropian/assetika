@@ -14,6 +14,7 @@
                 <input type="text"
                        x-model="search"
                        placeholder="Filter..."
+                       aria-label="Filter {{ $title }}"
                        class="w-full sm:w-36 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 pl-7 text-xs text-gray-700 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:placeholder-gray-500 dark:focus:border-brand-500 transition">
                 <i data-lucide="search" class="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
             </div>

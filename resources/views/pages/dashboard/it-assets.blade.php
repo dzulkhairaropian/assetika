@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-4">
 
     <!-- Top Title & Search Action Bar -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
         <div>
             <h1 class="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">IT Fleet Operations</h1>
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Real-time deployment status, hardware lifecycle monitoring, and equipment inventory allocation.</p>
@@ -22,17 +22,19 @@
         </div>
     </div>
 
-    <!-- Bento Primary Row: Hero + High Priority Operational KPIs -->
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-4">
-        <!-- Hero Card (Spans 2 columns on lg) -->
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800 dark:bg-gray-900 lg:col-span-2 flex flex-col justify-between">
+    @include('pages.dashboard.partials.attention')
+
+    <!-- Key Metrics: Fleet Hero + Operational KPIs -->
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <!-- Hero Card (2 of 4 columns on lg) -->
+        <div class="col-span-2 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800 dark:bg-gray-900 flex flex-col justify-between">
             <div>
                 <div>
                     <span class="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Hardware Fleet</span>
                     <h2 class="text-lg font-bold text-gray-900 dark:text-white">Fleet Inventory & Deployment</h2>
                 </div>
 
-                <div class="mt-4 flex flex-wrap items-baseline gap-3">
+                <div class="mt-3 flex flex-wrap items-baseline gap-3">
                     <span class="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-4xl tabular-nums">{{ number_format($totalAssets) }}</span>
                     <span class="text-xs text-gray-500 dark:text-gray-400">total units cataloged</span>
                     @if($totalBookValue > 0)
@@ -49,7 +51,7 @@
                     $servicePct = $totalAssets > 0 ? round(($service / $totalAssets) * 100) : 0;
                     $brokenPct = $totalAssets > 0 ? round(($brokenDisposal / $totalAssets) * 100) : 0;
                 @endphp
-                <div class="mt-5">
+                <div class="mt-4">
                     <div class="flex items-center justify-between text-xs mb-1.5">
                         <span class="font-medium text-gray-500 dark:text-gray-400">Deployment Ratio</span>
                         <span class="font-semibold text-brand-600 dark:text-brand-400 tabular-nums">{{ $deploymentRate }}% Allocated</span>
@@ -64,7 +66,7 @@
             </div>
 
             <!-- Segmented Indicators Legend -->
-            <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-[11px]">
+            <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-[11px]">
                 <a href="{{ route('assets.index', ['status_id' => $deployedStatusId]) }}" class="group flex items-center gap-1.5 hover:text-brand-600 transition-colors">
                     <span class="h-2 w-2 rounded-full bg-brand-500"></span>
                     <span class="text-gray-500 dark:text-gray-400">Deployed</span>
@@ -92,7 +94,7 @@
             title="Ready to Deploy"
             icon="circle-check"
             :value="$readyToDeploy"
-            description="Available for immediate allocation"
+            description="Immediate allocation"
             color="success"
             :url="route('assets.index', ['status_id' => $readyStatusId])"
         />
@@ -110,12 +112,9 @@
             :color="($overdueLoansCount ?? 0) > 0 ? 'danger' : 'info'"
             :url="route('asset-transactions.index', ['tab' => ($overdueLoansCount ?? 0) > 0 ? 'overdue' : 'active'])"
         />
-    </div>
 
-    <!-- Secondary Operational KPI Row (Clean 4-column symmetry) -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <x-common.small-box
-            title="Hardware Components"
+            title="Components"
             icon="cpu"
             :value="$totalComponentUnits"
             description="{{ $installedComponents }} installed • {{ $readyComponents }} in stock"
@@ -127,16 +126,16 @@
             title="Consumables Stock"
             icon="package"
             :value="$totalConsumables"
-            description="{{ $lowStockConsumables->count() }} low stock item{{ $lowStockConsumables->count() > 1 ? 's' : '' }}"
-            :color="$lowStockConsumables->count() > 0 ? 'danger' : 'brand'"
+            description="{{ $lowStockConsumablesCount }} low stock item{{ $lowStockConsumablesCount > 1 ? 's' : '' }}"
+            :color="$lowStockConsumablesCount > 0 ? 'danger' : 'brand'"
             :url="route('consumables.index')"
         />
 
         <x-common.small-box
-            title="Aging Hardware (4+ Yrs)"
+            title="Aging 4+ Yrs"
             icon="clock"
             :value="$assetsOlderThan4Years->count()"
-            description="Reached replacement lifecycle"
+            description="Past lifecycle"
             color="warning"
             :url="route('assets.replacements')"
         />
@@ -151,19 +150,23 @@
         />
     </div>
 
-    <!-- Main Grid: Row 1 - Donut & Pie Charts (Max 3 per row) -->
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+    <!-- Overview Charts: Status, Department & Products -->
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 
         <!-- Chart 1: Status Distribution (ChartPieLegend Style) -->
         <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between h-full"
              x-data="{ activeStatusCat: 'all', categoryLabel: 'All Categories', updateStatusChart(catId, label) { this.activeStatusCat = catId; this.categoryLabel = label; if (window.updateStatusChartJS) { window.updateStatusChartJS(catId); } } }">
-            <div class="flex items-center justify-between gap-3 p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
+            <div class="flex items-center justify-between gap-3 p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
                 <div>
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">Status Breakdown</h3>
                     <p class="text-xs text-gray-400">Availability ratio</p>
                 </div>
-                <div class="relative" x-data="{ dropdownOpen: false }" @click.away="dropdownOpen = false">
-                    <button @click="dropdownOpen = !dropdownOpen" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 shadow-xs hover:bg-gray-50 active:scale-[0.98] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 transition-colors">
+                <div class="relative" x-data="{ dropdownOpen: false }" @click.away="dropdownOpen = false" @keydown.escape.window="dropdownOpen = false">
+                    <button @click="dropdownOpen = !dropdownOpen"
+                        aria-haspopup="listbox"
+                        :aria-expanded="dropdownOpen.toString()"
+                        aria-label="Filter chart by category"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 shadow-xs hover:bg-gray-50 active:scale-[0.98] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 transition-colors">
                         <span x-text="categoryLabel">All Categories</span>
                         <i data-lucide="chevron-down" class="w-3 h-3 transition-transform duration-200" :class="{ 'rotate-180': dropdownOpen }"></i>
                     </button>
@@ -174,20 +177,22 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100 scale-100"
                          x-transition:leave-end="opacity-0 scale-95"
+                         role="listbox"
+                         aria-label="Category filter"
                          class="absolute right-0 mt-1.5 origin-top-right rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg dark:border-gray-800 dark:bg-gray-950 z-50 flex flex-col gap-0.5 max-h-60 overflow-y-auto w-max"
                          style="display: none;">
-                        <button @click="updateStatusChart('all', 'All Categories'); dropdownOpen = false;" class="px-3 py-1.5 text-xs text-left font-medium text-gray-700 hover:bg-gray-50 rounded-lg dark:text-gray-300 dark:hover:bg-gray-900 transition-colors">All Categories</button>
+                        <button role="option" :aria-selected="activeStatusCat === 'all'" @click="updateStatusChart('all', 'All Categories'); dropdownOpen = false;" class="px-3 py-1.5 text-xs text-left font-medium text-gray-700 hover:bg-gray-50 rounded-lg dark:text-gray-300 dark:hover:bg-gray-900 transition-colors">All Categories</button>
                         @foreach($categories as $category)
-                            <button @click="updateStatusChart('{{ $category->id }}', '{{ $category->name }}'); dropdownOpen = false;" class="px-3 py-1.5 text-xs text-left font-medium text-gray-700 hover:bg-gray-50 rounded-lg dark:text-gray-300 dark:hover:bg-gray-900 transition-colors">{{ $category->name }}</button>
+                            <button role="option" :aria-selected="activeStatusCat === '{{ $category->id }}'" @click="updateStatusChart('{{ $category->id }}', '{{ $category->name }}'); dropdownOpen = false;" class="px-3 py-1.5 text-xs text-left font-medium text-gray-700 hover:bg-gray-50 rounded-lg dark:text-gray-300 dark:hover:bg-gray-900 transition-colors">{{ $category->name }}</button>
                         @endforeach
                     </div>
                 </div>
             </div>
 
-            <div class="flex flex-col gap-4 p-5 flex-1 justify-between">
+            <div class="flex flex-col gap-4 p-4 flex-1 justify-between">
                 <div class="flex justify-center">
                     @if($totalAssets > 0)
-                        <div id="assetStatusChart" class="h-48 w-full flex items-center justify-center"></div>
+                        <div id="assetStatusChart" role="img" aria-label="Asset status distribution chart" class="h-48 w-full flex items-center justify-center"></div>
                     @else
                         <div class="flex items-center justify-center h-48 text-xs text-gray-400">No asset status data available</div>
                     @endif
@@ -212,7 +217,7 @@
         <!-- Chart 2: Department Distribution (ChartPieLegend Style) -->
         <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between h-full"
              x-data="{ activeDeptCat: 'all', categoryLabel: 'All Categories', updateDeptChart(catId, label) { this.activeDeptCat = catId; this.categoryLabel = label; if (window.updateDeptChartJS) { window.updateDeptChartJS(catId); } } }">
-            <div class="flex items-center justify-between gap-5 p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
+            <div class="flex items-center justify-between gap-5 p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
                 <div>
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">Assets by Department</h3>
                     <p class="text-xs text-gray-400">Top allocated departments</p>
@@ -220,10 +225,10 @@
                 <a href="{{ route('departments.index') }}" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400">View All</a>
             </div>
 
-            <div class="flex flex-col gap-4 p-5 flex-1 justify-between">
+            <div class="flex flex-col gap-4 p-4 flex-1 justify-between">
                 <div class="flex justify-center">
                     @if(count($deptChartData['data']) > 0)
-                        <div id="deptAssetChart" class="h-48 w-full flex items-center justify-center"></div>
+                        <div id="deptAssetChart" role="img" aria-label="Assets by department chart" class="h-48 w-full flex items-center justify-center"></div>
                     @else
                         <div class="flex items-center justify-center h-48 text-xs text-gray-400">No department asset data available</div>
                     @endif
@@ -247,35 +252,40 @@
             </div>
         </div>
 
-        <!-- Chart 3: Component Allocation Doughnut Chart (ChartPieLegend Style) -->
-        <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between h-full">
-            <div class="flex items-center justify-between gap-5 p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
+        <!-- Chart 3: Top Products (Donut) -->
+        @php
+            $productPie = $productDataByCategory['all'] ?? ['labels' => [], 'data' => []];
+            $productPieTotal = array_sum($productPie['data'] ?? []);
+            $productPiePalette = ['#465fff', '#22d3ee', '#8b5cf6', '#f79009', '#12b76a'];
+        @endphp
+        <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between h-full md:col-span-2 xl:col-span-1">
+            <div class="flex items-center justify-between gap-5 p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
                 <div>
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Components Allocation</h3>
-                    <p class="text-xs text-gray-400">Stock & installation status ratio</p>
+                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Top Products</h3>
+                    <p class="text-xs text-gray-400">Assets by product model</p>
                 </div>
-                <a href="{{ route('components.index') }}" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400">View All</a>
+                <a href="{{ route('products.index') }}" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400">View All</a>
             </div>
 
-            <div class="flex flex-col gap-4 p-5 flex-1 justify-between">
+            <div class="flex flex-col gap-4 p-4 flex-1 justify-between">
                 <div class="flex justify-center">
-                    @if(($totalComponentUnits ?? 0) > 0)
-                        <div id="componentPieChart" class="h-48 w-full flex items-center justify-center"></div>
+                    @if($productPieTotal > 0)
+                        <div id="productAssetChart" role="img" aria-label="Top products by asset count chart" class="h-48 w-full flex items-center justify-center"></div>
                     @else
-                        <div class="flex items-center justify-center h-48 text-xs text-gray-400">No component unit data available</div>
+                        <div class="flex items-center justify-center h-48 text-xs text-gray-400">No product asset data available</div>
                     @endif
                 </div>
 
-                @if(isset($componentChartData['labels']) && count($componentChartData['labels']) > 0)
+                @if(count($productPie['labels'] ?? []) > 0)
                     <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-xs max-h-24 overflow-y-auto">
-                        @foreach($componentChartData['labels'] as $index => $label)
+                        @foreach($productPie['labels'] as $index => $label)
                             @php
-                                $count = $componentChartData['data'][$index] ?? 0;
-                                $color = $componentChartData['colors'][$index] ?? '#465fff';
+                                $count = $productPie['data'][$index] ?? 0;
+                                $color = $productPiePalette[$index] ?? '#98a2b3';
                             @endphp
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background-color: {{ $color }}"></span>
-                                <span class="font-medium text-gray-700 dark:text-gray-300">{{ $label }}</span>
+                                <span class="max-w-[140px] truncate font-medium text-gray-700 dark:text-gray-300">{{ $label }}</span>
                                 <span class="font-bold text-gray-900 dark:text-white tabular-nums">({{ number_format($count) }})</span>
                             </div>
                         @endforeach
@@ -286,44 +296,11 @@
 
     </div>
 
-    <!-- Main Grid: Row 2 - Dedicated Bar Chart Row (Clean Balanced 2-Column Grid) -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <!-- Chart 1: Hardware Lifecycle & Age -->
-        <div class="rounded-xl border border-gray-200/80 bg-white p-5 shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800/80 dark:bg-gray-900">
-            <div class="flex items-center justify-between mb-4">
-                <div>
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Hardware Lifecycle & Age</h3>
-                    <p class="text-xs text-gray-400">Inventory unit count by age bracket</p>
-                </div>
-            </div>
-            @if(count($assetAgeDistribution['data']) > 0)
-                <div id="assetAgeChart" class="h-64"></div>
-            @else
-                <div class="flex items-center justify-center h-64 text-xs text-gray-400">No lifecycle data available</div>
-            @endif
-        </div>
-
-        <!-- Chart 2: Top Hardware Vendors by Volume -->
-        <div class="rounded-xl border border-gray-200/80 bg-white p-5 shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800/80 dark:bg-gray-900">
-            <div class="flex items-center justify-between mb-4">
-                <div>
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Top Hardware Vendors</h3>
-                    <p class="text-xs text-gray-400">Inventory volume by brand / vendor</p>
-                </div>
-            </div>
-            @if(count($vendorChartData['data']) > 0)
-                <div id="vendorAssetChart" class="h-64"></div>
-            @else
-                <div class="flex items-center justify-center h-64 text-xs text-gray-400">No vendor volume data available</div>
-            @endif
-        </div>
-    </div>
-
     <!-- Unified Operations & Flow Trends Hub -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         
         <!-- Hub 1: Fleet Operations & Service Hub (Checkouts vs Maintenance) -->
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-xs dark:border-gray-800 dark:bg-gray-900"
+        <div class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900"
              x-data="{
                 activeTab: 'checkouts',
                 timeframe: '30days',
@@ -341,18 +318,18 @@
                     if (this.activeTab === 'maintenance' && window.updateMaintenanceTimelineTimeframe) window.updateMaintenanceTimelineTimeframe(tf);
                 }
              }">
-            <div class="flex flex-wrap items-start justify-between gap-4 mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-3 pb-2 border-b border-gray-100 dark:border-gray-800">
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Activity Hub</span>
                     </div>
-                    <nav class="inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-950 mt-1">
-                        <button type="button" @click="switchTab('checkouts')"
+                    <nav role="group" aria-label="Activity view" class="inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-950 mt-1">
+                        <button type="button" @click="switchTab('checkouts')" :aria-pressed="activeTab === 'checkouts'"
                             :class="activeTab === 'checkouts' ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
                             class="rounded-md px-3 py-1.5 text-xs transition-colors">
                             Checkouts & Returns
                         </button>
-                        <button type="button" @click="switchTab('maintenance')"
+                        <button type="button" @click="switchTab('maintenance')" :aria-pressed="activeTab === 'maintenance'"
                             :class="activeTab === 'maintenance' ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
                             class="rounded-md px-3 py-1.5 text-xs transition-colors">
                             Maintenance & Service
@@ -360,33 +337,33 @@
                     </nav>
                 </div>
 
-                <div class="flex items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-gray-950 border border-gray-200/60 dark:border-gray-800">
-                    <button type="button" @click="setTimeframe('12months')" :class="timeframe === '12months' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">12m</button>
-                    <button type="button" @click="setTimeframe('30days')" :class="timeframe === '30days' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">30d</button>
-                    <button type="button" @click="setTimeframe('7days')" :class="timeframe === '7days' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">7d</button>
-                    <button type="button" @click="setTimeframe('24hours')" :class="timeframe === '24hours' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">24h</button>
+                <div role="group" aria-label="Timeframe" class="flex items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-gray-950 border border-gray-200/60 dark:border-gray-800">
+                    <button type="button" @click="setTimeframe('12months')" :aria-pressed="timeframe === '12months'" :class="timeframe === '12months' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">12m</button>
+                    <button type="button" @click="setTimeframe('30days')" :aria-pressed="timeframe === '30days'" :class="timeframe === '30days' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">30d</button>
+                    <button type="button" @click="setTimeframe('7days')" :aria-pressed="timeframe === '7days'" :class="timeframe === '7days' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">7d</button>
+                    <button type="button" @click="setTimeframe('24hours')" :aria-pressed="timeframe === '24hours'" :class="timeframe === '24hours' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">24h</button>
                 </div>
             </div>
 
             <div x-show="activeTab === 'checkouts'" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
                 @if(isset($checkoutCheckinTimelineChartData['labels']) && count($checkoutCheckinTimelineChartData['labels']) > 0)
-                    <div id="checkoutCheckinTimelineChart" class="h-64"></div>
+                    <div id="checkoutCheckinTimelineChart" role="img" aria-label="Checkout and return activity timeline" class="h-56"></div>
                 @else
-                    <div class="flex items-center justify-center h-64 text-xs text-gray-400">No checkout/checkin timeline data available</div>
+                    <div class="flex items-center justify-center h-56 text-xs text-gray-400">No checkout/checkin timeline data available</div>
                 @endif
             </div>
 
             <div x-show="activeTab === 'maintenance'" style="display: none;" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
                 @if(isset($maintenanceTimelineChartData['data']) && count($maintenanceTimelineChartData['data']) > 0)
-                    <div id="maintenanceTimelineChart" class="h-64"></div>
+                    <div id="maintenanceTimelineChart" role="img" aria-label="Maintenance activity timeline" class="h-56"></div>
                 @else
-                    <div class="flex items-center justify-center h-64 text-xs text-gray-400">No maintenance timeline data available</div>
+                    <div class="flex items-center justify-center h-56 text-xs text-gray-400">No maintenance timeline data available</div>
                 @endif
             </div>
         </div>
 
         <!-- Hub 2: Resources & Acquisition Hub (Purchases vs Consumables) -->
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-xs dark:border-gray-800 dark:bg-gray-900"
+        <div class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900"
              x-data="{
                 activeTab: 'purchases',
                 timeframe: '30days',
@@ -404,18 +381,18 @@
                     if (this.activeTab === 'consumables' && window.updateConsumableTimelineTimeframe) window.updateConsumableTimelineTimeframe(tf);
                 }
              }">
-            <div class="flex flex-wrap items-start justify-between gap-4 mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-3 pb-2 border-b border-gray-100 dark:border-gray-800">
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Inflow & Usage</span>
                     </div>
-                    <nav class="inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-950 mt-1">
-                        <button type="button" @click="switchTab('purchases')"
+                    <nav role="group" aria-label="Activity view" class="inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-950 mt-1">
+                        <button type="button" @click="switchTab('purchases')" :aria-pressed="activeTab === 'purchases'"
                             :class="activeTab === 'purchases' ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
                             class="rounded-md px-3 py-1.5 text-xs transition-colors">
                             Asset Acquisitions
                         </button>
-                        <button type="button" @click="switchTab('consumables')"
+                        <button type="button" @click="switchTab('consumables')" :aria-pressed="activeTab === 'consumables'"
                             :class="activeTab === 'consumables' ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
                             class="rounded-md px-3 py-1.5 text-xs transition-colors">
                             Consumable Distribution
@@ -423,27 +400,27 @@
                     </nav>
                 </div>
 
-                <div class="flex items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-gray-950 border border-gray-200/60 dark:border-gray-800">
-                    <button type="button" @click="setTimeframe('12months')" :class="timeframe === '12months' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">12m</button>
-                    <button type="button" @click="setTimeframe('30days')" :class="timeframe === '30days' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">30d</button>
-                    <button type="button" @click="setTimeframe('7days')" :class="timeframe === '7days' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">7d</button>
-                    <button type="button" @click="setTimeframe('24hours')" :class="timeframe === '24hours' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">24h</button>
+                <div role="group" aria-label="Timeframe" class="flex items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-gray-950 border border-gray-200/60 dark:border-gray-800">
+                    <button type="button" @click="setTimeframe('12months')" :aria-pressed="timeframe === '12months'" :class="timeframe === '12months' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">12m</button>
+                    <button type="button" @click="setTimeframe('30days')" :aria-pressed="timeframe === '30days'" :class="timeframe === '30days' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">30d</button>
+                    <button type="button" @click="setTimeframe('7days')" :aria-pressed="timeframe === '7days'" :class="timeframe === '7days' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">7d</button>
+                    <button type="button" @click="setTimeframe('24hours')" :aria-pressed="timeframe === '24hours'" :class="timeframe === '24hours' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">24h</button>
                 </div>
             </div>
 
             <div x-show="activeTab === 'purchases'" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
                 @if(count($purchaseChartData['data']) > 0)
-                    <div id="purchaseTimelineChart" class="h-64"></div>
+                    <div id="purchaseTimelineChart" role="img" aria-label="Asset acquisition timeline" class="h-56"></div>
                 @else
-                    <div class="flex items-center justify-center h-64 text-xs text-gray-400">No purchase timeline data available</div>
+                    <div class="flex items-center justify-center h-56 text-xs text-gray-400">No purchase timeline data available</div>
                 @endif
             </div>
 
             <div x-show="activeTab === 'consumables'" style="display: none;" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
                 @if(count($consumableTimelineChartData['data']) > 0)
-                    <div id="consumableTimelineChart" class="h-64"></div>
+                    <div id="consumableTimelineChart" role="img" aria-label="Consumable distribution timeline" class="h-56"></div>
                 @else
-                    <div class="flex items-center justify-center h-64 text-xs text-gray-400">No consumable timeline data available</div>
+                    <div class="flex items-center justify-center h-56 text-xs text-gray-400">No consumable timeline data available</div>
                 @endif
             </div>
         </div>
@@ -451,7 +428,7 @@
     </div>
 
     <!-- Data Tables Grid -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <!-- Recent Asset Checkouts Table -->
         <div class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <x-common.dashboard-table
@@ -662,6 +639,8 @@
             </x-common.dashboard-table>
         </div>
     </div>
+
+    @include('pages.dashboard.partials.deeper-analytics')
 
 </div>
 @endsection

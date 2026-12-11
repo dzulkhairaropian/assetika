@@ -12,10 +12,11 @@ use App\Models\Consumable;
 use App\Models\ConsumableRequestItem;
 use App\Models\ConsumableTransaction;
 use App\Models\Department;
-use App\Models\License;
 use App\Models\MasterCategory;
 use App\Models\Product;
+use App\Models\Renewal;
 use App\Models\Status;
+use App\Models\Ticket;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -36,7 +37,8 @@ class DashboardController extends Controller
         $startOfMonth = now()->startOfMonth();
         $cacheTtl = 60; // Cache heavy aggregation for 60 seconds
 
-        $metrics = Cache::remember('dashboard_metrics_summary', $cacheTtl, function () use ($startOfMonth) {
+        $scopeKey = 'u'.(auth()->id() ?? 'guest');
+        $metrics = Cache::remember("dashboard_metrics_summary:{$scopeKey}", $cacheTtl, function () use ($startOfMonth) {
             $totalAssets = Asset::count();
             $totalAssetsPrev = Asset::where('created_at', '<', $startOfMonth)->count();
 
@@ -79,10 +81,6 @@ class DashboardController extends Controller
         extract($metrics);
 
         $totalConsumables = Consumable::sum('quantity');
-        $consumablesBreakdown = Consumable::with(['product.brand', 'product.category'])
-            ->orderBy('quantity', 'desc')
-            ->limit(5)
-            ->get();
 
         $recentCheckouts = AssetCheckout::with(['asset.product.brand', 'asset.department', 'asset.status', 'checkedOutToUser.department'])
             ->latest('checked_out_at')
@@ -633,12 +631,10 @@ class DashboardController extends Controller
         }
         $randomGreeting = session('dashboard_greeting');
 
-        $lowStockConsumables = Consumable::with('product')
-            ->where(function ($query) {
-                $query->where('quantity', '<=', 0)
-                    ->orWhereRaw('quantity <= low_threshold');
-            })
-            ->get();
+        $lowStockConsumablesCount = Consumable::where(function ($query) {
+            $query->where('quantity', '<=', 0)
+                ->orWhereRaw('quantity <= low_threshold');
+        })->count();
 
         $fourYearsAgo = Carbon::now()->subYears(4);
         $assetsOlderThan4Years = Asset::with(['checkedOutToUser.department', 'currentCheckout.checkedOutToUser.department', 'product.brand', 'department', 'status'])
@@ -655,31 +651,6 @@ class DashboardController extends Controller
                     });
             })
             ->latest()
-            ->get();
-
-        $assetsInService = Asset::with(['product.brand', 'department'])
-            ->whereHas('status', function ($q) {
-                $q->where('name', 'Service');
-            })
-            ->get();
-
-        // New Metric: Assets by Location
-        $assetsByLocation = Asset::select('location_id', \DB::raw('count(*) as total'))
-            ->with('location')
-            ->groupBy('location_id')
-            ->orderByDesc('total')
-            ->limit(3)
-            ->get();
-
-        // New Metric: Assets by Category
-        $assetsByCategory = Category::query()
-            ->select('categories.id', 'categories.name')
-            ->leftJoin('products', 'products.category_id', '=', 'categories.id')
-            ->leftJoin('assets', 'assets.product_id', '=', 'products.id')
-            ->selectRaw('count(assets.id) as total')
-            ->groupBy('categories.id', 'categories.name')
-            ->orderByDesc('total')
-            ->limit(3)
             ->get();
 
         // Hardware Lifecycle & Age Distribution Metric
@@ -749,10 +720,8 @@ class DashboardController extends Controller
         ];
 
         // Financial Metrics
-        $totalPurchaseCost = Asset::whereNotNull('purchase_cost')->sum('purchase_cost');
         $allAssetsWithDepr = Asset::with('depreciation')->whereNotNull('purchase_cost')->get();
         $totalBookValue = $allAssetsWithDepr->sum(fn ($a) => $a->bookValue ?? $a->purchase_cost);
-        $totalDepreciated = max(0, $totalPurchaseCost - $totalBookValue);
 
         // Status Map for Small-Box Navigation Links
         $statusMap = Status::pluck('id', 'name');
@@ -782,16 +751,20 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        $lowStockComponents = Component::whereRaw('qty <= min_qty')->get();
-        $expiringLicenses = License::whereNotNull('expiration_date')
-            ->where('expiration_date', '<=', now()->addDays(30))
-            ->get();
-
         $overdueLoansCount = AssetCheckout::overdue()->count();
         $activeLoansCount = AssetCheckout::currentlyCheckedOut()->whereNotNull('expected_return_date')->count();
         $expiringWarrantiesCount = Asset::whereNotNull('warranty_expiry_date')
             ->whereBetween('warranty_expiry_date', [now()->toDateString(), now()->addDays(30)->toDateString()])
             ->count();
+        $slaOverdueTicketsCount = Cache::remember('dashboard_sla_overdue_tickets', $cacheTtl, fn () => Ticket::whereNotNull('sla_due_at')
+            ->whereNull('sla_paused_at')
+            ->whereNull('completed_date')
+            ->where('sla_due_at', '<', now())
+            ->count());
+        $expiringRenewalsCount = Cache::remember('dashboard_expiring_renewals', $cacheTtl, fn () => Renewal::whereNotNull('expiration_date')
+            ->whereDate('expiration_date', '>=', now()->toDateString())
+            ->whereDate('expiration_date', '<=', now()->addDays(30)->toDateString())
+            ->count());
         $deploymentRate = $totalAssets > 0 ? (int) round(($deployed / $totalAssets) * 100) : 0;
 
         return view('pages.dashboard.it-assets', compact(
@@ -801,8 +774,9 @@ class DashboardController extends Controller
             'overdueLoansCount',
             'activeLoansCount',
             'expiringWarrantiesCount',
+            'slaOverdueTicketsCount',
+            'expiringRenewalsCount',
             'totalConsumables',
-            'consumablesBreakdown',
             'totalComponents',
             'totalComponentUnits',
             'readyComponents',
@@ -846,21 +820,14 @@ class DashboardController extends Controller
             'assetsOlderThan4Years',
             'userName',
             'randomGreeting',
-            'lowStockConsumables',
-            'assetsInService',
-            'assetsByLocation',
-            'assetsByCategory',
+            'lowStockConsumablesCount',
             'assetAgeDistribution',
             'vendorChartData',
             'service',
             'serviceTrend',
             'readyForSale',
             'readyForSaleTrend',
-            'totalPurchaseCost',
             'totalBookValue',
-            'totalDepreciated',
-            'lowStockComponents',
-            'expiringLicenses',
             'readyStatusId',
             'deployedStatusId',
             'serviceStatusId',

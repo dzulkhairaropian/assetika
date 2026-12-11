@@ -21,7 +21,7 @@
         </div>
 
         @if($url && $url !== '#')
-            <a href="{{ $url }}" class="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:text-gray-500 dark:hover:bg-white/5 dark:hover:text-gray-300 transition-colors shrink-0" title="View details">
+            <a href="{{ $url }}" aria-label="View {{ $title }}" class="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:text-gray-500 dark:hover:bg-white/5 dark:hover:text-gray-300 transition-colors shrink-0" title="View details">
                 <i data-lucide="{{ $icon }}" class="w-4 h-4"></i>
             </a>
         @else

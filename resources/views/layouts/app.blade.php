@@ -129,6 +129,10 @@
     setTimeout(() => { loaded = false; }, 350);
 ">
 
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[999999] focus:rounded-lg focus:bg-brand-500 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">
+        Skip to content
+    </a>
+
     {{-- preloader --}}
     <x-common.preloader/>
     {{-- preloader end --}}
@@ -172,7 +176,7 @@
             <!-- app header start -->
             @include('layouts.app-header')
             <!-- app header end -->
-            <main class="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6 flex-grow w-full">
+            <main id="main-content" tabindex="-1" class="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6 flex-grow w-full focus:outline-none">
                 @yield('content')
             </main>
         </div>
