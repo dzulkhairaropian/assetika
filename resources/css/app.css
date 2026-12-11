@@ -9,6 +9,10 @@
 @source '../**/*.js';
 
 
+[x-cloak] {
+  display: none !important;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme {
