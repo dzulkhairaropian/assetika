@@ -294,16 +294,7 @@ class AssetTicketService
         $ticketType = ! empty($data['ticket_type_id']) ? TicketType::find($data['ticket_type_id']) : null;
         $requestCode = strtoupper($ticketType?->code ?: 'REQ');
         $prefix = $requestCode.'-'.$ticketDate->format('ymd').'-';
-
-        $nextSeq = 1;
-        do {
-            $candidate = $prefix.str_pad((string) $nextSeq, 3, '0', STR_PAD_LEFT);
-            $exists = Ticket::where('request_id', $candidate)->exists();
-            if (! $exists) {
-                break;
-            }
-            $nextSeq++;
-        } while (true);
+        $candidate = app(NumberingService::class)->next('ticket', $prefix, 'tickets', 'request_id', $prefix);
 
         $data['request_id'] = $candidate;
         $data['request_date'] = $ticketDate->toDateString();

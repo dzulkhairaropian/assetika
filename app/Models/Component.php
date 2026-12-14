@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\NumberingService;
 use App\Traits\LogsActivity;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -52,23 +53,11 @@ class Component extends Model
                 $date = $component->purchase_date ? Carbon::parse($component->purchase_date) : ($component->release_date ? Carbon::parse($component->release_date) : now());
                 $dateCode = $date->format('ymd');
 
-                // Sequence calculation identical to Asset Tag (per company, category, and year)
-                $yearPattern = substr($dateCode, 0, 2).'%';
-                $count = static::query()
-                    ->where('component_tag', 'like', sprintf('%s/%s/%s%%', $companyCode, $categoryCode, $yearPattern))
-                    ->count();
-
-                $next = $count + 1;
-                do {
-                    $candidate = sprintf('%s/%s/%s/%s', $companyCode, $categoryCode, $dateCode, str_pad((string) $next, 3, '0', STR_PAD_LEFT));
-                    $exists = static::query()->where('component_tag', $candidate)->where('id', '!=', $component->id)->exists();
-                    if (! $exists) {
-                        $component->component_tag = $candidate;
-
-                        break;
-                    }
-                    $next++;
-                } while (true);
+                $component->component_tag = app(NumberingService::class)->next(
+                    'component_tag', $companyCode.'/'.$categoryCode.'/'.substr($dateCode, 0, 2),
+                    'components', 'component_tag', $companyCode.'/'.$categoryCode.'/'.$dateCode.'/',
+                    $companyCode.'/'.$categoryCode.'/'.substr($dateCode, 0, 2)
+                );
             }
         };
 

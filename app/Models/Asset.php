@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\NumberingService;
 use App\Traits\HasDataScope;
 use App\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
@@ -811,71 +812,22 @@ class Asset extends Model
             if (empty($asset->asset_tag) && $companyCode && $categoryCode) {
                 $date = $asset->release_date ? Carbon::parse($asset->release_date) : Carbon::now();
                 $dateCode = $date->format('ymd');
-                $sequence = static::nextAssetTagSequence($asset, $companyCode, $categoryCode, $dateCode);
-                $asset->asset_tag = sprintf('%s/%s/%s/%s', $companyCode, $categoryCode, $dateCode, str_pad((string) $sequence, 3, '0', STR_PAD_LEFT));
+                $asset->asset_tag = app(NumberingService::class)->next(
+                    'asset_tag', $companyCode.'/'.$categoryCode.'/'.substr($dateCode, 0, 2),
+                    'assets', 'asset_tag', $companyCode.'/'.$categoryCode.'/'.$dateCode.'/',
+                    $companyCode.'/'.$categoryCode.'/'.substr($dateCode, 0, 2)
+                );
             }
 
             // Generate Device Name: companycodecategorycodedepartment-sequence => DBNBIT-001
             if (empty($asset->device_name) && $companyCode && $categoryCode && $departmentCode) {
                 $prefix = $companyCode.$categoryCode.$departmentCode;
-                $sequence = static::nextDeviceNameSequence($asset, $prefix);
-                $asset->device_name = sprintf('%s-%s', $prefix, str_pad((string) $sequence, 3, '0', STR_PAD_LEFT));
+                $asset->device_name = app(NumberingService::class)->next('device_name', $prefix, 'assets', 'device_name', $prefix.'-');
             }
         };
 
         static::creating($generateTags);
         static::updating($generateTags);
-    }
-
-    // Generate Asset Tag Sequence
-    protected static function nextAssetTagSequence(Asset $asset, string $companyCode, string $categoryCode, string $dateCode): int
-    {
-        // Count existing assets for the same company + category within the same year
-        // This ensures the sequence continues through the year but resets annually
-        $year = Carbon::createFromFormat('ymd', $dateCode)->year;
-        $yearCode = $dateCode; // Extract year from the date code (first 2 digits)
-
-        // Create a pattern that matches the year portion of the date code
-        // For example, if dateCode is "250101", we match "25%" to get all assets from 2025
-        $yearPattern = substr($dateCode, 0, 2).'%';
-
-        // Count assets with the same company, category and year in the asset tag
-        $count = static::query()
-            ->where('asset_tag', 'like', sprintf('%s/%s/%s%%', $companyCode, $categoryCode, $yearPattern))
-            ->count();
-
-        $next = $count + 1;
-
-        // Ensure uniqueness in case of concurrent requests
-        do {
-            $candidate = sprintf('%s/%s/%s/%s', $companyCode, $categoryCode, $dateCode, str_pad((string) $next, 3, '0', STR_PAD_LEFT));
-            $exists = static::query()->where('asset_tag', $candidate)->exists();
-            if (! $exists) {
-                return $next;
-            }
-            $next++;
-        } while (true);
-    }
-
-    // Generate Device Name Sequence
-    protected static function nextDeviceNameSequence(Asset $asset, string $prefix): int
-    {
-        // Count existing assets with the same prefix regardless of date, then add 1
-        $count = static::query()
-            ->where('device_name', 'like', $prefix.'-%')
-            ->count();
-
-        $next = $count + 1;
-
-        // Ensure uniqueness
-        do {
-            $candidate = sprintf('%s-%s', $prefix, str_pad((string) $next, 3, '0', STR_PAD_LEFT));
-            $exists = static::query()->where('device_name', $candidate)->exists();
-            if (! $exists) {
-                return $next;
-            }
-            $next++;
-        } while (true);
     }
 
     public function tickets(): HasMany

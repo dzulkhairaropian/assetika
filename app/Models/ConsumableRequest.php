@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\ConsumableRequestStatus;
+use App\Services\NumberingService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -59,33 +60,9 @@ class ConsumableRequest extends Model
     {
         $date = $date ? Carbon::parse($date) : now();
 
-        $prefix = 'CR';
-        $dateString = $date->format('ymd'); // YYMMDD format
+        $prefix = 'CR/'.$date->format('ymd').'/';
 
-        // Find the last request with requested_at on this specific date
-        // Use requested_at instead of created_at for proper backdating support
-        $lastRequest = self::whereDate('requested_at', $date->toDateString())
-            ->orderBy('id', 'desc')
-            ->first();
-
-        // Extract sequence from last request number, or start at 1
-        $sequence = 1;
-        if ($lastRequest && $lastRequest->request_number) {
-            // Extract the last 3 digits from format CR/YYMMDD/001
-            $parts = explode('/', $lastRequest->request_number);
-            if (count($parts) === 3) {
-                $sequence = ((int) $parts[2]) + 1;
-            }
-        }
-
-        // ponytail: collision loop prevents duplicate key on concurrent submits
-        do {
-            $candidate = sprintf('%s/%s/%03d', $prefix, $dateString, $sequence);
-            if (! static::where('request_number', $candidate)->exists()) {
-                return $candidate;
-            }
-            $sequence++;
-        } while (true);
+        return app(NumberingService::class)->next('consumable_request', $prefix, 'consumable_requests', 'request_number', $prefix);
     }
 
     // Relationships
