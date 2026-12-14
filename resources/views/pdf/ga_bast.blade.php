@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Berita Acara Serah Terima Aset GA</title>
+    <title>GA Asset Handover</title>
     <style>
         body { font-family: Arial, sans-serif; font-size: 13px; padding: 10px 20px; line-height: 1.5; }
         .logo { text-align: left; margin-bottom: 5px; }
@@ -26,22 +26,22 @@
         <img src="{{ public_path('images/diastikalogo.png') }}" height="40" alt="Logo">
     </div>
     <div class="company-slogan">
-        <b>BERITA ACARA SERAH TERIMA ASET GENERAL AFFAIRS</b>
+        <b>GENERAL AFFAIRS ASSET HANDOVER</b>
     </div>
 
-    <div class="doc-title">BERITA ACARA SERAH TERIMA</div>
-    <div class="doc-number">Nomor: BAST-GA/{{ $assignment->assigned_at->format('Ym') }}/{{ str_pad($assignment->id, 4, '0', STR_PAD_LEFT) }}</div>
+    <div class="doc-title">ASSET HANDOVER</div>
+    <div class="doc-number">No. {{ $assignment->handover_number }}</div>
 
-    <p>Pada hari ini <b>{{ $assignment->assigned_at->translatedFormat('l, d F Y') }}</b>, kami yang bertanda tangan di bawah ini:</p>
+    <p>On <b>{{ $assignment->assigned_at->format('l, d F Y') }}</b>, the following parties confirm this handover:</p>
 
     <table class="info-table">
         <tr>
-            <td width="30%"><b>PIHAK PERTAMA (Yang Menyerahkan)</b></td>
+            <td width="30%"><b>ISSUED BY</b></td>
             <td width="3%">:</td>
             <td>{{ $assignment->checkedOutByUser->name ?? 'Admin GA' }}</td>
         </tr>
         <tr>
-            <td>Jabatan / Unit</td>
+            <td>Position / Unit</td>
             <td>:</td>
             <td>General Affairs & Property Management</td>
         </tr>
@@ -49,7 +49,7 @@
 
     <table class="info-table">
         <tr>
-            <td width="30%"><b>PIHAK KEDUA (Yang Menerima)</b></td>
+            <td width="30%"><b>RECEIVED BY</b></td>
             <td width="3%">:</td>
             <td>{{ $assignment->user->name ?? '-' }}</td>
         </tr>
@@ -60,16 +60,16 @@
         </tr>
     </table>
 
-    <p>PIHAK PERTAMA menyerahkan barang/aset GA kepada PIHAK KEDUA, dan PIHAK KEDUA menyatakan telah menerima barang/aset tersebut dalam kondisi baik dan berfungsi normal dengan rincian sebagai berikut:</p>
+    <p>The issuer hands over the GA asset listed below. The recipient confirms receiving it in working condition.</p>
 
     <table class="spec-table">
         <thead>
             <tr>
-                <th>Kode Aset</th>
-                <th>Nama Barang / Deskripsi</th>
-                <th>Kategori / Subkategori</th>
-                <th>Serial / Plat No</th>
-                <th>Tgl Penyerahan</th>
+                <th>Asset Code</th>
+                <th>Asset / Description</th>
+                <th>Category / Subcategory</th>
+                <th>Serial / Plate No.</th>
+                <th>Handover Date</th>
             </tr>
         </thead>
         <tbody>
@@ -84,26 +84,26 @@
     </table>
 
     @if($assignment->notes)
-        <p><b>Catatan Khusus:</b> {{ $assignment->notes }}</p>
+        <p><b>Special Notes:</b> {{ $assignment->notes }}</p>
     @endif
 
     <p style="font-size: 11px; color: #6b7280; margin-top: 15px;">
-        * PIHAK KEDUA bertanggung jawab penuh atas pemeliharaan dan penggunaan barang/aset GA tersebut sesuai dengan prosedur dan ketentuan yang berlaku di perusahaan.
+        * The recipient is responsible for using and maintaining this GA asset according to company procedures.
     </p>
 
     <div class="signature-area clearfix">
         <div class="signature-box">
-            <p>PIHAK PERTAMA,</p>
+            <p>ISSUER</p>
             <div class="signature-name">{{ $assignment->checkedOutByUser->name ?? 'Admin GA' }}</div>
             <p style="font-size: 10px; color: #6b7280;">General Affairs Team</p>
         </div>
         <div class="signature-box" style="margin-left: 4%;">
-            <p>PIHAK KEDUA,</p>
-            <div class="signature-name">{{ $assignment->user->name ?? 'Penerima' }}</div>
-            <p style="font-size: 10px; color: #6b7280;">Menerima & Menggunakan</p>
+            <p>RECIPIENT</p>
+            <div class="signature-name">{{ $assignment->user->name ?? 'Recipient' }}</div>
+            <p style="font-size: 10px; color: #6b7280;">Received and in Use</p>
         </div>
         <div class="signature-box" style="margin-left: 4%;">
-            <p>MENGETAHUI,</p>
+            <p>ACKNOWLEDGED BY</p>
             <div class="signature-name">Head of GA / Operations</div>
             <p style="font-size: 10px; color: #6b7280;">Management</p>
         </div>

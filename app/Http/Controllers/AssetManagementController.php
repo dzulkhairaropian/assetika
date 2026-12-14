@@ -218,7 +218,7 @@ class AssetManagementController extends Controller
             ]);
         }
 
-        return redirect()->route('assets.show', $asset)->with('success', 'BAST document updated successfully.');
+        return redirect()->route('assets.show', $asset)->with('success', 'Handover document updated successfully.');
     }
 
     public function showMaintenance(Request $request, $asset)

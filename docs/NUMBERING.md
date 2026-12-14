@@ -7,3 +7,5 @@ The first allocation in a scope reads existing identifiers and starts after the 
 Reservation can leave a gap if a later save fails outside the transaction. Gaps are acceptable; identifiers must not be reused. Existing unique indexes remain the final safeguard for stored asset, component, ticket, and consumable request identifiers. `device_name` is not unique in the current schema and is reserved through the shared service only for newly generated values.
 
 BAST PDF numbers are currently derived when a document is downloaded. They need a separate migration that persists document numbers and backfills historical checkout/check-in records before switching to this allocator; generating a fresh number on every download would make the same document change identity.
+
+GA handover numbers are stored on assignments. Existing GA assignments retain their historical `BAST-GA` identifier, while new assignments receive `HANDOVER-GA`. IT handover PDFs already show a Handover/Return title and a sequence-based number, but that sequence is still calculated on download and requires a separate historical backfill before it can be frozen.

@@ -14,10 +14,10 @@ web
 Assetika is a unified Enterprise Asset & Maintenance System (EAM) designed to streamline hardware and software asset lifecycle tracking, General Affairs asset management, consumable stock, licensing, and integrated helpdesk ticketing with SLA tracking.
 
 ## Positioning
-All-in-one IT & GA Asset Management combined with an integrated Helpdesk Ticketing System, auto-generated BAST (Berita Acara Serah Terima) PDFs, QR code scanning, and stock audit capabilities in a single Laravel application.
+All-in-one IT & GA Asset Management combined with an integrated Helpdesk Ticketing System, auto-generated handover PDFs, QR code scanning, and stock audit capabilities in a single Laravel application.
 
 ## Operating Context
-- Asset lifecycle management: Intake, auto asset-tag generation (`[Company]/[Category]/[yyMMdd]/[Seq]`), checkout/checkin, maintenance logging, BAST generation, and retirement/disposal.
+- Asset lifecycle management: Intake, auto asset-tag generation (`[Company]/[Category]/[yyMMdd]/[Seq]`), checkout/checkin, maintenance logging, Handover generation, and retirement/disposal.
 - Stock opname / auditing and consumable inventory tracking.
 - Helpdesk ticket lifecycle: Submission, category/subcategory classification, assignment, SLA status tracking, commenting, and resolution.
 - Desktop and mobile web usage (including mobile QR scanning).

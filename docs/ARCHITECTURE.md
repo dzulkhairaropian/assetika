@@ -42,7 +42,7 @@ Aplikasi ini menggunakan struktur hirarki multi-organisasi bertingkat 3:
 └──────┬───────┘       └────────┬────────┘             └───────┬────────┘       └───────┬────────┘
        │                        │                              │                        │
        ├─ Auto Asset Tag        ├─ Vehicle Expiry              ├─ Stock Opname          ├─ Ticket SLA
-       ├─ Checkout / Checkin    ├─ BAST Auto-Gen               ├─ Component Alloc.      ├─ SLA Policy
+       ├─ Checkout / Checkin    ├─ Handover Auto-Gen               ├─ Component Alloc.      ├─ SLA Policy
        ├─ Maintenance Log       └─ Maintenance Log             └─ Consumable Req.       └─ KnowledgeBase
        └─ Asset Transfer
 ```
@@ -58,8 +58,8 @@ Aplikasi ini menggunakan struktur hirarki multi-organisasi bertingkat 3:
 | **Authentication & AuthZ** | Spatie Laravel-Permission | Multi-role RBAC (`super_admin`, `group_admin`, `it_admin`, `ga_admin`, `user`) |
 | **Frontend Rendering** | Blade Templates + Alpine.js | Reactive UI Components & Client Interactivity |
 | **Styling & UI** | Tailwind CSS v4 | Responsive Design, Dark/Light Mode |
-| **Export / PDF / Print** | DomPDF, Maatwebsite Excel | Print BAST, Export Report Excel/CSV, Label QR |
-| **Media / Storage** | Laravel Storage Disk | Logo Company/Group, Upload BAST Evidence & Attachments |
+| **Export / PDF / Print** | DomPDF, Maatwebsite Excel | Print Handover, Export Report Excel/CSV, Label QR |
+| **Media / Storage** | Laravel Storage Disk | Logo Company/Group, Upload Handover Evidence & Attachments |
 
 ---
 
@@ -101,8 +101,8 @@ Aplikasi ini menggunakan struktur hirarki multi-organisasi bertingkat 3:
 
 1. **Penerimaan & Auto Tagging**:
    - Format otomatis: `[COMPANY_CODE]/[CATEGORY_CODE]/[YYMMDD]/[SEQUENCE]` (Contoh: `DB/NB/260902/001`)
-2. **Check-out / Check-in & BAST**:
-   - Penyerahan unit melegalisir bukti BAST dengan tandatangan / bukti upload.
+2. **Check-out / Check-in & Handover**:
+   - Penyerahan unit melegalisir bukti Handover dengan tandatangan / bukti upload.
 3. **Transfer Antar Company / Department**:
    - Pengajuan via `AssetTransfer` -> Approval -> Eksekusi update otomatis lokasi & unit.
 4. **Helpdesk & SLA Tracking**:

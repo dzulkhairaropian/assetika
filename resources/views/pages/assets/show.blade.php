@@ -351,7 +351,7 @@
                                 <div class="flex items-center gap-3">
                                     <a href="{{ route('assets.bast', [$asset, $lastCheckout, \App\Services\BastService::bastUrlSlug($asset, $lastCheckout)]) }}" download="{{ \App\Services\BastService::bastUrlSlug($asset, $lastCheckout) }}" class="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline dark:text-brand-400">
                                         <i data-lucide="file-text" class="w-3 h-3"></i>
-                                        Last BAST PDF
+                                        Last Handover PDF
                                     </a>
                                     <a href="{{ route('assets.loan-form.checkout', [$asset, $lastCheckout, \App\Services\BastService::loanFormUrlSlug($asset, $lastCheckout)]) }}" download="{{ \App\Services\BastService::loanFormUrlSlug($asset, $lastCheckout) }}" class="inline-flex items-center gap-1 font-semibold text-emerald-600 hover:underline dark:text-emerald-400">
                                         <i data-lucide="download" class="w-3 h-3"></i>
@@ -862,7 +862,7 @@
                                                     <div class="inline-flex items-center gap-1.5">
                                                         <a href="{{ route('assets.bast', [$asset, $history, \App\Services\BastService::bastUrlSlug($asset, $history)]) }}" download="{{ \App\Services\BastService::bastUrlSlug($asset, $history) }}" class="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1 text-xs font-semibold text-brand-600 hover:bg-gray-50 dark:border-gray-800 dark:text-brand-400 dark:hover:bg-gray-800 transition-colors">
                                                             <i data-lucide="file-text" class="h-3 w-3"></i>
-                                                            BAST PDF
+                                                            Handover PDF
                                                         </a>
                                                         <a href="{{ route('assets.loan-form.checkout', [$asset, $history, \App\Services\BastService::loanFormUrlSlug($asset, $history)]) }}" download="{{ \App\Services\BastService::loanFormUrlSlug($asset, $history) }}" class="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1 text-xs font-semibold text-emerald-600 hover:bg-emerald-50 dark:border-gray-800 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors">
                                                             <i data-lucide="download" class="h-3 w-3"></i>

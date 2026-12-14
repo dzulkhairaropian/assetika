@@ -259,7 +259,7 @@
                                             <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Assigned</th>
                                             <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Returned</th>
                                             <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Return Cond.</th>
-                                            <th class="px-4 py-2.5 text-right font-semibold uppercase tracking-wider text-gray-400">BAST</th>
+                                            <th class="px-4 py-2.5 text-right font-semibold uppercase tracking-wider text-gray-400">Handover</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -280,7 +280,7 @@
                                                 <td class="px-4 py-2.5 text-right">
                                                     <a href="{{ route('ga-assets.bast', [$asset, $assign]) }}" target="_blank"
                                                         class="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">
-                                                        <i data-lucide="file-text" class="w-3 h-3 text-brand-500"></i> BAST PDF
+                                                        <i data-lucide="file-text" class="w-3 h-3 text-brand-500"></i> Handover PDF
                                                     </a>
                                                 </td>
                                             </tr>

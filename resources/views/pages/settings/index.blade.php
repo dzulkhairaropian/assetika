@@ -166,8 +166,8 @@
 	                                    Auto-Email Notifications
 	                                </span>
 	                                <ul class="text-[11px] text-gray-600 dark:text-gray-400 space-y-1">
-	                                    <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-success-500"></i> BAST Checkout Handover Email</li>
-	                                    <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-success-500"></i> BAST Checkin Return Confirmation Email</li>
+	                                    <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-success-500"></i> Handover confirmation email</li>
+	                                    <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-success-500"></i> Return confirmation email</li>
 	                                    <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-success-500"></i> Asset Maintenance Started Email</li>
 	                                    <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-success-500"></i> Asset Maintenance Completed Email</li>
 	                                </ul>

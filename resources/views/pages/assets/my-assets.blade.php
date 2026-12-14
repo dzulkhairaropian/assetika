@@ -35,7 +35,7 @@
                         ['key' => null,      'label' => 'All My Assets',   'count' => $summary['total'] ?? 0,      'icon' => 'layers',   'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
                         ['key' => 'laptops', 'label' => 'Computers & PC',  'count' => $summary['laptops'] ?? 0,    'icon' => 'laptop',   'badge' => 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'],
                         ['key' => 'other',   'label' => 'Peripherals',     'count' => $summary['other'] ?? 0,      'icon' => 'package',  'badge' => 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'],
-                        ['key' => 'bast',    'label' => 'BAST Documents',  'count' => $summary['bast_count'] ?? 0, 'icon' => 'file-text','badge' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'],
+                        ['key' => 'bast',    'label' => 'Handover Documents',  'count' => $summary['bast_count'] ?? 0, 'icon' => 'file-text','badge' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'],
                     ];
                 @endphp
                 <nav class="inline-flex max-w-full overflow-x-auto rounded-lg bg-gray-100 p-1 dark:bg-gray-950 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-200 dark:[&::-webkit-scrollbar-thumb]:bg-gray-700 [&::-webkit-scrollbar-track]:bg-transparent">
@@ -168,9 +168,9 @@
                                         @if($asset->currentCheckout)
                                             <a href="{{ route('assets.bast', [$asset->id, $asset->currentCheckout->id, \App\Services\BastService::bastUrlSlug($asset, $asset->currentCheckout)]) }}" download="{{ \App\Services\BastService::bastUrlSlug($asset, $asset->currentCheckout) }}"
                                                class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-semibold text-brand-600 shadow-xs hover:bg-brand-50 dark:border-gray-800 dark:bg-gray-950 dark:text-brand-400 dark:hover:bg-brand-500/10 transition"
-                                               title="Download BAST Handover PDF">
+                                               title="Download Handover PDF">
                                                 <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                                                <span>BAST</span>
+                                                <span>Handover</span>
                                             </a>
                                         @endif
                                         <a href="{{ route('tickets.create', ['asset_id' => $asset->id]) }}"

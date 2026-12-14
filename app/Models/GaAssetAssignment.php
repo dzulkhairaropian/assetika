@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class GaAssetAssignment extends Model
@@ -25,6 +26,15 @@ class GaAssetAssignment extends Model
         'assigned_at' => 'datetime',
         'returned_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::created(function (self $assignment) {
+            $number = 'HANDOVER-GA/'.$assignment->assigned_at->format('Ym').'/'.str_pad((string) $assignment->id, 4, '0', STR_PAD_LEFT);
+            DB::table('ga_asset_assignments')->where('id', $assignment->id)->update(['handover_number' => $number]);
+            $assignment->handover_number = $number;
+        });
+    }
 
     public function asset(): BelongsTo
     {

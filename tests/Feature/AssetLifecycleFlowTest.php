@@ -227,7 +227,7 @@ test('asset show page displays comprehensive last user details after checkin and
     $showResponse->assertSee('rina@example.com');
     $showResponse->assertSee('LCD flickering and hinge cracked');
     $showResponse->assertSee('Returned by user before replacement');
-    $showResponse->assertSee('Last BAST PDF');
+    $showResponse->assertSee('Last Handover PDF');
     $showResponse->assertSee($this->admin->name);
 
     // Fallback when asset has legacy user_name set without checkout history

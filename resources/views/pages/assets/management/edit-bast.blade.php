@@ -2,7 +2,7 @@
 
 @section('content')
     <div class="space-y-6">
-        <x-common.page-breadcrumb pageTitle="Edit BAST Document" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => $asset->asset_tag, 'url' => route('assets.show', $asset)], ['label' => 'Edit BAST']]" />
+        <x-common.page-breadcrumb pageTitle="Edit Handover Document" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => $asset->asset_tag, 'url' => route('assets.show', $asset)], ['label' => 'Edit Handover']]" />
 
         <div class="-mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p class="text-xs text-gray-500 dark:text-gray-400">
@@ -117,7 +117,7 @@
                     <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                         <div class="flex items-center gap-2">
                             <i data-lucide="file-text" class="w-4 h-4 text-brand-500"></i>
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white">BAST Actions</h3>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white">Handover Actions</h3>
                         </div>
                         <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
                             PDF Document
@@ -127,7 +127,7 @@
                     <div class="space-y-2.5">
                         <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-brand-500/20 hover:bg-brand-600 active:scale-[0.98] transition">
                             <i data-lucide="check" class="w-4 h-4"></i>
-                            Save BAST Changes
+                            Save Handover Changes
                         </button>
 
                         <a href="{{ route('assets.bast', [$asset, $checkout]) }}" target="_blank"

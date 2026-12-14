@@ -396,6 +396,6 @@ class GaAssetController extends Controller
 
         $pdf = Pdf::loadView('pdf.ga_bast', compact('asset', 'assignment'));
 
-        return $pdf->stream("BAST-GA-{$asset->asset_code}-{$assignment->id}.pdf");
+        return $pdf->stream("Handover-GA-{$asset->asset_code}-{$assignment->id}.pdf");
     }
 }
