@@ -900,3 +900,13 @@ pre[class*='language-'] {
     margin-right: -60px !important;
   }
 }
+/* Authentication follows the TailAdmin typography without changing dashboard fonts. */
+.auth-shell {
+  font-family: 'Outfit', sans-serif;
+}
+
+.auth-shell a:focus-visible,
+.auth-shell button:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 4px;
+}
