@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="space-y-6">
+    <div class="space-y-4">
         <x-common.page-breadcrumb pageTitle="Edit IT Asset" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => 'Edit']]" />
 
         <div class="-mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -29,14 +29,14 @@
             <x-ui.alert variant="error" message="{{ session('error') }}" />
         @endif
 
-        <form action="{{ route('assets.update', $asset) }}" method="POST" class="grid gap-6 xl:grid-cols-[minmax(0,1.75fr)_360px]">
+        <form action="{{ route('assets.update', $asset) }}" method="POST" class="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_360px]">
             @csrf
             @method('PUT')
 
             {{-- Left Column: Core Cards --}}
-            <div class="space-y-6">
+            <div class="space-y-4">
                 {{-- Card 1: Identification & Assignment --}}
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 md:p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:p-5 shadow-sm">
                     <div class="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                         <div class="flex items-center gap-2.5">
                             <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
@@ -49,7 +49,7 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-x-6 gap-y-3 lg:grid-cols-2">
                         <div>
                             <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
                                 Asset Tag
@@ -135,7 +135,7 @@
                 </div>
 
                 {{-- Card 2: Technical Specifications & Licenses --}}
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 md:p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:p-5 shadow-sm">
                     <div class="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                         <div class="flex items-center gap-2.5">
                             <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
@@ -148,7 +148,7 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-x-6 gap-y-3 lg:grid-cols-2">
                         <div>
                             <x-form.searchable-select name="operating_system_id" label="Operating System" :options="$osOpts" :selected="old('operating_system_id', $asset->operating_system_id)" placeholder="Select OS" />
                             @error('operating_system_id') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
@@ -210,7 +210,7 @@
                 </div>
 
                 {{-- Card 3: Additional Notes --}}
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 md:p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:p-5 shadow-sm">
                     <div class="mb-3 flex items-center gap-2">
                         <i data-lucide="file-text" class="w-4 h-4 text-gray-400"></i>
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">Internal Remarks / Notes</h3>
@@ -224,7 +224,7 @@
             {{-- Right Column: Actions & Financials --}}
             <div class="space-y-6 xl:sticky xl:top-20">
                 {{-- Action Card (Primary on Top) --}}
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
                     <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                         <div class="flex items-center gap-2">
                             <i data-lucide="save" class="w-4 h-4 text-brand-500"></i>
@@ -253,7 +253,7 @@
                 </div>
 
                 {{-- Financial & Valuation Card --}}
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
                     <div class="mb-4 flex items-center gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
                         <i data-lucide="dollar-sign" class="w-4 h-4 text-emerald-500"></i>
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white">Procurement & Value</h3>

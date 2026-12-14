@@ -13,24 +13,24 @@
         $scanTarget = url("/asset/{$asset->id}");
     @endphp
 
-    <div class="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8 dark:bg-[#121212]">
-        <div class="mx-auto w-full max-w-2xl space-y-6">
+    <div class="min-h-screen bg-gray-50 p-4 sm:p-5 dark:bg-[#121212]">
+        <div class="mx-auto w-full max-w-2xl space-y-4">
             <div class="text-center space-y-1.5">
-                <h2 class="text-xl font-bold uppercase tracking-wide text-gray-850 dark:text-white/95">{{ config('app.name') }}</h2>
+                <h2 class="text-base font-semibold text-gray-850 dark:text-white/95">{{ config('app.name') }}</h2>
                 <p class="text-xs text-gray-400 dark:text-gray-500">Public asset scan view</p>
             </div>
 
-            <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-white/[0.03]">
-                <div class="border-b border-gray-100 bg-gray-900 p-6 dark:border-gray-800 dark:bg-black/30">
-                    <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-                        <div class="min-w-0 space-y-4">
+            <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-white/[0.03]">
+                <div class="border-b border-gray-100 bg-gray-900 p-4 sm:p-5 dark:border-gray-800 dark:bg-black/30">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div class="min-w-0 space-y-3">
                             <div class="flex flex-wrap items-center gap-3">
                                 <span class="inline-flex rounded bg-white/10 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-white">{{ $asset->asset_tag }}</span>
                                 <x-ui.badge :color="$color" variant="light" size="sm" :featherIcon="optional($asset->status)->icon">{{ $statusName }}</x-ui.badge>
                             </div>
 
                             <div class="space-y-1">
-                                <h3 class="text-2xl font-bold leading-tight text-white">{{ $asset->device_name ?? '-' }}</h3>
+                                <h3 class="text-xl font-semibold leading-tight text-white">{{ $asset->device_name ?? '-' }}</h3>
                                 <p class="text-xs text-gray-300">{{ optional($asset->product->brand)->name }} {{ optional($asset->product)->model }}</p>
                             </div>
 
@@ -64,7 +64,7 @@
                     </div>
                 </div>
 
-                <div class="divide-y divide-gray-100 p-6 dark:divide-gray-800">
+                <div class="divide-y divide-gray-100 p-4 sm:p-5 dark:divide-gray-800">
                     <div class="space-y-4 pb-6">
                         <h4 class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-gray-400">
                             <i data-lucide="info" class="h-4 w-4 text-brand-500"></i>

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="space-y-6">
+    <div class="space-y-4">
         <x-common.page-breadcrumb pageTitle="Asset Check-in" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => $asset->asset_tag, 'url' => route('assets.show', $asset)], ['label' => 'Check-in']]" />
 
         <div class="-mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -29,13 +29,13 @@
             );
         @endphp
 
-        <form action="{{ route('assets.checkin.process', $asset) }}" method="POST" enctype="multipart/form-data" class="grid gap-6 xl:grid-cols-[minmax(0,1.75fr)_360px]">
+        <form action="{{ route('assets.checkin.process', $asset) }}" method="POST" enctype="multipart/form-data" class="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_360px]">
             @csrf
 
             {{-- Main Form Column --}}
-            <div class="space-y-6">
+            <div class="space-y-4">
                 {{-- Card: Return Details --}}
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 md:p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:p-5 shadow-sm">
                     <div class="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                         <div class="flex items-center gap-2.5">
                             <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
@@ -48,7 +48,7 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-x-6 gap-y-3 lg:grid-cols-2">
                         <div>
                             <x-form.date-picker
                                 id="checked_in_at"
@@ -118,7 +118,7 @@
 
             {{-- Right Column: Actions & Holder Card --}}
             <div class="space-y-6 xl:sticky xl:top-20">
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
                     <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                         <div class="flex items-center gap-2">
                             <i data-lucide="rotate-ccw" class="w-4 h-4 text-emerald-500"></i>
@@ -143,7 +143,7 @@
                 </div>
 
                 {{-- Returning Holder Summary --}}
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 shadow-sm space-y-3">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 shadow-sm space-y-3">
                     <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400">Current Assignment</h4>
                     <div class="space-y-2 text-xs">
                         <div class="flex items-center justify-between">

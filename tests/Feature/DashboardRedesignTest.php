@@ -60,7 +60,7 @@ test('dashboard_loads_with_bento_fleet_metrics_and_action_center', function () {
     $response = $this->get(route('dashboard'));
 
     $response->assertOk();
-    $response->assertSee('Fleet Inventory & Deployment', false);
+    $response->assertSee('IT Fleet Operations', false);
     $response->assertSee('Active Loans');
     $response->assertSee('overdue loan');
     $response->assertSee('Checkouts & Returns', false);

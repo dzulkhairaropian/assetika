@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-4">
+<div class="space-y-3">
 
     <!-- Top Title & Search Action Bar -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">IT Fleet Operations</h1>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Real-time deployment status, hardware lifecycle monitoring, and equipment inventory allocation.</p>
+            <h1 class="text-xl font-semibold text-gray-900 dark:text-white">IT Fleet Operations</h1>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Inventory, assignments, and service at a glance.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('assets.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 active:scale-[0.98] transition-colors duration-150">
@@ -25,18 +25,17 @@
     @include('pages.dashboard.partials.attention')
 
     <!-- Key Metrics: Fleet Hero + Operational KPIs -->
-    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <!-- Hero Card (2 of 4 columns on lg) -->
-        <div class="col-span-2 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800 dark:bg-gray-900 flex flex-col justify-between">
+        <div class="col-span-2 flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
             <div>
                 <div>
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Hardware Fleet</span>
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Fleet Inventory & Deployment</h2>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">IT Assets</h2>
                 </div>
 
-                <div class="mt-3 flex flex-wrap items-baseline gap-3">
-                    <span class="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-4xl tabular-nums">{{ number_format($totalAssets) }}</span>
-                    <span class="text-xs text-gray-500 dark:text-gray-400">total units cataloged</span>
+                <div class="mt-1 flex flex-wrap items-baseline gap-2">
+                    <span class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white tabular-nums">{{ number_format($totalAssets) }}</span>
+                    <span class="text-xs text-gray-500 dark:text-gray-400">total assets</span>
                     @if($totalBookValue > 0)
                         <span class="ml-auto text-xs font-medium text-gray-500 dark:text-gray-400">
                             Book Value: <strong class="text-gray-900 dark:text-white font-mono tabular-nums">Rp {{ number_format($totalBookValue, 0, ',', '.') }}</strong>
@@ -51,7 +50,7 @@
                     $servicePct = $totalAssets > 0 ? round(($service / $totalAssets) * 100) : 0;
                     $brokenPct = $totalAssets > 0 ? round(($brokenDisposal / $totalAssets) * 100) : 0;
                 @endphp
-                <div class="mt-4">
+                <div class="mt-3">
                     <div class="flex items-center justify-between text-xs mb-1.5">
                         <span class="font-medium text-gray-500 dark:text-gray-400">Deployment Ratio</span>
                         <span class="font-semibold text-brand-600 dark:text-brand-400 tabular-nums">{{ $deploymentRate }}% Allocated</span>
@@ -66,7 +65,7 @@
             </div>
 
             <!-- Segmented Indicators Legend -->
-            <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-[11px]">
+            <div class="mt-3 grid grid-cols-2 gap-2 border-t border-gray-100 pt-2 dark:border-gray-800 text-[11px] sm:grid-cols-4">
                 <a href="{{ route('assets.index', ['status_id' => $deployedStatusId]) }}" class="group flex items-center gap-1.5 hover:text-brand-600 transition-colors">
                     <span class="h-2 w-2 rounded-full bg-brand-500"></span>
                     <span class="text-gray-500 dark:text-gray-400">Deployed</span>
@@ -151,7 +150,7 @@
     </div>
 
     <!-- Overview Charts: Status, Department & Products -->
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
 
         <!-- Chart 1: Status Distribution (ChartPieLegend Style) -->
         <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between h-full"
@@ -192,9 +191,9 @@
             <div class="flex flex-col gap-4 p-4 flex-1 justify-between">
                 <div class="flex justify-center">
                     @if($totalAssets > 0)
-                        <div id="assetStatusChart" role="img" aria-label="Asset status distribution chart" class="h-48 w-full flex items-center justify-center"></div>
+                        <div id="assetStatusChart" role="img" aria-label="Asset status distribution chart" class="h-40 w-full flex items-center justify-center"></div>
                     @else
-                        <div class="flex items-center justify-center h-48 text-xs text-gray-400">No asset status data available</div>
+                        <div class="flex items-center justify-center h-40 text-xs text-gray-400">No asset status data available</div>
                     @endif
                 </div>
 
@@ -228,9 +227,9 @@
             <div class="flex flex-col gap-4 p-4 flex-1 justify-between">
                 <div class="flex justify-center">
                     @if(count($deptChartData['data']) > 0)
-                        <div id="deptAssetChart" role="img" aria-label="Assets by department chart" class="h-48 w-full flex items-center justify-center"></div>
+                        <div id="deptAssetChart" role="img" aria-label="Assets by department chart" class="h-40 w-full flex items-center justify-center"></div>
                     @else
-                        <div class="flex items-center justify-center h-48 text-xs text-gray-400">No department asset data available</div>
+                        <div class="flex items-center justify-center h-40 text-xs text-gray-400">No department asset data available</div>
                     @endif
                 </div>
 
@@ -270,9 +269,9 @@
             <div class="flex flex-col gap-4 p-4 flex-1 justify-between">
                 <div class="flex justify-center">
                     @if($productPieTotal > 0)
-                        <div id="productAssetChart" role="img" aria-label="Top products by asset count chart" class="h-48 w-full flex items-center justify-center"></div>
+                        <div id="productAssetChart" role="img" aria-label="Top products by asset count chart" class="h-40 w-full flex items-center justify-center"></div>
                     @else
-                        <div class="flex items-center justify-center h-48 text-xs text-gray-400">No product asset data available</div>
+                        <div class="flex items-center justify-center h-40 text-xs text-gray-400">No product asset data available</div>
                     @endif
                 </div>
 
@@ -297,7 +296,7 @@
     </div>
 
     <!-- Unified Operations & Flow Trends Hub -->
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
         
         <!-- Hub 1: Fleet Operations & Service Hub (Checkouts vs Maintenance) -->
         <div class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900"
@@ -347,17 +346,17 @@
 
             <div x-show="activeTab === 'checkouts'" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
                 @if(isset($checkoutCheckinTimelineChartData['labels']) && count($checkoutCheckinTimelineChartData['labels']) > 0)
-                    <div id="checkoutCheckinTimelineChart" role="img" aria-label="Checkout and return activity timeline" class="h-56"></div>
+                    <div id="checkoutCheckinTimelineChart" role="img" aria-label="Checkout and return activity timeline" class="h-44"></div>
                 @else
-                    <div class="flex items-center justify-center h-56 text-xs text-gray-400">No checkout/checkin timeline data available</div>
+                    <div class="flex items-center justify-center h-44 text-xs text-gray-400">No checkout/checkin timeline data available</div>
                 @endif
             </div>
 
             <div x-show="activeTab === 'maintenance'" style="display: none;" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
                 @if(isset($maintenanceTimelineChartData['data']) && count($maintenanceTimelineChartData['data']) > 0)
-                    <div id="maintenanceTimelineChart" role="img" aria-label="Maintenance activity timeline" class="h-56"></div>
+                    <div id="maintenanceTimelineChart" role="img" aria-label="Maintenance activity timeline" class="h-44"></div>
                 @else
-                    <div class="flex items-center justify-center h-56 text-xs text-gray-400">No maintenance timeline data available</div>
+                    <div class="flex items-center justify-center h-44 text-xs text-gray-400">No maintenance timeline data available</div>
                 @endif
             </div>
         </div>
@@ -410,17 +409,17 @@
 
             <div x-show="activeTab === 'purchases'" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
                 @if(count($purchaseChartData['data']) > 0)
-                    <div id="purchaseTimelineChart" role="img" aria-label="Asset acquisition timeline" class="h-56"></div>
+                    <div id="purchaseTimelineChart" role="img" aria-label="Asset acquisition timeline" class="h-44"></div>
                 @else
-                    <div class="flex items-center justify-center h-56 text-xs text-gray-400">No purchase timeline data available</div>
+                    <div class="flex items-center justify-center h-44 text-xs text-gray-400">No purchase timeline data available</div>
                 @endif
             </div>
 
             <div x-show="activeTab === 'consumables'" style="display: none;" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
                 @if(count($consumableTimelineChartData['data']) > 0)
-                    <div id="consumableTimelineChart" role="img" aria-label="Consumable distribution timeline" class="h-56"></div>
+                    <div id="consumableTimelineChart" role="img" aria-label="Consumable distribution timeline" class="h-44"></div>
                 @else
-                    <div class="flex items-center justify-center h-56 text-xs text-gray-400">No consumable timeline data available</div>
+                    <div class="flex items-center justify-center h-44 text-xs text-gray-400">No consumable timeline data available</div>
                 @endif
             </div>
         </div>
@@ -428,7 +427,7 @@
     </div>
 
     <!-- Data Tables Grid -->
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <!-- Recent Asset Checkouts Table -->
         <div class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <x-common.dashboard-table

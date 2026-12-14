@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="space-y-6">
+    <div class="space-y-4">
         <x-common.page-breadcrumb pageTitle="Edit Handover Document" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => $asset->asset_tag, 'url' => route('assets.show', $asset)], ['label' => 'Edit Handover']]" />
 
         <div class="-mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -15,14 +15,14 @@
             </a>
         </div>
 
-        <form action="{{ route('assets.bast.update', [$asset, $checkout]) }}" method="POST" class="grid gap-6 xl:grid-cols-[minmax(0,1.75fr)_360px]">
+        <form action="{{ route('assets.bast.update', [$asset, $checkout]) }}" method="POST" class="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_360px]">
             @csrf
             @method('PUT')
 
             {{-- Main Column --}}
-            <div class="space-y-6">
+            <div class="space-y-4">
                 {{-- Card: Handover Parties --}}
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 md:p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:p-5 shadow-sm">
                     <div class="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                         <div class="flex items-center gap-2.5">
                             <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
@@ -35,7 +35,7 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-x-6 gap-y-3 lg:grid-cols-2">
                         <div>
                             <x-form.searchable-select
                                 name="checked_out_by_user_id"
@@ -74,7 +74,7 @@
                 </div>
 
                 {{-- Card: Dates & Completeness --}}
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 md:p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:p-5 shadow-sm">
                     <div class="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                         <div class="flex items-center gap-2.5">
                             <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
@@ -87,7 +87,7 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-x-6 gap-y-3 lg:grid-cols-2">
                         <div class="lg:col-span-2">
                             <x-form.date-picker
                                 id="checked_out_at"
@@ -113,7 +113,7 @@
 
             {{-- Right Column: Actions --}}
             <div class="space-y-6 xl:sticky xl:top-20">
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
                     <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                         <div class="flex items-center gap-2">
                             <i data-lucide="file-text" class="w-4 h-4 text-brand-500"></i>

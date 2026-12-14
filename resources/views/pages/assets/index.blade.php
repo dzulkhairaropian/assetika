@@ -183,7 +183,7 @@
         <!-- Bulk Change Status Modal -->
         <div x-show="bulkStatusModalOpen" x-cloak
             class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4" style="display: none;">
-            <div @click.away="bulkStatusModalOpen = false" class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
+            <div @click.away="bulkStatusModalOpen = false" class="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
                     <div class="flex items-center gap-3">
                         <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10">
@@ -234,7 +234,7 @@
         <!-- Download Equipment Loan Form Modal -->
         <div x-show="loanFormModalOpen" x-cloak
             class="fixed inset-0 z-[999999] flex items-center justify-center overflow-y-auto bg-gray-900/50 backdrop-blur-sm p-4" style="display: none;">
-            <div @click.away="loanFormModalOpen = false" class="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
+            <div @click.away="loanFormModalOpen = false" class="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-gray-200 bg-white p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
                     <div class="flex items-center gap-3">
                         <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
@@ -307,7 +307,7 @@
             </div>
         </div>
 
-        <div class="overflow-hidden xl:overflow-visible rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div class="overflow-hidden xl:overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             {{-- Card Header: Tabs + Toolbar --}}
             <div class="space-y-3 border-b border-gray-100 p-4 dark:border-gray-800 sm:p-4">
                 @php
@@ -530,19 +530,9 @@
                                 $startDate = $asset->release_date ?? $asset->purchase_date;
 
                                 $statusSlug = strtolower($statusName);
-                                if (in_array($statusSlug, ['broken'])) {
-                                    $rowBg = 'bg-red-50/40 dark:bg-red-500/5 hover:bg-red-100/40 dark:hover:bg-red-500/10';
-                                } elseif (in_array($statusSlug, ['service', 'maintenance', 'in repair'])) {
-                                    $rowBg = 'bg-amber-50/40 dark:bg-amber-500/5 hover:bg-amber-100/40 dark:hover:bg-amber-500/10';
-                                } elseif (in_array($statusSlug, ['ready to deploy', 'ready'])) {
-                                    $rowBg = 'bg-emerald-50/30 dark:bg-emerald-500/5 hover:bg-emerald-100/30 dark:hover:bg-emerald-500/10';
-                                } elseif (in_array($statusSlug, ['retired', 'disposal'])) {
-                                    $rowBg = 'bg-gray-50/60 dark:bg-gray-800/20 hover:bg-gray-100/50 dark:hover:bg-gray-800/40';
-                                } else {
-                                    $rowBg = 'hover:bg-gray-50/80 dark:hover:bg-white/[0.02]';
-                                }
+
                             @endphp
-                            <tr class="transition-colors duration-150 {{ $rowBg }}">
+                            <tr class="transition-colors hover:bg-gray-50/80 dark:hover:bg-white/[0.03]">
                                 <td class="px-4 py-2.5">
                                     <label class="flex cursor-pointer items-center select-none">
                                         <div class="relative">

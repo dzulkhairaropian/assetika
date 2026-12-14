@@ -16,7 +16,7 @@
         $isAged = $asset->isDueForReplacement();
     @endphp
 
-    <div class="space-y-5" x-data="{ activeTab: 'details', retireModalOpen: false, brokenModalOpen: false }">
+    <div class="space-y-4" x-data="{ activeTab: 'details', retireModalOpen: false, brokenModalOpen: false }">
         <x-common.page-breadcrumb pageTitle="Asset Details" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => $asset->asset_tag]]" />
 
         <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
@@ -54,15 +54,15 @@
         @endif
 
         <!-- Entity Header Card -->
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900 lg:p-6">
-            <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                <div class="flex items-start gap-4">
-                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-xs">
-                        <i data-lucide="monitor" class="h-7 w-7"></i>
+        <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex items-start gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
+                        <i data-lucide="monitor" class="h-5 w-5"></i>
                     </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white font-mono">{{ $asset->asset_tag }}</h2>
+                            <h2 class="font-mono text-xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ $asset->asset_tag }}</h2>
                             @php
                                 $statusName = optional($asset->status)->name;
                                 $color = optional($asset->status)->color ?? 'gray';
@@ -173,7 +173,7 @@
             <!-- Left Column: Contextual Sidebar (Prioritizing Assignment & Value) -->
             <div class="space-y-4 lg:col-span-1">
                 <!-- 1. Assignment & Last Holder (Top Priority Operational Card) -->
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+                <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
                     <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Assignment &amp; Holder</h3>
                         @if($asset->isCurrentlyCheckedOut())
@@ -416,7 +416,7 @@
                 </div>
 
                 <!-- 2. Depreciation & Value Card -->
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+                <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
                     <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Valuation & Capital</h3>
                         <i data-lucide="banknote" class="w-4 h-4 text-gray-400"></i>
@@ -467,7 +467,7 @@
                 </div>
 
                 <!-- 3. Hardware Lifecycle & Warranty Card -->
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+                <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
                     <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Lifecycle & Warranty</h3>
                         <i data-lucide="shield-check" class="w-4 h-4 text-gray-400"></i>
@@ -508,7 +508,7 @@
                 </div>
 
                 <!-- 4. Asset QR Code (Compact Utility Card) -->
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900 flex items-center justify-between gap-4">
+                <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900 flex items-center justify-between gap-4">
                     <div>
                         <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400">Scan Label</h4>
                         <p class="text-xs font-semibold text-gray-900 dark:text-white mt-1">Physical QR Tag</p>
@@ -523,7 +523,7 @@
 
             <!-- Right Column: Structured Main Data & Tab Navigation -->
             <div class="lg:col-span-2">
-                <div class="rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
+                <div class="rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
                     <!-- Segmented Tabs Navigation -->
                     <div class="border-b border-gray-100 p-3 sm:p-4 dark:border-gray-800">
                         <nav class="flex overflow-x-auto rounded-xl bg-gray-100 p-1 dark:bg-gray-950 gap-0.5 no-scrollbar">
@@ -584,7 +584,7 @@
                     <!-- Tab Contents -->
                     <div class="p-5 sm:p-6">
                         <!-- 1. Specifications Tab (Clean TailAdmin Description List - Zero Box Clutter) -->
-                        <div x-show="activeTab === 'details'" class="space-y-6">
+                        <div x-show="activeTab === 'details'" class="space-y-4">
                             <!-- Section: Hardware & Model -->
                             <div>
                                 <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-2">
@@ -1048,7 +1048,7 @@
             <!-- Modal: Send Asset to Broken -->
             <div x-show="brokenModalOpen" x-cloak
                 class="fixed inset-0 z-[999999] flex items-center justify-center overflow-y-auto bg-gray-900/50 backdrop-blur-sm p-4 sm:p-6" style="display: none;">
-            <div @click.away="brokenModalOpen = false" class="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
+            <div @click.away="brokenModalOpen = false" class="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-gray-200 bg-white p-5 sm:p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
                     <div class="flex items-center gap-3">
                         <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400">
@@ -1147,7 +1147,7 @@
         <!-- Modal: Retire Asset -->
         <div x-show="retireModalOpen" x-cloak
             class="fixed inset-0 z-[999999] flex items-center justify-center overflow-y-auto bg-gray-900/50 backdrop-blur-sm p-4 sm:p-6">
-            <div @click.away="retireModalOpen = false" class="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
+            <div @click.away="retireModalOpen = false" class="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-gray-200 bg-white p-5 sm:p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
                     <div class="flex items-center gap-3">
                         <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-500 dark:bg-red-500/10">

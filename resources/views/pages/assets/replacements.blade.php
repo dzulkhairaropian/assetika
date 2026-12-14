@@ -112,7 +112,7 @@
         {{-- KPI Summary Strip --}}
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <a href="{{ route('assets.replacements', array_merge($tabFilters ?? [], ['tab' => 'user_needs'])) }}"
-               class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-brand-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-brand-700">
+               class="group rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-brand-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-brand-700">
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Users Needing Swap</p>
@@ -126,7 +126,7 @@
             </a>
 
             <a href="{{ route('assets.replacements', array_merge($tabFilters ?? [], ['tab' => 'troubled'])) }}"
-               class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-amber-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-amber-700">
+               class="group rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-amber-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-amber-700">
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Troubled / Frequent Repairs</p>
@@ -140,7 +140,7 @@
             </a>
 
             <a href="{{ route('assets.replacements', array_merge($tabFilters ?? [], ['tab' => 'critical'])) }}"
-               class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-red-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-red-700">
+               class="group rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-red-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-red-700">
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Critical Urgency</p>
@@ -153,7 +153,7 @@
                 </div>
             </a>
 
-            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Ready Replacement Pool</p>
@@ -199,7 +199,7 @@
         </div>
 
         {{-- Main Table Container --}}
-        <div class="overflow-hidden xl:overflow-visible rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div class="overflow-hidden xl:overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             {{-- Card Header: Device Tabs + Filters Toolbar --}}
             <div class="space-y-3 border-b border-gray-100 p-4 dark:border-gray-800 sm:p-4">
                 @php
@@ -717,7 +717,7 @@
         <div x-show="replaceModalOpen" x-cloak
             class="fixed inset-0 z-[999999] flex items-center justify-center overflow-y-auto bg-gray-900/50 backdrop-blur-sm p-4 sm:p-6" style="display: none;">
             <div @click.away="replaceModalOpen = false"
-                class="my-auto max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
+                class="my-auto max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-gray-200 bg-white p-5 sm:p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900">
                 <div class="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
                     <div class="flex items-center gap-3">
                         <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
