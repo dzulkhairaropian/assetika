@@ -15,6 +15,8 @@
             </a>
         </div>
 
+        @include('pages.assets.partials.section-nav')
+
         @if(session('error'))
             <x-ui.alert variant="danger" message="{{ session('error') }}" />
         @endif
@@ -24,16 +26,25 @@
                 [['id' => '', 'text' => 'Select Available Asset']],
                 $assets->map(fn($a) => [
                     'id' => $a->id,
-                    'text' => $a->asset_tag . ' - ' . optional($a->product->brand)->name . ' ' . (optional($a->product)->model ?? $a->device_name) . ' (' . ($a->department?->company?->name ?? 'No Company') . ')'
+                    'text' => $a->asset_tag . ' - ' . ($a->product?->brand?->name ?? '') . ' ' . ($a->product?->model ?? $a->device_name) . ' (' . ($a->department?->company?->name ?? 'No Company') . ')'
                 ])->toArray()
             );
-            $companyOptions = array_merge(
-                [['id' => '', 'text' => 'Select Destination Company']],
-                $companies->map(fn($c) => ['id' => $c->id, 'text' => $c->name . ' (' . $c->code . ')'])->toArray()
-            );
+            $destinationDepartments = $companies->flatMap(fn ($company) => $company->departments->map(fn ($department) => [
+                'id' => (string) $department->id, 'company_id' => (string) $company->id, 'name' => $department->name,
+            ]))->values();
+            $destinationLocations = $companies->flatMap(fn ($company) => $company->locations->map(fn ($location) => [
+                'id' => (string) $location->id, 'company_id' => (string) $company->id, 'name' => $location->name,
+            ]))->values();
         @endphp
 
-        <form action="{{ route('asset-transfers.store') }}" method="POST" class="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_360px]">
+        <form action="{{ route('asset-transfers.store') }}" method="POST" class="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_360px]"
+              x-data="{
+                  companyId: @js((string) old('to_company_id', '')),
+                  departmentId: @js((string) old('to_department_id', '')),
+                  locationId: @js((string) old('to_location_id', '')),
+                  departments: @js($destinationDepartments),
+                  locations: @js($destinationLocations),
+              }">
             @csrf
 
             {{-- Main Form Column --}}
@@ -66,15 +77,39 @@
                         </div>
 
                         <div class="lg:col-span-2">
-                            <x-form.searchable-select
-                                name="to_company_id"
-                                label="Destination Company"
-                                :options="$companyOptions"
-                                :selected="old('to_company_id')"
-                                placeholder="Select Destination Company"
-                                required="true"
-                            />
+                            <label for="to_company_id" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Destination Company <span class="text-error-500" aria-hidden="true">*</span></label>
+                            <select id="to_company_id" name="to_company_id" x-model="companyId" @change="departmentId = ''; locationId = ''" required
+                                    class="h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-800 dark:bg-gray-950 dark:text-white">
+                                <option value="">Select company</option>
+                                @foreach($companies as $company)
+                                    <option value="{{ $company->id }}">{{ $company->name }} ({{ $company->code }})</option>
+                                @endforeach
+                            </select>
                             @error('to_company_id') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label for="to_department_id" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Destination Department</label>
+                            <select id="to_department_id" name="to_department_id" x-model="departmentId" :disabled="!companyId"
+                                    class="h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-950 dark:text-white">
+                                <option value="">Unassigned</option>
+                                <template x-for="department in departments.filter(item => item.company_id === companyId)" :key="department.id">
+                                    <option :value="department.id" x-text="department.name"></option>
+                                </template>
+                            </select>
+                            @error('to_department_id') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label for="to_location_id" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Destination Location</label>
+                            <select id="to_location_id" name="to_location_id" x-model="locationId" :disabled="!companyId"
+                                    class="h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-950 dark:text-white">
+                                <option value="">Unassigned</option>
+                                <template x-for="location in locations.filter(item => item.company_id === companyId)" :key="location.id">
+                                    <option :value="location.id" x-text="location.name"></option>
+                                </template>
+                            </select>
+                            @error('to_location_id') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
 
                         <div class="lg:col-span-2">
@@ -124,6 +159,7 @@
                     <p class="text-[11px] leading-relaxed">
                         Submitted transfers remain in <strong>Pending</strong> state until approved by an IT Administrator or department head.
                     </p>
+                    <p class="text-[11px] leading-relaxed">An unassigned destination department or location clears the asset's current value when approved.</p>
                 </div>
             </div>
         </form>

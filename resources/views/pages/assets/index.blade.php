@@ -93,6 +93,8 @@
             Manage inventory, checkouts, and asset lifecycle across your organization.
         </p>
 
+        @include('pages.assets.partials.section-nav')
+
         @if(session('success'))
             <x-ui.alert variant="success" message="{{ session('success') }}" />
         @endif
@@ -681,8 +683,8 @@
                                                 this.dropdownStyle = `position: fixed; top: ${top}px; left: ${left}px; z-index: 9999; display: block;`;
                                             }
                                         }
-                                    }" @click.away="open = false" @scroll.window="open = false" class="inline-block text-left">
-                                        <button type="button" @click="toggle($event)" class="flex h-7 w-7 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white transition-colors">
+                                    }" @click.away="open = false" @keydown.escape.window="open = false" @scroll.window="open = false" class="inline-block text-left">
+                                        <button type="button" @click="toggle($event)" :aria-expanded="open.toString()" aria-label="Actions for {{ $asset->asset_tag }}" class="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white transition-colors">
                                             <i data-lucide="more-vertical" class="w-4 h-4"></i>
                                         </button>
 

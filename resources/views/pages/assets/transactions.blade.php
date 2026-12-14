@@ -8,6 +8,8 @@
             Track checkout, checkin, and assignment transaction history for IT assets across your organization.
         </p>
 
+        @include('pages.assets.partials.section-nav')
+
         @if(session('success'))
             <x-ui.alert variant="success" message="{{ session('success') }}" />
         @endif
@@ -159,13 +161,13 @@
                 <table class="min-w-full text-xs">
                     <thead>
                         <tr class="sticky top-0 z-10 border-b border-gray-100 bg-gray-50/95 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95">
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Date & Timeline</th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Asset Info</th>
+                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Checkout / Return</th>
+                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Asset</th>
                             <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Status</th>
                             <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Recipient</th>
                             <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Handled By</th>
-                            <th class="px-4 py-3 text-center font-medium text-gray-500 dark:text-gray-400">Handover Doc</th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Notes & Remarks</th>
+                            <th class="px-4 py-3 text-center font-medium text-gray-500 dark:text-gray-400">Documents</th>
+                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Notes</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -211,7 +213,7 @@
                                     @elseif($tx->isOverdue())
                                         <x-ui.badge color="danger" variant="solid" size="sm">Overdue ({{ $tx->overdueDays() }}d)</x-ui.badge>
                                     @elseif($tx->expected_return_date)
-                                        <x-ui.badge color="info" variant="light" size="sm">Due {{ $tx->expected_return_date->format('d/m/Y') }}</x-ui.badge>
+                                        <x-ui.badge color="info" variant="light" size="sm">Active</x-ui.badge>
                                     @else
                                         <x-ui.badge color="brand" variant="light" size="sm">Active Checkout</x-ui.badge>
                                     @endif
@@ -250,7 +252,7 @@
                                                 <span>Loan</span>
                                             </a>
                                             <a href="{{ route('assets.bast.edit', [$tx->asset->id, $tx->id]) }}"
-                                               class="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400 transition" title="Edit Handover Document">
+                                               class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400" title="Edit Handover Document" aria-label="Edit handover document for {{ $tx->asset->asset_tag }}">
                                                 <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                             </a>
                                         </div>

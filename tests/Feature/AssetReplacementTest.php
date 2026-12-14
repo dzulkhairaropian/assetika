@@ -119,7 +119,7 @@ test('asset_replacement_helpers_and_scopes_identify_aged_laptops', function () {
     expect($allDue->contains($agedMonitor))->toBeTrue();
 });
 
-test('asset_replacements_planner_page_loads_with_kpis_and_lists_aged_hardware', function () {
+test('asset_replacements_planner_page_lists_aged_hardware', function () {
     $company = Company::create(['name' => 'Acme Corp', 'code' => 'ACM']);
     $user = User::factory()->create(['company_id' => $company->id]);
     Role::firstOrCreate(['name' => 'it_admin']);

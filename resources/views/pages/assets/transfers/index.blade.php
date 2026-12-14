@@ -8,6 +8,8 @@
             Track and manage inter-company and inter-department asset transfers.
         </p>
 
+        @include('pages.assets.partials.section-nav')
+
         @if(session('success'))
             <x-ui.alert variant="success" message="{{ session('success') }}" />
         @endif
@@ -134,7 +136,7 @@
                     <thead>
                         <tr class="sticky top-0 z-10 border-b border-gray-100 bg-gray-50/95 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95">
                             <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Asset & Hardware</th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Transfer Route (From &rarr; To)</th>
+                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">From → To</th>
                             <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Requested By</th>
                             <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Status</th>
                             <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Reason / Notes</th>
@@ -143,17 +145,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @forelse($transfers as $transfer)
-                            @php
-                                $statusSlug = strtolower($transfer->status);
-                                if ($statusSlug === 'pending') {
-                                    $rowBg = 'bg-amber-50/30 dark:bg-amber-500/5 hover:bg-amber-100/30 dark:hover:bg-amber-500/10';
-                                } elseif ($statusSlug === 'rejected') {
-                                    $rowBg = 'bg-red-50/30 dark:bg-red-500/5 hover:bg-red-100/30 dark:hover:bg-red-500/10';
-                                } else {
-                                    $rowBg = 'hover:bg-gray-50/80 dark:hover:bg-white/[0.02]';
-                                }
-                            @endphp
-                            <tr class="transition-colors duration-150 {{ $rowBg }}">
+                            <tr class="transition-colors hover:bg-gray-50/80 dark:hover:bg-white/[0.03]">
                                 {{-- Asset Info --}}
                                 <td class="px-4 py-2.5 whitespace-nowrap">
                                     <div class="flex flex-col">
@@ -178,6 +170,9 @@
                                             <span class="text-[10px] uppercase font-semibold text-gray-400">From</span>
                                             <span class="font-medium text-gray-800 dark:text-gray-200">{{ $transfer->fromCompany->name ?? '-' }}</span>
                                             <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $transfer->fromDepartment->name ?? '-' }}</span>
+                                            @if($transfer->fromLocation)
+                                                <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $transfer->fromLocation->name }}</span>
+                                            @endif
                                         </div>
 
                                         <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-gray-400 shrink-0"></i>
@@ -186,6 +181,9 @@
                                             <span class="text-[10px] uppercase font-semibold text-brand-500">To</span>
                                             <span class="font-bold text-gray-900 dark:text-white">{{ $transfer->toCompany->name ?? '-' }}</span>
                                             <span class="text-[11px] text-gray-600 dark:text-gray-300">{{ $transfer->toDepartment->name ?? '-' }}</span>
+                                            @if($transfer->toLocation)
+                                                <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $transfer->toLocation->name }}</span>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>

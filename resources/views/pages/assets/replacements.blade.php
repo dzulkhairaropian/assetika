@@ -99,6 +99,8 @@
             Identify eligible users for replacement using age, hardware failures, repair frequency, and ticket history, then swap safely from available stock.
         </p>
 
+        @include('pages.assets.partials.section-nav')
+
         @if(session('success'))
             <x-ui.alert variant="success" message="{{ session('success') }}" />
         @endif
@@ -109,64 +111,12 @@
             <x-ui.alert variant="error" message="{{ $errors->first() }}" />
         @endif
 
-        {{-- KPI Summary Strip --}}
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <a href="{{ route('assets.replacements', array_merge($tabFilters ?? [], ['tab' => 'user_needs'])) }}"
-               class="group rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-brand-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-brand-700">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Users Needing Swap</p>
-                        <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white tabular-nums">{{ number_format($replacementSummary['user_needs'] ?? 0) }}</p>
-                        <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">Active deployed units eligible</p>
-                    </div>
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 group-hover:scale-105 transition-transform">
-                        <i data-lucide="user-check" class="h-5 w-5"></i>
-                    </div>
-                </div>
-            </a>
-
-            <a href="{{ route('assets.replacements', array_merge($tabFilters ?? [], ['tab' => 'troubled'])) }}"
-               class="group rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-amber-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-amber-700">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Troubled / Frequent Repairs</p>
-                        <p class="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">{{ number_format($replacementSummary['troubled'] ?? 0) }}</p>
-                        <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">Broken, in repair, or ≥2x repairs</p>
-                    </div>
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400 group-hover:scale-105 transition-transform">
-                        <i data-lucide="wrench" class="h-5 w-5"></i>
-                    </div>
-                </div>
-            </a>
-
-            <a href="{{ route('assets.replacements', array_merge($tabFilters ?? [], ['tab' => 'critical'])) }}"
-               class="group rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-red-300 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-red-700">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Critical Urgency</p>
-                        <p class="mt-1 text-2xl font-bold text-red-600 dark:text-red-400 tabular-nums">{{ number_format($replacementSummary['critical'] ?? 0) }}</p>
-                        <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">Immediate replacement priority</p>
-                    </div>
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400 group-hover:scale-105 transition-transform">
-                        <i data-lucide="alert-circle" class="h-5 w-5"></i>
-                    </div>
-                </div>
-            </a>
-
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Ready Replacement Pool</p>
-                        <p class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ number_format($replacementStockOptions->count()) }}</p>
-                        <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">Spares available to swap now</p>
-                    </div>
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-                        <i data-lucide="package-check" class="h-5 w-5"></i>
-                    </div>
-                </div>
-            </div>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
+            <i data-lucide="package-check" class="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
+            <span><strong class="tabular-nums text-gray-900 dark:text-white">{{ number_format($replacementStockOptions->count()) }}</strong> ready replacement units</span>
+            <span class="text-gray-300 dark:text-gray-700" aria-hidden="true">·</span>
+            <span>Select a priority tab to review candidates.</span>
         </div>
-
         {{-- Floating Bulk Action Bar --}}
         <div x-show="selectedAssets.length > 0"
             x-transition:enter="transition ease-out duration-200"
@@ -633,8 +583,8 @@
                                                     this.dropdownStyle = `position: fixed; top: ${top}px; left: ${left}px; z-index: 9999; display: block;`;
                                                 }
                                             }
-                                        }" @click.away="open = false" @scroll.window="open = false" class="inline-block text-left">
-                                            <button type="button" @click="toggle($event)" class="flex h-7 w-7 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white transition-colors">
+                                        }" @click.away="open = false" @keydown.escape.window="open = false" @scroll.window="open = false" class="inline-block text-left">
+                                            <button type="button" @click="toggle($event)" :aria-expanded="open.toString()" aria-label="Actions for {{ $asset->asset_tag }}" class="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white transition-colors">
                                                 <i data-lucide="more-vertical" class="w-4 h-4"></i>
                                             </button>
 

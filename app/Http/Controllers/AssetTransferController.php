@@ -9,6 +9,8 @@ use App\Models\CustodyEvent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AssetTransferController extends Controller
 {
@@ -66,8 +68,11 @@ class AssetTransferController extends Controller
 
     public function create(Request $request)
     {
-        $assets = Asset::with('department.company')->availableForCheckout()->get();
-        $companies = Company::orderBy('name')->get();
+        $assets = Asset::with(['department.company', 'product.brand'])
+            ->whereHas('department.company')
+            ->availableForCheckout()
+            ->get();
+        $companies = Company::with(['departments', 'locations'])->orderBy('name')->get();
         $selectedAsset = $request->filled('asset_id') ? Asset::find($request->asset_id) : null;
 
         return view('pages.assets.transfers.create', compact('assets', 'companies', 'selectedAsset'));
@@ -78,13 +83,17 @@ class AssetTransferController extends Controller
         $validated = $request->validate([
             'asset_id' => 'required|exists:assets,id',
             'to_company_id' => 'required|exists:companies,id',
-            'to_department_id' => 'nullable|exists:departments,id',
-            'to_location_id' => 'nullable|exists:locations,id',
+            'to_department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $request->input('to_company_id'))],
+            'to_location_id' => ['nullable', Rule::exists('locations', 'id')->where('company_id', $request->input('to_company_id'))],
             'reason' => 'nullable|string',
             'notes' => 'nullable|string',
         ]);
 
         $asset = Asset::with('department.company')->findOrFail($validated['asset_id']);
+
+        if (! $asset->department?->company_id) {
+            throw ValidationException::withMessages(['asset_id' => 'Select an asset assigned to a company.']);
+        }
 
         $fromCompanyId = $asset->department?->company_id;
         $fromDepartmentId = $asset->department_id;
