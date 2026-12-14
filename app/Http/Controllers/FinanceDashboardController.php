@@ -23,29 +23,25 @@ class FinanceDashboardController extends Controller
         $avgAssetCost = $totalAssetsWithCost > 0 ? ($totalPurchaseCost / $totalAssetsWithCost) : 0;
 
         // 2. Acquisition Spend Timeline Chart (Filtered by Year)
-        $purchaseYears = Asset::whereNotNull('purchase_date')
-            ->selectRaw('YEAR(purchase_date) as year')
-            ->distinct()
-            ->orderByDesc('year')
-            ->pluck('year');
+        $purchaseYears = Asset::whereNotNull('purchase_date')->pluck('purchase_date')
+            ->map(fn ($date) => Carbon::parse($date)->year)
+            ->unique()->sortDesc()->values();
 
         $selectedYear = (string) $request->get('purchase_year', $purchaseYears->first() ?? now()->year);
 
         $monthlySpend = Asset::whereNotNull('purchase_date')
-            ->whereRaw('YEAR(purchase_date) = ?', [$selectedYear])
+            ->whereYear('purchase_date', $selectedYear)
             ->whereNotNull('purchase_cost')
-            ->selectRaw('MONTH(purchase_date) as month, SUM(purchase_cost) as total_spend, COUNT(id) as count')
-            ->groupBy('month')
-            ->orderBy('month')
-            ->get()
-            ->keyBy('month');
+            ->get(['purchase_date', 'purchase_cost'])
+            ->groupBy(fn ($asset) => $asset->purchase_date->month)
+            ->map(fn ($assets) => (float) $assets->sum('purchase_cost'));
 
         $spendTimelineLabels = [];
         $spendTimelineData = [];
         for ($m = 1; $m <= 12; $m++) {
             $monthName = Carbon::create()->month($m)->format('M');
             $spendTimelineLabels[] = $monthName;
-            $spendTimelineData[] = (float) ($monthlySpend->get($m)->total_spend ?? 0);
+            $spendTimelineData[] = (float) ($monthlySpend->get($m) ?? 0);
         }
 
         $spendTimelineChartData = [
@@ -92,7 +88,9 @@ class FinanceDashboardController extends Controller
             ->get();
 
         // 6. Fully Depreciated Assets (Book Value == 0 or elapsed >= months)
-        $fullyDepreciatedAssets = $assetsWithDepr->filter(fn ($a) => $a->book_value !== null && $a->book_value <= 0)->take(5);
+        $fullyDepreciated = $assetsWithDepr->filter(fn ($asset) => $asset->book_value !== null && $asset->book_value <= 0);
+        $fullyDepreciatedCount = $fullyDepreciated->count();
+        $fullyDepreciatedAssets = $fullyDepreciated->take(5);
 
         return view('pages.dashboard.finance', compact(
             'totalPurchaseCost',
@@ -105,6 +103,7 @@ class FinanceDashboardController extends Controller
             'categoryChartData',
             'departmentChartData',
             'recentHighValueAssets',
+            'fullyDepreciatedCount',
             'fullyDepreciatedAssets'
         ));
     }

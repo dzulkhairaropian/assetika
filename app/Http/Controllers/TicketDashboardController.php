@@ -51,10 +51,10 @@ class TicketDashboardController extends Controller
                 });
             }
             if (! empty($filterYear) && $filterYear !== 'all') {
-                $query->whereRaw('YEAR(created_at) = ?', [$filterYear]);
+                $query->whereYear('created_at', $filterYear);
             }
             if (! empty($filterMonth) && $filterMonth !== 'all') {
-                $query->whereRaw('MONTH(created_at) = ?', [$filterMonth]);
+                $query->whereMonth('created_at', $filterMonth);
             }
 
             return $query;
@@ -110,11 +110,9 @@ class TicketDashboardController extends Controller
         $priorities = Priority::all();
         $categories = TicketCategory::where('is_active', true)->orderBy('name')->get();
 
-        $ticketYears = Ticket::selectRaw('YEAR(created_at) as year')
-            ->whereNotNull('created_at')
-            ->distinct()
-            ->orderByDesc('year')
-            ->pluck('year');
+        $ticketYears = Ticket::whereNotNull('created_at')->pluck('created_at')
+            ->map(fn ($date) => Carbon::parse($date)->year)
+            ->unique()->sortDesc()->values();
 
         if ($ticketYears->isEmpty()) {
             $ticketYears = collect([now()->year]);
@@ -135,10 +133,10 @@ class TicketDashboardController extends Controller
             $month = $request->get($monthParam);
 
             if ($year && $year !== 'all') {
-                $query->whereRaw('YEAR(created_at) = ?', [$year]);
+                $query->whereYear('created_at', $year);
             }
             if ($month && $month !== 'all') {
-                $query->whereRaw('MONTH(created_at) = ?', [$month]);
+                $query->whereMonth('created_at', $month);
             }
 
             return $query;
@@ -146,8 +144,10 @@ class TicketDashboardController extends Controller
 
         // 1. Monthly ticket trend
         $trendYear = (string) $request->get('trend_year', (! empty($filterYear) && $filterYear !== 'all') ? $filterYear : ($ticketYears->first() ?? now()->year));
-        $trendQuery = $applyGlobalFilters(Ticket::selectRaw('MONTH(created_at) as m, count(*) as count')->whereRaw('YEAR(created_at) = ?', [$trendYear]));
-        $monthlyCounts = $trendQuery->groupBy('m')->pluck('count', 'm');
+        $monthlyCounts = $applyGlobalFilters(Ticket::whereYear('created_at', $trendYear))
+            ->pluck('created_at')
+            ->map(fn ($date) => Carbon::parse($date)->month)
+            ->countBy();
 
         $trendMonthNames = [];
         $trendCounts = [];

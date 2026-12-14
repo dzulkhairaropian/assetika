@@ -1,18 +1,18 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-3">
 
     <!-- Top Action & Title Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">Support Operations</h1>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Live tracking of service desk tickets, SLA response times, and staff workload.</p>
+            <h1 class="text-xl font-semibold text-gray-900 dark:text-white">Support Operations</h1>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Ticket queue, SLA, and workload at a glance.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2" x-data="{ filterOpen: false }">
+        <div class="flex flex-wrap items-center gap-2" x-data="{ filterOpen: false }" @keydown.escape.window="filterOpen = false">
             <!-- Filter Options Toggle Button -->
             <div class="relative">
-                <button type="button" @click="filterOpen = !filterOpen"
+                <button type="button" @click="filterOpen = !filterOpen" :aria-expanded="filterOpen.toString()" aria-controls="ticket-dashboard-filters"
                     class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 shadow-xs hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-900 transition-colors duration-150">
                     <i data-lucide="filter" class="w-4 h-4 text-gray-500"></i>
                     <span>Filter Options</span>
@@ -22,7 +22,7 @@
                 </button>
 
                 <!-- Filter Options Dropdown Panel -->
-                <div x-show="filterOpen" @click.away="filterOpen = false"
+                <div id="ticket-dashboard-filters" x-show="filterOpen" @click.away="filterOpen = false"
                      x-transition:enter="transition ease-out duration-150"
                      x-transition:enter-start="opacity-0 scale-95"
                      x-transition:enter-end="opacity-100 scale-100"
@@ -87,13 +87,12 @@
     </div>
 
     <!-- Bento Primary Row: Hero + High Priority Operational KPIs -->
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-4">
+    <div class="grid grid-cols-1 gap-3">
         <!-- Hero Card (Spans 2 columns on lg) -->
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800 dark:bg-gray-900 lg:col-span-2 flex flex-col justify-between">
+        <div class="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
             <div>
                 <div>
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Support Operations</span>
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Ticket Resolution & SLA Velocity</h2>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Ticket Summary</h2>
                 </div>
 
                 @php
@@ -101,7 +100,7 @@
                 @endphp
 
                 <div class="mt-4 flex flex-wrap items-baseline gap-3">
-                    <span class="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-4xl tabular-nums">{{ number_format($totalTickets) }}</span>
+                    <span class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white tabular-nums">{{ number_format($totalTickets) }}</span>
                     <span class="text-xs text-gray-500 dark:text-gray-400">total support cases</span>
                     <span class="ml-auto text-xs font-medium text-gray-500 dark:text-gray-400">
                         MTTR: <strong class="text-gray-900 dark:text-white tabular-nums">{{ round($avgResolution, 1) }} hrs</strong>
@@ -114,7 +113,7 @@
                     $openPct = $totalTickets > 0 ? round(($openTickets / $totalTickets) * 100) : 0;
                     $unassignedPct = $totalTickets > 0 ? round(($unassigned / $totalTickets) * 100) : 0;
                 @endphp
-                <div class="mt-5">
+                <div class="mt-3">
                     <div class="flex items-center justify-between text-xs mb-1.5">
                         <span class="font-medium text-gray-500 dark:text-gray-400">Resolution Rate</span>
                         <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ $ticketResolutionRate }}% Resolved</span>
@@ -128,7 +127,7 @@
             </div>
 
             <!-- Segmented Indicators Legend -->
-            <div class="mt-4 grid grid-cols-3 gap-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-[11px]">
+            <div class="mt-3 grid grid-cols-3 gap-2 border-t border-gray-100 pt-2 dark:border-gray-800 text-[11px]">
                 <a href="{{ route('tickets.index') }}" class="group flex items-center gap-1.5 hover:text-emerald-600 transition-colors">
                     <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
                     <span class="text-gray-500 dark:text-gray-400">Resolved</span>
@@ -147,36 +146,10 @@
             </div>
         </div>
 
-        <x-common.small-box
-            title="Open Tickets"
-            icon="alert-circle"
-            :value="$openTickets"
-            description="Active tickets needing resolution"
-            color="danger"
-            :url="route('tickets.index')"
-        />
-
-        <x-common.small-box
-            title="Resolved Tickets"
-            icon="circle-check"
-            :value="$resolved"
-            description="Closed tickets this period"
-            color="success"
-            :url="route('tickets.index')"
-        />
     </div>
 
     <!-- Secondary Operational KPI Row (Clean 4-column symmetry) -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <x-common.small-box
-            title="Unassigned Tickets"
-            icon="user-x"
-            :value="$unassigned"
-            description="Awaiting staff allocation"
-            color="warning"
-            :url="route('tickets.index')"
-        />
-
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <x-common.small-box
             title="My Assigned Tickets"
             icon="user"
@@ -198,19 +171,11 @@
             :url="route('tickets.index')"
         />
 
-        <x-common.small-box
-            title="SLA Resolution Rate"
-            icon="activity"
-            value="{{ $ticketResolutionRate }}%"
-            description="Overall ticket completion efficiency"
-            color="success"
-            :url="route('tickets.index')"
-        />
     </div>
 
     <!-- 3. Ticket Analytics & Conversion Funnel Grid -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-xs dark:border-gray-800 dark:bg-gray-900" x-data="{ timeframe: '30days' }">
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900" x-data="{ timeframe: '30days' }">
             <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
                 <div>
                     <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Ticket Volume Trend</h3>
@@ -223,17 +188,17 @@
                     <button @click="timeframe = '24hours'" :class="timeframe === '24hours' ? 'shadow-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800 font-semibold' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'" class="text-xs rounded-md h-7 px-2.5 transition-colors">24h</button>
                 </div>
             </div>
-            <div id="ticketTrendChart" class="h-64"></div>
+            <div id="ticketTrendChart" role="img" aria-label="Ticket creation and resolution trend" class="h-48"></div>
         </div>
 
-        <div class="rounded-xl border border-gray-200/80 bg-white shadow-sm transition-all duration-200 ease-out hover:border-brand-500/30 hover:shadow-md dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
-            <div class="p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
+        <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
+            <div class="p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">Status Breakdown</h3>
                 <p class="text-xs text-gray-400">Distribution across lifecycle</p>
             </div>
-            <div class="flex flex-col gap-4 p-5">
+            <div class="flex flex-col gap-3 p-4">
                 <div class="flex justify-center">
-                    <div id="ticketStatusChart" class="h-48 w-full flex items-center justify-center"></div>
+                    <div id="ticketStatusChart" role="img" aria-label="Ticket status distribution" class="h-40 w-full flex items-center justify-center"></div>
                 </div>
 
                 @if(isset($chartStatusData['labels']) && count($chartStatusData['labels']) > 0)
@@ -256,7 +221,7 @@
     </div>
 
     <!-- Conversion Funnel Card (TailAdmin SaaS Funnel Style) -->
-    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+    <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
         <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3 dark:border-gray-800">
             <div>
                 <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
@@ -272,9 +237,9 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
             <div class="lg:col-span-8">
-                <div id="ticketFunnelChart" class="h-64"></div>
+                <div id="ticketFunnelChart" role="img" aria-label="Ticket resolution funnel" class="h-48"></div>
             </div>
             <div class="lg:col-span-4 space-y-3 border-t lg:border-t-0 lg:border-l border-gray-100 pt-4 lg:pt-0 lg:pl-6 dark:border-gray-800">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400">Funnel Stages Breakdown</h4>
@@ -317,15 +282,15 @@
     </div>
 
     <!-- 4. Category & Priority Charts -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div class="rounded-xl border border-gray-200/80 bg-white shadow-sm transition-all duration-200 ease-out hover:border-brand-500/30 hover:shadow-md dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
-            <div class="p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
+            <div class="p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">Top Categories</h3>
                 <p class="text-xs text-gray-400">By issue category</p>
             </div>
-            <div class="flex flex-col gap-4 p-5">
+            <div class="flex flex-col gap-3 p-4">
                 <div class="flex justify-center">
-                    <div id="ticketCategoryChart" class="h-48 w-full flex items-center justify-center"></div>
+                    <div id="ticketCategoryChart" role="img" aria-label="Tickets by category" class="h-40 w-full flex items-center justify-center"></div>
                 </div>
                 @if(isset($categoryChart['labels']) && count($categoryChart['labels']) > 0)
                     @php $catColors = ['#3b82f6', '#22c55e', '#f97316', '#06b6d4', '#8b5cf6']; @endphp
@@ -346,14 +311,14 @@
             </div>
         </div>
 
-        <div class="rounded-xl border border-gray-200/80 bg-white shadow-sm transition-all duration-200 ease-out hover:border-brand-500/30 hover:shadow-md dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
-            <div class="p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
+        <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
+            <div class="p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">Priority Distribution</h3>
                 <p class="text-xs text-gray-400">Urgency breakdown</p>
             </div>
-            <div class="flex flex-col gap-4 p-5">
+            <div class="flex flex-col gap-3 p-4">
                 <div class="flex justify-center">
-                    <div id="ticketPriorityChart" class="h-48 w-full flex items-center justify-center"></div>
+                    <div id="ticketPriorityChart" role="img" aria-label="Tickets by priority" class="h-40 w-full flex items-center justify-center"></div>
                 </div>
                 @if(isset($priorityChart['labels']) && count($priorityChart['labels']) > 0)
                     @php $prioColors = ['#ef4444', '#f97316', '#3b82f6', '#22c55e', '#8b5cf6']; @endphp
@@ -374,14 +339,14 @@
             </div>
         </div>
 
-        <div class="rounded-xl border border-gray-200/80 bg-white shadow-sm transition-all duration-200 ease-out hover:border-brand-500/30 hover:shadow-md dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
-            <div class="p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
+        <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
+            <div class="p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">Classification</h3>
                 <p class="text-xs text-gray-400">Incident vs Request</p>
             </div>
-            <div class="flex flex-col gap-4 p-5">
+            <div class="flex flex-col gap-3 p-4">
                 <div class="flex justify-center">
-                    <div id="ticketTypeChart" class="h-48 w-full flex items-center justify-center"></div>
+                    <div id="ticketTypeChart" role="img" aria-label="Tickets by type" class="h-40 w-full flex items-center justify-center"></div>
                 </div>
                 @if(isset($typeChart['labels']) && count($typeChart['labels']) > 0)
                     @php $typeColors = ['#06b6d4', '#8b5cf6', '#3b82f6', '#f97316', '#22c55e']; @endphp

@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-3">
 
     <!-- Top Action & Title Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">Facilities & Physical Assets</h1>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Live monitoring of physical assets, vehicle fleet, room reservations, and facility maintenance.</p>
+            <h1 class="text-xl font-semibold text-gray-900 dark:text-white">Facilities & Physical Assets</h1>
+            <p class="text-xs text-gray-500 dark:text-gray-400">GA assets, vehicles, reservations, and maintenance at a glance.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('ga-assets.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 active:scale-[0.98] transition-colors duration-150">
@@ -20,13 +20,12 @@
     </div>
 
     <!-- Bento Primary Row: Hero + High Priority Operational KPIs -->
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-4">
+    <div class="grid grid-cols-1 gap-3">
         <!-- Hero Card (Spans 2 columns on lg) -->
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800 dark:bg-gray-900 lg:col-span-2 flex flex-col justify-between">
+        <div class="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
             <div>
                 <div>
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">GA Physical Fleet</span>
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Facilities & Asset Inventory</h2>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">GA Assets</h2>
                 </div>
 
                 @php
@@ -34,7 +33,7 @@
                 @endphp
 
                 <div class="mt-4 flex flex-wrap items-baseline gap-3">
-                    <span class="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-4xl tabular-nums">{{ number_format($totalAssets) }}</span>
+                    <span class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white tabular-nums">{{ number_format($totalAssets) }}</span>
                     <span class="text-xs text-gray-500 dark:text-gray-400">total physical items</span>
                     @if($totalAssetValue > 0)
                         <span class="ml-auto text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -49,7 +48,7 @@
                     $gaMaintPct = $totalAssets > 0 ? round(($pendingMaintenance / $totalAssets) * 100) : 0;
                     $gaAvailPct = max(0, 100 - $gaAssignedPct - $gaMaintPct);
                 @endphp
-                <div class="mt-5">
+                <div class="mt-3">
                     <div class="flex items-center justify-between text-xs mb-1.5">
                         <span class="font-medium text-gray-500 dark:text-gray-400">Assignment Rate</span>
                         <span class="font-semibold text-brand-600 dark:text-brand-400 tabular-nums">{{ $gaDeploymentRate }}% Assigned</span>
@@ -63,7 +62,7 @@
             </div>
 
             <!-- Segmented Indicators Legend -->
-            <div class="mt-4 grid grid-cols-3 gap-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-[11px]">
+            <div class="mt-3 grid grid-cols-3 gap-2 border-t border-gray-100 pt-2 dark:border-gray-800 text-[11px]">
                 <a href="{{ route('ga-assets.index') }}" class="group flex items-center gap-1.5 hover:text-brand-600 transition-colors">
                     <span class="h-2 w-2 rounded-full bg-brand-500"></span>
                     <span class="text-gray-500 dark:text-gray-400">Assigned</span>
@@ -82,27 +81,10 @@
             </div>
         </div>
 
-        <x-common.small-box
-            title="Active Assignments"
-            icon="user-check"
-            :value="number_format($activeAssignments)"
-            description="Assets currently checked out"
-            color="info"
-            :url="route('ga-assets.index')"
-        />
-
-        <x-common.small-box
-            title="Pending Maintenance"
-            icon="wrench"
-            :value="number_format($pendingMaintenance)"
-            description="Scheduled repairs & servicing"
-            color="warning"
-            :url="route('ga-assets.index')"
-        />
     </div>
 
     <!-- Secondary Operational KPI Row (4-column symmetry) -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <x-common.small-box
             title="Vehicles Fleet"
             icon="truck"
@@ -122,11 +104,11 @@
         />
 
         <x-common.small-box
-            title="Active Reservations"
-            icon="calendar"
-            :value="number_format($activeReservations)"
-            description="Room & vehicle schedules"
-            color="info"
+            title="Warranty Expiring"
+            icon="shield-alert"
+            :value="number_format($expiringWarranties)"
+            description="Within the next 30 days"
+            :color="$expiringWarranties > 0 ? 'warning' : 'info'"
             :url="route('ga-assets.index')"
         />
 
@@ -134,29 +116,33 @@
             title="Maintenance Spend"
             icon="activity"
             value="Rp {{ number_format($monthlyMaintenanceSpend, 0, ',', '.') }}"
-            description="Total repairs expenditure"
+            description="Completed repairs this month"
             color="warning"
             :url="route('ga-assets.index')"
         />
     </div>
 
     <!-- 3. GA Charts Grid (3 Donut Charts) -->
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <div class="rounded-xl border border-gray-200/80 bg-white shadow-sm transition-all duration-200 ease-out hover:border-brand-500/30 hover:shadow-md dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
-            <div class="p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
+            <div class="p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">Status Breakdown</h3>
                 <p class="text-xs text-gray-400">GA Asset availability</p>
             </div>
-            <div class="flex flex-col gap-4 p-5">
+            <div class="flex flex-col gap-3 p-4">
                 <div class="flex justify-center">
-                    <div id="gaStatusChart" class="h-48 w-full flex items-center justify-center"></div>
+                    @if(count($statusChart['data']) > 0)
+                        <div id="gaStatusChart" role="img" aria-label="GA asset status distribution" class="h-40 w-full flex items-center justify-center"></div>
+                    @else
+                        <div class="flex h-40 w-full items-center justify-center text-xs text-gray-500 dark:text-gray-400">No status data yet.</div>
+                    @endif
                 </div>
-                @if(isset($gaStatusChart['labels']) && count($gaStatusChart['labels']) > 0)
+                @if(count($statusChart['labels']) > 0)
                     @php $gaColors = ['#465fff', '#12b76a', '#f79009', '#ef4444', '#8b5cf6']; @endphp
                     <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-xs">
-                        @foreach($gaStatusChart['labels'] as $index => $label)
+                        @foreach($statusChart['labels'] as $index => $label)
                             @php
-                                $count = $gaStatusChart['data'][$index] ?? 0;
+                                $count = $statusChart['data'][$index] ?? 0;
                                 $color = $gaColors[$index % count($gaColors)];
                             @endphp
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -170,21 +156,25 @@
             </div>
         </div>
 
-        <div class="rounded-xl border border-gray-200/80 bg-white shadow-sm transition-all duration-200 ease-out hover:border-brand-500/30 hover:shadow-md dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
-            <div class="p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
+        <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
+            <div class="p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">Assets by Category</h3>
                 <p class="text-xs text-gray-400">Facilities vs Furniture</p>
             </div>
-            <div class="flex flex-col gap-4 p-5">
+            <div class="flex flex-col gap-3 p-4">
                 <div class="flex justify-center">
-                    <div id="gaCategoryChart" class="h-48 w-full flex items-center justify-center"></div>
+                    @if(count($categoryChart['data']) > 0)
+                        <div id="gaCategoryChart" role="img" aria-label="GA assets by category" class="h-40 w-full flex items-center justify-center"></div>
+                    @else
+                        <div class="flex h-40 w-full items-center justify-center text-xs text-gray-500 dark:text-gray-400">No category data yet.</div>
+                    @endif
                 </div>
-                @if(isset($gaCategoryChart['labels']) && count($gaCategoryChart['labels']) > 0)
+                @if(count($categoryChart['labels']) > 0)
                     @php $gaCatColors = ['#3b82f6', '#22c55e', '#f97316', '#06b6d4', '#8b5cf6']; @endphp
                     <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-xs">
-                        @foreach($gaCategoryChart['labels'] as $index => $label)
+                        @foreach($categoryChart['labels'] as $index => $label)
                             @php
-                                $count = $gaCategoryChart['data'][$index] ?? 0;
+                                $count = $categoryChart['data'][$index] ?? 0;
                                 $color = $gaCatColors[$index % count($gaCatColors)];
                             @endphp
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -198,56 +188,37 @@
             </div>
         </div>
 
-        <div class="rounded-xl border border-gray-200/80 bg-white shadow-sm transition-all duration-200 ease-out hover:border-brand-500/30 hover:shadow-md dark:border-gray-800/80 dark:bg-gray-900 md:col-span-2 xl:col-span-1 flex flex-col justify-between">
-            <div class="p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
-                <h3 class="text-base font-semibold text-gray-900 dark:text-white">Asset Condition</h3>
-                <p class="text-xs text-gray-400">Physical rating</p>
-            </div>
-            <div class="flex flex-col gap-4 p-5">
-                <div class="flex justify-center">
-                    <div id="gaConditionChart" class="h-48 w-full flex items-center justify-center"></div>
-                </div>
-                @if(isset($gaConditionChart['labels']) && count($gaConditionChart['labels']) > 0)
-                    @php $gaCondColors = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444']; @endphp
-                    <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-xs">
-                        @foreach($gaConditionChart['labels'] as $index => $label)
-                            @php
-                                $count = $gaConditionChart['data'][$index] ?? 0;
-                                $color = $gaCondColors[$index % count($gaCondColors)];
-                            @endphp
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background-color: {{ $color }}"></span>
-                                <span class="font-medium text-gray-700 dark:text-gray-300">{{ $label }}</span>
-                                <span class="font-bold text-gray-900 dark:text-white">({{ number_format($count) }})</span>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-        </div>
     </div>
 
     <!-- 4. Spend & Maintenance Timeline Charts -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
             <div class="mb-4">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">Investment Spend Timeline</h3>
                 <p class="text-xs text-gray-400">Monthly expenditure</p>
             </div>
-            <div id="gaSpendTimelineChart" class="h-64"></div>
+            @if(array_sum($purchaseChart['data']) > 0)
+                <div id="gaSpendTimelineChart" role="img" aria-label="GA acquisition spend over time" class="h-48"></div>
+            @else
+                <div class="flex h-48 items-center justify-center text-xs text-gray-500 dark:text-gray-400">No acquisition spend for this year.</div>
+            @endif
         </div>
 
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
             <div class="mb-4">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">Maintenance Cost by Category</h3>
                 <p class="text-xs text-gray-400">Repair expenditure</p>
             </div>
-            <div id="gaMaintCategoryChart" class="h-64"></div>
+            @if(array_sum($maintCategoryChart['data']) > 0)
+                <div id="gaMaintCategoryChart" role="img" aria-label="GA maintenance cost by category" class="h-48"></div>
+            @else
+                <div class="flex h-48 items-center justify-center text-xs text-gray-500 dark:text-gray-400">No maintenance costs recorded yet.</div>
+            @endif
         </div>
     </div>
 
     <!-- 5. Data Tables Grid (2x2) -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <x-common.dashboard-table
                 title="Recent Assignments"
@@ -447,18 +418,7 @@
             ));
         }
 
-        // 3. Condition Donut Chart
-        const condCanvas = mountCanvas("#gaConditionChart");
-        if (condCanvas && @json($conditionChart['data'])?.length) {
-            new Chart(condCanvas, createDoughnutConfig(
-                @json($conditionChart['labels']),
-                @json($conditionChart['data']),
-                @json($conditionChart['colors']),
-                'Condition'
-            ));
-        }
-
-        // 4. Investment Spend Timeline Line Chart (TailAdmin Pro Statistics Line Style)
+        // Acquisition spend timeline
         const purchaseCanvas = mountCanvas("#gaSpendTimelineChart");
         if (purchaseCanvas && @json($purchaseChart['data'])?.length) {
             new Chart(purchaseCanvas, {

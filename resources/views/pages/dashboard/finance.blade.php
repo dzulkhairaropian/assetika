@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-3">
 
     <!-- Top Action & Title Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">Financial & Capital Valuation</h1>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Real-time asset valuation, capital spend trends, and straight-line depreciation metrics.</p>
+            <h1 class="text-xl font-semibold text-gray-900 dark:text-white">Financial & Capital Valuation</h1>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Acquisition cost, book value, and depreciation at a glance.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('assets.export') }}" class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 shadow-xs hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-900 transition-colors duration-150">
@@ -20,13 +20,12 @@
     </div>
 
     <!-- Bento Primary Row: Hero + High Priority Financial KPIs -->
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-4">
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-4">
         <!-- Hero Card (Spans 2 columns on lg) -->
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800 dark:bg-gray-900 lg:col-span-2 flex flex-col justify-between">
+        <div class="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 lg:col-span-2">
             <div>
                 <div>
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Financial Valuation</span>
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-white">Capital Fleet & Book Value</h2>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Acquisition Cost</h2>
                 </div>
 
                 @php
@@ -35,12 +34,11 @@
                 @endphp
 
                 <div class="mt-4 flex flex-wrap items-baseline gap-3">
-                    <span class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-3xl font-mono tabular-nums">Rp {{ number_format($totalPurchaseCost, 0, ',', '.') }}</span>
-                    <span class="text-xs text-gray-500 dark:text-gray-400">total historical acquisition cost</span>
+                    <span class="font-mono text-2xl font-bold tracking-tight text-gray-900 dark:text-white tabular-nums">Rp {{ number_format($totalPurchaseCost, 0, ',', '.') }}</span>
                 </div>
 
                 <!-- Multi-segment Financial Distribution Bar -->
-                <div class="mt-5">
+                <div class="mt-3">
                     <div class="flex items-center justify-between text-xs mb-1.5">
                         <span class="font-medium text-gray-500 dark:text-gray-400">Valuation Retained</span>
                         <span class="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ $bookValueRatio }}% Book Value</span>
@@ -52,23 +50,6 @@
                 </div>
             </div>
 
-            <!-- Segmented Indicators Legend -->
-            <div class="mt-4 grid grid-cols-2 gap-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-[11px]">
-                <a href="{{ route('depreciations.index') }}" class="group flex items-center justify-between hover:text-emerald-600 transition-colors">
-                    <div class="flex items-center gap-1.5">
-                        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                        <span class="text-gray-500 dark:text-gray-400">Current Book Value</span>
-                    </div>
-                    <strong class="text-gray-900 dark:text-white font-mono tabular-nums">Rp {{ number_format($totalBookValue, 0, ',', '.') }}</strong>
-                </a>
-                <a href="{{ route('depreciations.index') }}" class="group flex items-center justify-between hover:text-red-600 transition-colors">
-                    <div class="flex items-center gap-1.5">
-                        <span class="h-2 w-2 rounded-full bg-red-500"></span>
-                        <span class="text-gray-500 dark:text-gray-400">Total Depreciated</span>
-                    </div>
-                    <strong class="text-gray-900 dark:text-white font-mono tabular-nums">Rp {{ number_format($totalDepreciated, 0, ',', '.') }}</strong>
-                </a>
-            </div>
         </div>
 
         <x-common.small-box
@@ -91,16 +72,7 @@
     </div>
 
     <!-- Secondary Operational KPI Row (4-column symmetry) -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <x-common.small-box
-            title="Total Purchase Cost"
-            icon="dollar-sign"
-            value="Rp {{ number_format($totalPurchaseCost, 0, ',', '.') }}"
-            description="Initial acquisition cost of all assets"
-            color="brand"
-            :url="route('assets.index')"
-        />
-
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <x-common.small-box
             title="Avg Asset Cost"
             icon="pie-chart"
@@ -128,22 +100,21 @@
             :url="route('depreciations.index')"
         />
     </div>
-    </div>
 
     <!-- 2. Financial Analytics Charts Grid -->
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         <!-- Cost by Category (Donut) -->
-        <div class="rounded-xl border border-gray-200/80 bg-white shadow-sm transition-all duration-200 ease-out hover:border-brand-500/30 hover:shadow-md dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
-            <div class="p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
+        <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
+            <div class="p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">Cost by Category</h3>
                 <p class="text-xs text-gray-400">Top 5 categories by initial spend</p>
             </div>
-            <div class="flex flex-col gap-4 p-5">
+            <div class="flex flex-col gap-3 p-4">
                 <div class="flex justify-center">
                     @if(array_sum($categoryChartData['data']) > 0)
-                        <div id="financeCategoryChart" class="h-48 w-full flex items-center justify-center"></div>
+                        <div id="financeCategoryChart" role="img" aria-label="Acquisition cost by category" class="h-40 w-full flex items-center justify-center"></div>
                     @else
-                        <div class="flex items-center justify-center h-48 text-xs text-gray-400">No category spend data available</div>
+                        <div class="flex items-center justify-center h-40 text-xs text-gray-400">No category spend data available</div>
                     @endif
                 </div>
 
@@ -167,17 +138,17 @@
         </div>
 
         <!-- Cost by Department (Donut) -->
-        <div class="rounded-xl border border-gray-200/80 bg-white shadow-sm transition-all duration-200 ease-out hover:border-brand-500/30 hover:shadow-md dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
-            <div class="p-5 pb-2 border-b border-gray-100 dark:border-gray-800/60">
+        <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between">
+            <div class="p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">Valuation by Department</h3>
                 <p class="text-xs text-gray-400">Top departments by asset allocation capital</p>
             </div>
-            <div class="flex flex-col gap-4 p-5">
+            <div class="flex flex-col gap-3 p-4">
                 <div class="flex justify-center">
                     @if(array_sum($departmentChartData['data']) > 0)
-                        <div id="financeDeptChart" class="h-48 w-full flex items-center justify-center"></div>
+                        <div id="financeDeptChart" role="img" aria-label="Acquisition cost by department" class="h-40 w-full flex items-center justify-center"></div>
                     @else
-                        <div class="flex items-center justify-center h-48 text-xs text-gray-400">No department spend data available</div>
+                        <div class="flex items-center justify-center h-40 text-xs text-gray-400">No department spend data available</div>
                     @endif
                 </div>
 
@@ -201,7 +172,7 @@
         </div>
 
         <!-- Spend Timeline Chart -->
-        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 md:col-span-2 xl:col-span-1">
+        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900 md:col-span-2 xl:col-span-1">
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">Acquisition Spend Timeline</h3>
@@ -227,15 +198,15 @@
             </div>
 
             @if(array_sum($spendTimelineChartData['data']) > 0)
-                <div id="financeSpendTimelineChart" class="h-64"></div>
+                <div id="financeSpendTimelineChart" role="img" aria-label="Acquisition spend over time" class="h-48"></div>
             @else
-                <div class="flex items-center justify-center h-64 text-xs text-gray-400">No purchase spend data for {{ $selectedYear }}</div>
+                <div class="flex items-center justify-center h-48 text-xs text-gray-400">No purchase spend data for {{ $selectedYear }}</div>
             @endif
         </div>
     </div>
 
     <!-- 3. Asset Valuation Data Tables -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <x-common.dashboard-table
                 title="Highest Value Assets"
