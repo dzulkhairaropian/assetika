@@ -53,6 +53,26 @@ test('checkout component to asset automatically generates completed maintenance 
     $this->assertEquals($asset->id, $component->fresh()->assigned_asset_id);
     $this->assertEquals('Installed', $component->fresh()->status);
 
+    $this->assertDatabaseHas('custody_events', [
+        'asset_id' => $asset->id,
+        'component_id' => $component->id,
+        'actor_user_id' => $user->id,
+        'event_type' => 'component_installed',
+        'notes' => 'Pemasangan baterai pengganti',
+    ]);
+
+    $this->post(route('components.checkin', $component), ['notes' => 'Removed for service'])
+        ->assertRedirect();
+
+    $this->assertNull($component->fresh()->assigned_asset_id);
+    $this->assertDatabaseHas('custody_events', [
+        'asset_id' => $asset->id,
+        'component_id' => $component->id,
+        'actor_user_id' => $user->id,
+        'event_type' => 'component_removed',
+        'notes' => 'Removed for service',
+    ]);
+
     $this->assertDatabaseHas('tickets', [
         'asset_id' => $asset->id,
         'created_by_id' => $user->id,

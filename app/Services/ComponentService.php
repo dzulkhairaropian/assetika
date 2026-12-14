@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Asset;
 use App\Models\Component;
+use App\Models\CustodyEvent;
 use App\Models\MasterCategory;
 use App\Models\Product;
 use App\Models\Status;
@@ -88,6 +89,16 @@ class ComponentService
                 'release_date' => $checkoutDate,
             ]);
 
+            CustodyEvent::create([
+                'asset_id' => $asset->id,
+                'component_id' => $component->id,
+                'actor_user_id' => auth()->id(),
+                'custodian_user_id' => $asset->assigned_to_user_id,
+                'event_type' => 'component_installed',
+                'notes' => $notes,
+                'occurred_at' => $checkoutDate,
+            ]);
+
             AssetTicketService::createCheckoutTicket($asset, $asset->assignedToUser, "Installed component {$component->component_tag} ({$component->name}). Notes: {$notes}");
 
             return $component;
@@ -107,6 +118,18 @@ class ComponentService
                 'status_id' => $readyStatus?->id ?? $component->status_id,
                 'status' => 'Ready',
             ]);
+
+            if ($asset) {
+                CustodyEvent::create([
+                    'asset_id' => $asset->id,
+                    'component_id' => $component->id,
+                    'actor_user_id' => auth()->id(),
+                    'custodian_user_id' => $asset->assigned_to_user_id,
+                    'event_type' => 'component_removed',
+                    'notes' => $notes,
+                    'occurred_at' => now(),
+                ]);
+            }
 
             if ($asset) {
                 AssetTicketService::createCheckinTicket($asset, $asset->assignedToUser, "Detached component {$component->component_tag} ({$component->name}). Notes: {$notes}");

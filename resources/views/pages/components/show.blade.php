@@ -198,6 +198,12 @@
                                 <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
                                 Maintenance Log
                             </button>
+                            <button @click="activeTab = 'custody'"
+                                :class="activeTab === 'custody' ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
+                                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs transition-colors">
+                                <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                                Custody History
+                            </button>
                         </nav>
                     </div>
 
@@ -312,6 +318,10 @@
                     </div>
 
                     {{-- Tab 3: Maintenance Log --}}
+                    <div class="p-5 sm:p-6" x-show="activeTab === 'custody'" style="display: none;">
+                        @include('pages.assets.partials.custody-events', ['events' => $component->custodyEvents, 'showAsset' => true])
+                    </div>
+
                     <div class="p-5 sm:p-6" x-show="activeTab === 'tickets'" style="display: none;">
                         @if(isset($tickets) && $tickets->isNotEmpty())
                             <div class="overflow-x-auto">

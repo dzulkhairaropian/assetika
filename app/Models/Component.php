@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Component extends Model
 {
@@ -109,6 +110,11 @@ class Component extends Model
         return $this->belongsToMany(Asset::class, 'component_asset')
             ->withPivot(['qty', 'checked_out_at'])
             ->withTimestamps();
+    }
+
+    public function custodyEvents(): HasMany
+    {
+        return $this->hasMany(CustodyEvent::class)->orderByDesc('occurred_at')->orderByDesc('id');
     }
 
     public function availableQty(): int

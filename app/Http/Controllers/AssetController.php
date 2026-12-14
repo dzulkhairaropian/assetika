@@ -476,6 +476,9 @@ class AssetController extends Controller
             'maintenances.maintenanceType',
             'tickets.status', 'tickets.priority', 'tickets.assignedTo',
             'activityLogs.user', 'installedComponents.product', 'installedComponents.vendor',
+            'custodyEvents.actor', 'custodyEvents.custodian', 'custodyEvents.component',
+            'custodyEvents.transfer.fromDepartment', 'custodyEvents.transfer.toDepartment',
+            'custodyEvents.transfer.fromLocation', 'custodyEvents.transfer.toLocation',
         ]);
 
         return view('pages.assets.show', compact('asset'));

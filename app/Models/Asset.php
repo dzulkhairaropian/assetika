@@ -691,6 +691,11 @@ class Asset extends Model
         return $this->hasMany(AssetTransfer::class)->orderBy('created_at', 'desc');
     }
 
+    public function custodyEvents()
+    {
+        return $this->hasMany(CustodyEvent::class)->orderByDesc('occurred_at')->orderByDesc('id');
+    }
+
     // Checkout helper methods
     public function isCurrentlyCheckedOut(): bool
     {

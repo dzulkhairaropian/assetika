@@ -751,6 +751,7 @@
 
                         <!-- 3. Movement History Tab -->
                         <div x-show="activeTab === 'history'" class="space-y-4" style="display: none;">
+                            @include('pages.assets.partials.custody-events', ['events' => $asset->custodyEvents, 'showComponent' => true])
                             @php
                                 $utilization = $asset->utilization_summary ?? [
                                     'total_display' => '< 1 day',

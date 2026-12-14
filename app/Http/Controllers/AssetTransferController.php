@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\AssetTransfer;
 use App\Models\Company;
+use App\Models\CustodyEvent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class AssetTransferController extends Controller
 {
@@ -111,18 +113,29 @@ class AssetTransferController extends Controller
             return redirect()->back()->with('error', 'Transfer request is not pending.');
         }
 
-        $transfer->update([
-            'status' => 'approved',
-            'approved_by_user_id' => Auth::id(),
-            'transferred_at' => now(),
-        ]);
+        DB::transaction(function () use ($transfer) {
+            $transfer->update([
+                'status' => 'approved',
+                'approved_by_user_id' => Auth::id(),
+                'transferred_at' => now(),
+            ]);
 
-        // Execute asset movement
-        $asset = $transfer->asset;
-        $asset->update([
-            'department_id' => $transfer->to_department_id,
-            'location_id' => $transfer->to_location_id,
-        ]);
+            $asset = $transfer->asset;
+            $asset->update([
+                'department_id' => $transfer->to_department_id,
+                'location_id' => $transfer->to_location_id,
+            ]);
+
+            CustodyEvent::create([
+                'asset_id' => $asset->id,
+                'asset_transfer_id' => $transfer->id,
+                'actor_user_id' => Auth::id(),
+                'custodian_user_id' => $asset->assigned_to_user_id,
+                'event_type' => 'asset_transferred',
+                'notes' => $transfer->reason,
+                'occurred_at' => $transfer->transferred_at,
+            ]);
+        });
 
         return redirect()->route('asset-transfers.index')->with('success', 'Asset transfer approved and executed.');
     }

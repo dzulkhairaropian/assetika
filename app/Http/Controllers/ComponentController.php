@@ -211,7 +211,7 @@ class ComponentController extends Controller
 
     public function show(Component $component)
     {
-        $component->load(['product.brand', 'product.category', 'category', 'location', 'vendor', 'assignedAsset.assignedToUser']);
+        $component->load(['product.brand', 'product.category', 'category', 'location', 'vendor', 'assignedAsset.assignedToUser', 'custodyEvents.asset', 'custodyEvents.actor', 'custodyEvents.custodian']);
         $allAssets = Asset::with(['product', 'assignedToUser'])->orderBy('asset_tag')->get();
 
         $assetOpts = $allAssets->map(fn ($a) => [
