@@ -110,7 +110,7 @@
 
     <div class="doc-title">MINUTES OF HANDOVER</div>
     <div class="doc-number">
-        No.{{ $sequence_number }}/IT/{{ $company_code }}/HD/{{ $handoverDate->format('m') }}/{{ $handoverDate->format('Y') }}
+        {{ $checkout->handover_number }}
     </div>
 
     <p style="margin: 0 0 8px 0;">

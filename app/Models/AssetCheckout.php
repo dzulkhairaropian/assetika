@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Services\NumberingService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class AssetCheckout extends Model
@@ -36,6 +38,34 @@ class AssetCheckout extends Model
         'expected_return_date' => 'date',
         'checked_in_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::created(function (self $checkout) {
+            $year = ($checkout->checked_out_at ?? $checkout->created_at ?? now())->format('Y');
+            $number = app(NumberingService::class)->next('it_handover', $year, 'asset_checkouts', 'handover_number', 'HANDOVER-IT/'.$year.'/');
+            DB::table('asset_checkouts')->where('id', $checkout->id)->update(['handover_number' => $number]);
+            $checkout->handover_number = $number;
+
+            if ($checkout->checked_in_at) {
+                self::reserveReturnNumber($checkout);
+            }
+        });
+
+        static::updated(function (self $checkout) {
+            if ($checkout->checked_in_at && ! $checkout->return_number) {
+                self::reserveReturnNumber($checkout);
+            }
+        });
+    }
+
+    private static function reserveReturnNumber(self $checkout): void
+    {
+        $year = $checkout->checked_in_at->format('Y');
+        $number = app(NumberingService::class)->next('it_return', $year, 'asset_checkouts', 'return_number', 'RETURN-IT/'.$year.'/');
+        DB::table('asset_checkouts')->where('id', $checkout->id)->update(['return_number' => $number]);
+        $checkout->return_number = $number;
+    }
 
     // Relationships
     public function asset(): BelongsTo

@@ -355,6 +355,7 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     ])->render();
 
     expect($bastHtml)->toContain('TERMS &amp; HANDOVER AGREEMENT');
+    expect($bastHtml)->toContain($checkout->handover_number);
     expect($bastHtml)->not->toContain('Operating System');
     expect($bastHtml)->not->toContain('Jalan Rawa Gelam');
 
@@ -383,6 +384,7 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     expect($knowingSection)->not->toBeFalse();
     expect(strpos($knowingSection, 'Reza'))->toBeLessThan(strpos($knowingSection, 'Afrizal Rajab'));
     expect($bastReturnHtml)->toContain('TERMS &amp; RETURN AGREEMENT');
+    expect($bastReturnHtml)->toContain($checkout->return_number);
     expect($bastReturnHtml)->not->toContain('Operating System');
     expect($bastReturnHtml)->not->toContain('Jalan Rawa Gelam');
 

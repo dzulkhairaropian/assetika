@@ -26,7 +26,7 @@ class BastService
         $type = $isReturn ? 'RT' : 'HD';
         $userName = $checkout->checkedOutToUser?->name ?? $asset->assignedToUser?->name ?? $asset->user_name ?? 'User';
         $safeUser = self::sanitizeFilePart($userName, 'User');
-        $seqSegment = $seqStr ?? str_pad((string) $checkout->id, 3, '0', STR_PAD_LEFT);
+        $seqSegment = $seqStr ?? self::numberSequence($isReturn ? $checkout->return_number : $checkout->handover_number);
 
         return sprintf('%s-%s-%s-%s-%s-%s.pdf', $companyCode, $type, $date->format('m'), $date->format('Y'), $seqSegment, $safeUser);
     }
@@ -45,19 +45,9 @@ class BastService
         $asset->load(['product.brand', 'product.category', 'department.company', 'location', 'operatingSystem', 'assignedToUser.position']);
         $checkout->load(['checkedOutByUser.position', 'checkedOutByUser.department', 'checkedOutToUser.position', 'checkedOutToUser.department', 'checkedInByUser.position', 'checkedInByUser.department', 'supervisor.position', 'department', 'location']);
 
-        $companyCode = optional(optional($asset->department)->company)->code ?? 'DB';
-
         if ($checkout->checked_in_at !== null) {
             $dateForBast = Carbon::parse($checkout->checked_in_at);
-            $bastYear = $dateForBast->year;
-
-            $returnSeq = AssetCheckout::whereNotNull('checked_in_at')
-                ->whereYear('checked_in_at', $bastYear)
-                ->where('id', '<=', $checkout->id)
-                ->count();
-
-            $seqStr = str_pad((string) $returnSeq, 3, '0', STR_PAD_LEFT);
-            $bastNumber = sprintf('BAST-IT-RETURN/%d/%s', $bastYear, $seqStr);
+            $seqStr = self::numberSequence($checkout->return_number);
 
             $user = $checkout->checkedOutToUser ?? $asset->assignedToUser ?? new User(['name' => 'User']);
             $admin = $checkout->checkedInByUser ?? auth()->user() ?? new User(['name' => 'IT Admin']);
@@ -69,9 +59,6 @@ class BastService
             $pdf = Pdf::loadView('pdf.bast_checkin', [
                 'asset' => $asset,
                 'checkout' => $checkout,
-                'bastNumber' => $bastNumber,
-                'sequence_number' => $seqStr,
-                'company_code' => $companyCode,
                 'day' => $dateForBast->format('l'),
                 'date' => $dateForBast->format('d'),
                 'month' => $dateForBast->format('F'),
@@ -92,14 +79,7 @@ class BastService
         }
 
         $dateForBast = Carbon::parse($checkout->checked_out_at ?? $checkout->created_at);
-        $bastYear = $dateForBast->year;
-
-        $checkoutSeq = AssetCheckout::whereYear('checked_out_at', $bastYear)
-            ->where('id', '<=', $checkout->id)
-            ->count();
-
-        $seqStr = str_pad((string) $checkoutSeq, 3, '0', STR_PAD_LEFT);
-        $bastNumber = sprintf('BAST-IT/%d/%s', $bastYear, $seqStr);
+        $seqStr = self::numberSequence($checkout->handover_number);
 
         $giver = $checkout->checkedOutByUser ?? auth()->user() ?? new User(['name' => 'IT Admin']);
         $receiver = $checkout->checkedOutToUser ?? $asset->assignedToUser ?? new User(['name' => 'User']);
@@ -110,9 +90,6 @@ class BastService
         $pdf = Pdf::loadView('pdf.bast', [
             'asset' => $asset,
             'checkout' => $checkout,
-            'bastNumber' => $bastNumber,
-            'sequence_number' => $seqStr,
-            'company_code' => $companyCode,
             'day' => $dateForBast->format('l'),
             'date' => $dateForBast->format('d'),
             'month' => $dateForBast->format('F'),
@@ -130,6 +107,16 @@ class BastService
         $fileName = self::bastUrlSlug($asset, $checkout, $seqStr);
 
         return $pdf->download($fileName);
+    }
+
+    private static function numberSequence(?string $number): string
+    {
+        if (preg_match('/^No\.(\d+)/', (string) $number, $matches)
+            || preg_match('/\/(\d+)$/', (string) $number, $matches)) {
+            return str_pad($matches[1], 3, '0', STR_PAD_LEFT);
+        }
+
+        return '000';
     }
 
     public static function generateLoanFormPdf(?AssetCheckout $checkout = null, array $options = []): Response

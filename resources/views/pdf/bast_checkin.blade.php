@@ -110,7 +110,7 @@
 
     <div class="doc-title">MINUTES OF RETURN</div>
     <div class="doc-number">
-        No.{{ $sequence_number }}/IT/{{ $company_code }}/RT/{{ $returnDate->format('m') }}/{{ $returnDate->format('Y') }}
+        {{ $checkout->return_number }}
     </div>
 
     <p style="margin: 0 0 8px 0;">
