@@ -3,25 +3,47 @@
 @section('content')
 @php
     $isStaff = auth()->user()?->hasAnyRole(['it_admin', 'super_admin']);
+    $isSlaOverdue = $ticket->isSlaOverdue();
+    $slaBreached = $ticket->slaStatus?->code === 'BREACHED' || $isSlaOverdue;
 @endphp
 <div class="space-y-4" x-data="{ openProjectModal: false, statusModalOpen: false }">
     <x-common.page-breadcrumb pageTitle="Ticket Detail" :items="[['label' => 'Tickets', 'url' => route('tickets.index')]]" />
 
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="space-y-1">
-            <div class="flex items-center gap-2.5">
+    <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div class="min-w-0 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-lg font-bold font-mono text-gray-900 dark:text-white">
                     #{{ $ticket->request_id }}
                 </h2>
-                <x-ui.badge :color="$ticket->status?->color ?? 'primary'" variant="light" size="sm" :featherIcon="$ticket->status?->icon ?: 'disc'">
+                <x-ui.badge :color="$ticket->status?->color ?? 'primary'" variant="light" size="sm" :lucideIcon="$ticket->status?->icon ?: 'circle'">
                     {{ $ticket->status?->name ?? 'Open' }}
                 </x-ui.badge>
+                @if($ticket->priority)
+                    <x-ui.badge :color="$ticket->priority->color ?? 'secondary'" variant="light" size="sm" lucideIcon="flag">{{ $ticket->priority->name }}</x-ui.badge>
+                @endif
+                @if($ticket->status?->is_closed)
+                    <x-ui.badge :color="$slaBreached ? 'danger' : 'success'" variant="light" size="sm" :lucideIcon="$slaBreached ? 'alert-circle' : 'circle-check'">{{ $slaBreached ? 'SLA Breached' : 'SLA Fulfilled' }}</x-ui.badge>
+                @elseif($ticket->status?->is_paused)
+                    <x-ui.badge color="secondary" variant="light" size="sm" lucideIcon="pause-circle">SLA Paused</x-ui.badge>
+                @else
+                    <x-ui.badge :color="$isSlaOverdue ? 'danger' : 'success'" variant="light" size="sm" :lucideIcon="$isSlaOverdue ? 'alert-circle' : 'clock'">{{ $isSlaOverdue ? 'SLA Overdue' : 'SLA On Track' }}</x-ui.badge>
+                @endif
             </div>
-            <h1 class="text-base font-semibold text-gray-900 dark:text-white">
+            <h1 class="text-base font-semibold leading-snug text-gray-900 dark:text-white">
                 {{ $ticket->display_subject }}
             </h1>
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+                Assigned to <span class="font-medium text-gray-800 dark:text-gray-200">{{ $ticket->assignedTo?->name ?? 'Unassigned' }}</span>
+                <span aria-hidden="true" class="mx-1">·</span>
+                Created {{ $ticket->created_at?->format('d M Y, H:i') ?? '—' }}
+                @if($ticket->sla_due_at && ! $ticket->status?->is_closed)
+                    <span aria-hidden="true" class="mx-1">·</span>
+                    SLA due {{ $ticket->sla_due_at->format('d M Y, H:i') }}
+                @endif
+            </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 xl:shrink-0 xl:border-t-0 xl:pt-0 dark:border-gray-800">
             @if($isStaff && (!$ticket->assigned_to_id || $ticket->assigned_to_id !== auth()->id()))
                 <form action="{{ route('tickets.take', $ticket) }}" method="POST">
                     @csrf
@@ -38,20 +60,18 @@
                 </button>
             @endif
             @if($isStaff)
-                <button type="button" @click="statusModalOpen = true" class="inline-flex items-center gap-1.5 rounded-lg bg-success-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-success-600 transition">
+                <button type="button" @click="statusModalOpen = true" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 transition-colors">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                     Update Status
                 </button>
             @endif
             @if($isStaff || ($ticket->requester_user_id === auth()->id() && !$ticket->status?->is_closed))
-                <a href="{{ route('tickets.edit', $ticket) }}" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-600 transition">
+                <a href="{{ route('tickets.edit', $ticket) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition-colors">
                     <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                     Edit Issue
                 </a>
             @endif
-            <a href="{{ route('tickets.index') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 transition">
-                Back
-            </a>
+        </div>
         </div>
     </div>
 
@@ -243,29 +263,21 @@
                 <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Ticket Meta</h3>
                 <div class="space-y-2">
                     <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
-                        <span class="text-gray-500">Priority</span>
-                        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $ticket->priority?->name ?? 'Normal' }}</span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
                         <span class="text-gray-500">Category</span>
                         <span class="font-semibold text-gray-800 dark:text-gray-200">
                             {{ $ticket->ticketCategory?->name ?? '-' }}
                         </span>
                     </div>
                     <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
-                        <span class="text-gray-500">Assigned To</span>
-                        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $ticket->assignedTo?->name ?? 'Unassigned' }}</span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
                         <span class="text-gray-500">First Response</span>
                         <span class="font-semibold text-gray-800 dark:text-gray-200">
-                            {{ $ticket->response_time_minutes ? $ticket->response_time_minutes . ' mins' : 'Pending' }}
+                            {{ $ticket->response_time_minutes !== null ? $ticket->response_time_minutes . ' mins' : 'Pending' }}
                         </span>
                     </div>
                     <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
                         <span class="text-gray-500">Resolution Time</span>
                         <span class="font-semibold text-gray-800 dark:text-gray-200">
-                            {{ $ticket->resolution_time_hours ? $ticket->resolution_time_hours . ' hrs' : 'In Progress' }}
+                            {{ $ticket->resolution_time_hours !== null ? $ticket->resolution_time_hours . ' hrs' : 'In Progress' }}
                         </span>
                     </div>
                     <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
@@ -275,10 +287,6 @@
                     <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
                         <span class="text-gray-500">Actual Hours</span>
                         <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $ticket->actual_hours ?? '0' }} hrs</span>
-                    </div>
-                    <div class="flex justify-between py-1">
-                        <span class="text-gray-500">Created At</span>
-                        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $ticket->created_at?->format('d M Y H:i') }}</span>
                     </div>
                 </div>
             </div>

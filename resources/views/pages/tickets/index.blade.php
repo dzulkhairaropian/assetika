@@ -70,6 +70,7 @@
         <x-ui.alert variant="error" message="{{ session('error') }}" />
     @endif
 
+    @if($isStaff)
     <form id="bulkDeleteTicketsForm" action="{{ route('tickets.bulk-delete') }}" method="POST" class="hidden">
         @csrf
         <template x-for="ticketId in selectedTickets" :key="ticketId">
@@ -95,6 +96,7 @@
             </button>
         </div>
     </div>
+    @endif
 
     <div class="overflow-hidden xl:overflow-visible rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
         {{-- Card Header: Tabs + Toolbar --}}
@@ -146,7 +148,7 @@
                         <span class="absolute left-2.5 text-gray-400">
                             <i data-lucide="search" class="w-3.5 h-3.5"></i>
                         </span>
-                        <input type="text" name="search" value="{{ $search }}" placeholder="Search ID, requester, issue..."
+                        <input type="text" name="search" value="{{ $search }}" aria-label="Search tickets" placeholder="Search ID, requester, issue..."
                             class="h-9 w-60 sm:w-64 rounded-lg border border-gray-200 bg-gray-50 pl-8 pr-3 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
                     </div>
 
@@ -163,7 +165,7 @@
                     @endphp
 
                     <div class="relative" @click.away="filterOpen = false">
-                        <button type="button" @click="filterOpen = !filterOpen"
+                        <button type="button" @click="filterOpen = !filterOpen" @keydown.escape="filterOpen = false" :aria-expanded="filterOpen.toString()" aria-controls="ticket-list-filters"
                             class="relative inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
                             <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
                             Filters
@@ -172,7 +174,7 @@
                             @endif
                         </button>
 
-                        <div x-show="filterOpen"
+                        <div id="ticket-list-filters" x-show="filterOpen"
                             x-transition
                             class="absolute left-0 top-full z-50 mt-2 w-80 sm:w-96 rounded-xl border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-800 dark:bg-gray-900"
                             style="display: none;">
@@ -373,12 +375,13 @@
             <table class="min-w-full text-xs">
                 <thead>
                     <tr class="border-y border-gray-100 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-800/30">
+                        @if($isStaff)
                         <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">
                             <label class="flex cursor-pointer items-center select-none">
                                 <div class="relative">
-                                    <input type="checkbox" :checked="selectAll" @click="toggleAll()" class="sr-only">
+                                    <input type="checkbox" aria-label="Select all tickets" :checked="selectAll" @click="toggleAll()" class="peer sr-only">
                                     <div :class="selectAll ? 'border-brand-500 bg-brand-500' : 'bg-transparent border-gray-300 dark:border-gray-700'"
-                                        class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition">
+                                        class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2">
                                         <span :class="selectAll ? '' : 'opacity-0'">
                                             <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                 <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -388,6 +391,7 @@
                                 </div>
                             </label>
                         </th>
+                        @endif
                         <th class="px-4 py-2.5 text-start">
                             <x-common.sortable-header column="created_at" label="Created Date" />
                         </th>
@@ -396,9 +400,6 @@
                         </th>
                         <th class="px-4 py-2.5 text-start">
                             <x-common.sortable-header column="requester_name" label="Requester" />
-                        </th>
-                        <th class="px-4 py-2.5 text-start">
-                            <x-common.sortable-header column="category" label="Category" />
                         </th>
                         <th class="px-4 py-2.5 text-start">
                             <x-common.sortable-header column="priority" label="Priority" />
@@ -415,10 +416,6 @@
                     @forelse($tickets as $ticket)
                         @php
                             $isOverdue = $ticket->isSlaOverdue();
-                            $priorityIcon = $ticket->priority?->icon ?: 'flag';
-                            $statusIcon = $ticket->status?->icon ?: 'disc';
-                            $slaIcon = $isOverdue ? 'alert-circle' : 'circle-check';
-                            
                             $rowBg = 'hover:bg-gray-50/50 dark:hover:bg-white/[0.02]';
                             if ($isOverdue) {
                                 $rowBg = 'bg-red-50/50 dark:bg-red-500/10 hover:bg-red-100/50';
@@ -431,16 +428,18 @@
                             }
                         @endphp
                         <tr class="transition {{ $rowBg }}">
+                            @if($isStaff)
                             <td class="px-4 py-2.5">
                                 <label class="flex cursor-pointer items-center select-none">
                                     <div class="relative">
                                         <input type="checkbox"
                                             value="{{ $ticket->id }}"
-                                            class="ticket-checkbox sr-only"
+                                            aria-label="Select ticket #{{ $ticket->request_id }}"
+                                            class="ticket-checkbox peer sr-only"
                                             :checked="selectedTickets.includes({{ $ticket->id }})"
                                             @click="toggleTicket({{ $ticket->id }})">
                                         <div :class="selectedTickets.includes({{ $ticket->id }}) ? 'border-brand-500 bg-brand-500' : 'bg-transparent border-gray-300 dark:border-gray-700'"
-                                            class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition">
+                                            class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2">
                                             <span :class="selectedTickets.includes({{ $ticket->id }}) ? '' : 'opacity-0'">
                                                 <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                     <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -450,6 +449,7 @@
                                     </div>
                                 </label>
                             </td>
+                            @endif
                             <td class="px-4 py-2.5 whitespace-nowrap">
                                 <span class="font-mono text-xs text-gray-600 dark:text-gray-300">
                                     {{ $ticket->created_at?->format('d/m/Y') ?? '-' }}
@@ -458,10 +458,8 @@
                             <td class="px-4 py-2.5">
                                 <div class="flex flex-col">
                                     <a href="{{ route('tickets.show', $ticket) }}" class="font-mono font-semibold tracking-tight text-brand-600 hover:text-brand-700 dark:text-brand-400">#{{ $ticket->request_id }}</a>
-                                    <span class="text-xs font-medium text-gray-900 dark:text-white line-clamp-1">{{ $ticket->display_subject }}</span>
-                                    @if($ticket->subject && ! str_starts_with($ticket->problem_description, $ticket->subject))
-                                        <span class="text-[11px] text-gray-400 line-clamp-1">{{ \Illuminate\Support\Str::limit($ticket->problem_description, 50) }}</span>
-                                    @endif
+                                    <span class="text-xs font-medium text-gray-900 dark:text-white line-clamp-1" title="{{ $ticket->display_subject }}">{{ $ticket->display_subject }}</span>
+                                    <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $ticket->ticketCategory?->name ?? $ticket->category?->name ?? 'General' }}</span>
                                 </div>
                             </td>
                             <td class="px-4 py-2.5">
@@ -475,11 +473,6 @@
                                         </span>
                                     @endif
                                 </div>
-                            </td>
-                            <td class="px-4 py-2.5 whitespace-nowrap">
-                                <x-ui.badge color="primary" variant="light" size="sm">
-                                    {{ $ticket->ticketCategory?->name ?? $ticket->category?->name ?? 'General' }}
-                                </x-ui.badge>
                             </td>
                             <td class="px-4 py-2.5">
                                 @if($ticket->priority)
@@ -519,7 +512,7 @@
                                         SLA Overdue
                                     </x-ui.badge>
                                 @elseif($ticket->status?->is_paused)
-                                    <x-ui.badge size="sm" color="gray" featherIcon="pause-circle">
+                                    <x-ui.badge size="sm" color="secondary" featherIcon="pause-circle">
                                         Paused
                                     </x-ui.badge>
                                 @else
@@ -556,7 +549,7 @@
                                         }
                                     }
                                 }" @click.away="open = false" @scroll.window="open = false" class="inline-block text-left">
-                                    <button type="button" @click="toggle($event)" class="flex h-7 w-7 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white transition-colors">
+                                    <button type="button" @click="toggle($event)" @keydown.escape="open = false" :aria-expanded="open.toString()" aria-label="Actions for ticket #{{ $ticket->request_id }}" class="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white transition-colors">
                                         <i data-lucide="more-vertical" class="w-4 h-4"></i>
                                     </button>
 
@@ -613,7 +606,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="px-4 py-8 text-center">
+                            <td colspan="{{ $isStaff ? 9 : 8 }}" class="px-4 py-8 text-center">
                                 <div class="flex flex-col items-center justify-center space-y-1.5">
                                     <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
                                         <i data-lucide="file-text" class="w-5 h-5"></i>

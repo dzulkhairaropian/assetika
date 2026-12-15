@@ -137,3 +137,35 @@ test('standard_user_can_submit_self_service_ticket_and_only_view_own_tickets', f
     $this->actingAs($userB);
     $this->get(route('tickets.show', $ticketA))->assertForbidden();
 });
+
+test('ticket list only offers bulk deletion to staff and detail surfaces SLA state', function () {
+    Role::firstOrCreate(['name' => 'it_admin']);
+    $staff = User::factory()->create(['is_active' => true]);
+    $staff->assignRole('it_admin');
+    $requester = User::factory()->create(['is_active' => true]);
+    $status = TicketStatus::firstOrCreate(['name' => 'New', 'code' => 'NEW'], ['is_closed' => false]);
+
+    $ticket = Ticket::create([
+        'request_id' => 'REQ-VIEW-001',
+        'subject' => 'Laptop will not boot',
+        'problem_description' => 'Power light turns on but the screen stays black.',
+        'requester_user_id' => $requester->id,
+        'requester_name' => $requester->name,
+        'status_id' => $status->id,
+        'sla_due_at' => now()->addDay(),
+    ]);
+
+    $this->actingAs($requester);
+    $this->get(route('tickets.index'))
+        ->assertOk()
+        ->assertDontSee('Delete Selected')
+        ->assertDontSee('Select all tickets')
+        ->assertSee('Laptop will not boot');
+    $this->get(route('tickets.show', $ticket))->assertOk()->assertSee('SLA On Track');
+
+    $this->actingAs($staff);
+    $this->get(route('tickets.index'))
+        ->assertOk()
+        ->assertSee('Delete Selected')
+        ->assertSee('Select all tickets');
+});
