@@ -87,9 +87,9 @@
     </div>
 
     <!-- Bento Primary Row: Hero + High Priority Operational KPIs -->
-    <div class="grid grid-cols-1 gap-3">
-        <!-- Hero Card (Spans 2 columns on lg) -->
-        <div class="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- Hero Card -->
+        <div class="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-4 sm:col-span-2 dark:border-gray-800 dark:bg-gray-900">
             <div>
                 <div>
                     <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Ticket Summary</h2>
@@ -99,7 +99,7 @@
                     $ticketResolutionRate = $totalTickets > 0 ? (int) round(($resolved / $totalTickets) * 100) : 0;
                 @endphp
 
-                <div class="mt-4 flex flex-wrap items-baseline gap-3">
+                <div class="mt-1 flex flex-wrap items-baseline gap-2">
                     <span class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white tabular-nums">{{ number_format($totalTickets) }}</span>
                     <span class="text-xs text-gray-500 dark:text-gray-400">total support cases</span>
                     <span class="ml-auto text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -146,10 +146,6 @@
             </div>
         </div>
 
-    </div>
-
-    <!-- Secondary Operational KPI Row (Clean 4-column symmetry) -->
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <x-common.small-box
             title="My Assigned Tickets"
             icon="user"

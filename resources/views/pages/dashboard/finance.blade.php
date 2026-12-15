@@ -33,7 +33,7 @@
                     $depreciatedRatio = max(0, 100 - $bookValueRatio);
                 @endphp
 
-                <div class="mt-4 flex flex-wrap items-baseline gap-3">
+                <div class="mt-1 flex flex-wrap items-baseline gap-2">
                     <span class="font-mono text-2xl font-bold tracking-tight text-gray-900 dark:text-white tabular-nums">Rp {{ number_format($totalPurchaseCost, 0, ',', '.') }}</span>
                 </div>
 

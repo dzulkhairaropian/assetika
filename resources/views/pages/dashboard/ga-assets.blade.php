@@ -7,7 +7,7 @@
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <h1 class="text-xl font-semibold text-gray-900 dark:text-white">Facilities & Physical Assets</h1>
-            <p class="text-xs text-gray-500 dark:text-gray-400">GA assets, vehicles, reservations, and maintenance at a glance.</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">GA assets, vehicles, and maintenance at a glance.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('ga-assets.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 active:scale-[0.98] transition-colors duration-150">
@@ -20,8 +20,8 @@
     </div>
 
     <!-- Bento Primary Row: Hero + High Priority Operational KPIs -->
-    <div class="grid grid-cols-1 gap-3">
-        <!-- Hero Card (Spans 2 columns on lg) -->
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <!-- Hero Card -->
         <div class="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
             <div>
                 <div>
@@ -32,7 +32,7 @@
                     $gaDeploymentRate = $totalAssets > 0 ? (int) round(($activeAssignments / $totalAssets) * 100) : 0;
                 @endphp
 
-                <div class="mt-4 flex flex-wrap items-baseline gap-3">
+                <div class="mt-1 flex flex-wrap items-baseline gap-2">
                     <span class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white tabular-nums">{{ number_format($totalAssets) }}</span>
                     <span class="text-xs text-gray-500 dark:text-gray-400">total physical items</span>
                     @if($totalAssetValue > 0)
@@ -81,45 +81,28 @@
             </div>
         </div>
 
-    </div>
-
-    <!-- Secondary Operational KPI Row (4-column symmetry) -->
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <x-common.small-box
-            title="Vehicles Fleet"
-            icon="truck"
-            :value="number_format($totalVehicles)"
-            description="Cars, vans & delivery bikes"
-            color="brand"
-            :url="route('ga-assets.index')"
-        />
-
-        <x-common.small-box
-            title="Tax Due Alerts"
-            icon="alert-triangle"
-            :value="number_format($upcomingVehicleTaxes)"
-            description="Vehicle taxes expiring in 30 days"
-            color="danger"
-            :url="route('ga-assets.index')"
-        />
-
-        <x-common.small-box
-            title="Warranty Expiring"
-            icon="shield-alert"
-            :value="number_format($expiringWarranties)"
-            description="Within the next 30 days"
-            :color="$expiringWarranties > 0 ? 'warning' : 'info'"
-            :url="route('ga-assets.index')"
-        />
-
-        <x-common.small-box
-            title="Maintenance Spend"
-            icon="activity"
-            value="Rp {{ number_format($monthlyMaintenanceSpend, 0, ',', '.') }}"
-            description="Completed repairs this month"
-            color="warning"
-            :url="route('ga-assets.index')"
-        />
+        @php
+            $gaHighlights = [
+                ['label' => 'Vehicles', 'value' => number_format($totalVehicles), 'detail' => 'Registered fleet', 'icon' => 'truck'],
+                ['label' => 'Tax Due', 'value' => number_format($upcomingVehicleTaxes), 'detail' => 'Due within 30 days', 'icon' => 'alert-triangle'],
+                ['label' => 'Warranty Expiring', 'value' => number_format($expiringWarranties), 'detail' => 'Within 30 days', 'icon' => 'shield-alert'],
+                ['label' => 'Maintenance Spend', 'value' => 'Rp '.number_format($monthlyMaintenanceSpend, 0, ',', '.'), 'detail' => 'Completed this month', 'icon' => 'activity'],
+            ];
+        @endphp
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            @foreach($gaHighlights as $highlight)
+                <a href="{{ route('ga-assets.index') }}" class="flex min-w-0 flex-col justify-between rounded-xl border border-gray-200 bg-white p-3.5 transition-colors hover:border-brand-500/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-gray-800 dark:bg-gray-900">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ $highlight['label'] }}</span>
+                        <i data-lucide="{{ $highlight['icon'] }}" aria-hidden="true" class="h-4 w-4 shrink-0 text-brand-500"></i>
+                    </div>
+                    <div class="mt-2 min-w-0">
+                        <strong class="block break-words text-xl font-semibold leading-tight text-gray-900 tabular-nums dark:text-white">{{ $highlight['value'] }}</strong>
+                        <span class="mt-1 block text-[11px] text-gray-500 dark:text-gray-400">{{ $highlight['detail'] }}</span>
+                    </div>
+                </a>
+            @endforeach
+        </div>
     </div>
 
     <!-- 3. GA Charts Grid (3 Donut Charts) -->
