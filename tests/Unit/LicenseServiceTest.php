@@ -36,6 +36,8 @@ class LicenseServiceTest extends TestCase
 
         $service->checkinSeat($seat);
         $this->assertEquals(2, $license->fresh()->availableSeats());
+        $this->assertNotNull($seat->fresh()->checked_in_at);
+        $this->assertEquals(1, $license->seats()->count());
     }
 
     public function test_checkout_throws_when_seats_exhausted(): void

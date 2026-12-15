@@ -13,11 +13,13 @@ class LicenseSeat extends Model
         'assigned_to_type',
         'assigned_to_id',
         'checked_out_at',
+        'checked_in_at',
         'notes',
     ];
 
     protected $casts = [
         'checked_out_at' => 'datetime',
+        'checked_in_at' => 'datetime',
     ];
 
     public function license(): BelongsTo

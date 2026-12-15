@@ -160,7 +160,7 @@
                         @forelse($licenses as $license)
                             @php
                                 $isExpired = $license->expiration_date && $license->expiration_date->lt(today());
-                                $availSeats = max(0, $license->seats - $license->seats_count);
+                                $availSeats = max(0, $license->seats - $license->active_seats_count);
                             @endphp
                             <tr class="hover:bg-gray-50/80 dark:hover:bg-white/[0.02] transition-colors duration-150">
                                 <td class="px-4 py-2.5">
@@ -195,7 +195,7 @@
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap">
                                     <div class="flex items-center gap-2">
-                                        <span class="font-bold tabular-nums text-gray-900 dark:text-white">{{ $license->seats_count }} / {{ $license->seats }} used</span>
+                                        <span class="font-bold tabular-nums text-gray-900 dark:text-white">{{ $license->active_seats_count }} / {{ $license->seats }} used</span>
                                         @if($availSeats <= 0)
                                             <span class="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">Full</span>
                                         @endif
@@ -219,9 +219,9 @@
                                 <td class="px-4 py-2.5 text-end whitespace-nowrap">
                                     <div class="flex items-center justify-end gap-1.5">
                                         <a href="{{ route('licenses.show', $license) }}"
-                                           class="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-gray-200 bg-white text-gray-500 shadow-xs hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400 transition"
-                                           title="View Details">
-                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                           class="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-100 dark:border-brand-900 dark:bg-brand-950/30 dark:text-brand-400 transition"
+                                           aria-label="View details and seat assignments for {{ $license->name }}">
+                                            Details
                                         </a>
                                         <a href="{{ route('licenses.edit', $license) }}"
                                            class="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-gray-200 bg-white text-gray-500 shadow-xs hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400 transition"

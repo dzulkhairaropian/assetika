@@ -73,22 +73,29 @@ class License extends Model
         return $this->hasMany(LicenseSeat::class);
     }
 
+    public function activeSeats(): HasMany
+    {
+        return $this->seats()->whereNull('checked_in_at');
+    }
+
     public function availableSeats(): int
     {
-        return max(0, (int) $this->attributes['seats'] - $this->seats()->count());
+        return max(0, (int) $this->attributes['seats'] - $this->activeSeats()->count());
     }
 
     public function users(): MorphToMany
     {
         return $this->morphedByMany(User::class, 'assigned_to', 'license_seats')
-            ->withPivot(['checked_out_at', 'notes'])
+            ->wherePivotNull('checked_in_at')
+            ->withPivot(['checked_out_at', 'checked_in_at', 'notes'])
             ->withTimestamps();
     }
 
     public function assets(): MorphToMany
     {
         return $this->morphedByMany(Asset::class, 'assigned_to', 'license_seats')
-            ->withPivot(['checked_out_at', 'notes'])
+            ->wherePivotNull('checked_in_at')
+            ->withPivot(['checked_out_at', 'checked_in_at', 'notes'])
             ->withTimestamps();
     }
 }

@@ -69,6 +69,44 @@ test('assigned seats cannot exceed a reduced license capacity', function () {
     expect($license->fresh()->seats)->toBe(2);
 });
 
+test('license detail supports checkout and keeps check-in history', function () {
+    $license = License::create(['name' => 'Office Suite', 'seats' => 1]);
+    $recipient = User::factory()->create(['name' => 'Seat Holder']);
+
+    $this->get(route('licenses.show', $license))
+        ->assertOk()
+        ->assertSee('Check Out Seat')
+        ->assertSee('No active checkouts');
+
+    $this->post(route('licenses.checkout', $license), [
+        'assigned_to_type' => 'user',
+        'assigned_to_id' => $recipient->id,
+        'notes' => 'Primary account',
+    ])->assertSessionHas('success');
+
+    $seat = $license->activeSeats()->firstOrFail();
+    expect($license->fresh()->availableSeats())->toBe(0);
+
+    $this->get(route('licenses.show', $license))
+        ->assertOk()
+        ->assertSee('Seat Holder')
+        ->assertSee('Primary account')
+        ->assertSee('Check In');
+
+    $this->post(route('licenses.checkin', ['license' => $license, 'seat' => $seat]))
+        ->assertSessionHas('success');
+
+    expect($seat->fresh()->checked_in_at)->not->toBeNull()
+        ->and($license->fresh()->availableSeats())->toBe(1);
+
+    $this->get(route('licenses.show', $license))
+        ->assertOk()
+        ->assertSee('Check-in History (1)')
+        ->assertSee('Seat Holder');
+
+    $this->post(route('licenses.checkin', ['license' => $license, 'seat' => $seat]))->assertNotFound();
+});
+
 test('an expired license cannot allocate a seat', function () {
     $license = License::create([
         'name' => 'Expired Suite',

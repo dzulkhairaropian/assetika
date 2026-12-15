@@ -12,10 +12,10 @@
             <p class="text-xs text-gray-500 dark:text-gray-400">
                     Update software or appliance license details for <strong class="text-gray-900 dark:text-white">{{ $license->name }}</strong>.
             </p>
-            <a href="{{ route('licenses.index') }}"
+            <a href="{{ route('licenses.show', $license) }}"
                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-                Back to Licenses
+                View Details & Seats
             </a>
         </div>
 
@@ -105,7 +105,7 @@
                             Update License
                         </button>
 
-                        <a href="{{ route('licenses.index') }}" class="inline-flex w-full items-center justify-center rounded-lg border border-transparent px-4 py-2 text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white transition">
+                        <a href="{{ route('licenses.show', $license) }}" class="inline-flex w-full items-center justify-center rounded-lg border border-transparent px-4 py-2 text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white transition">
                             Cancel
                         </a>
                     </div>

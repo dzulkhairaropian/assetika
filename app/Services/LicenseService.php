@@ -30,6 +30,10 @@ class LicenseService
 
     public function checkinSeat(LicenseSeat $seat): bool
     {
-        return (bool) $seat->delete();
+        if ($seat->checked_in_at) {
+            return false;
+        }
+
+        return $seat->update(['checked_in_at' => now()]);
     }
 }

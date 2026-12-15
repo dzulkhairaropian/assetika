@@ -82,7 +82,7 @@ class LicenseController extends Controller
             $query->latest()->orderByDesc('id');
         }
 
-        $licenses = $query->withCount('seats')->paginate($perPage)->withQueryString();
+        $licenses = $query->withCount('activeSeats')->paginate($perPage)->withQueryString();
         $manufacturers = License::whereNotNull('manufacturer')->select('manufacturer')->distinct()->pluck('manufacturer');
 
         return view('pages.licenses.index', compact('licenses', 'summary', 'manufacturers'));
@@ -136,12 +136,12 @@ class LicenseController extends Controller
             return redirect()->route('licenses.create')->with('success', 'License created successfully. Add another one.');
         }
 
-        return redirect()->route('licenses.index')->with('success', 'License created successfully.');
+        return redirect()->route('licenses.show', $license)->with('success', 'License created successfully.');
     }
 
     public function show(License $license)
     {
-        $license->load('seats.assignedTo');
+        $license->load(['company', 'seats.assignedTo']);
         $users = User::orderBy('name')->get();
         $assets = Asset::with('product.brand')->orderBy('asset_tag')->get();
 
@@ -177,13 +177,13 @@ class LicenseController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        if ($validated['seats'] < $license->seats()->count()) {
+        if ($validated['seats'] < $license->activeSeats()->count()) {
             return back()->withErrors(['seats' => 'Total seats cannot be less than the number of assigned seats.'])->withInput();
         }
 
         $license->update($validated);
 
-        return redirect()->route('licenses.index')->with('success', 'License updated successfully.');
+        return redirect()->route('licenses.show', $license)->with('success', 'License updated successfully.');
     }
 
     public function destroy(License $license)
@@ -239,8 +239,8 @@ class LicenseController extends Controller
 
     public function checkin(License $license, $seatId)
     {
-        $seat = $license->seats()->findOrFail($seatId);
-        $seat->delete();
+        $seat = $license->activeSeats()->findOrFail($seatId);
+        $seat->update(['checked_in_at' => now()]);
 
         return back()->with('success', 'License seat checked in successfully.');
     }

@@ -73,7 +73,7 @@ class AssetRequestController extends Controller
     {
         $categories = Category::whereHas('masterCategory', fn ($q) => $q->where('name', 'IT Asset'))->orderBy('name')->get();
         $consumables = Consumable::with(['product.category', 'product.brand'])->get();
-        $licenses = License::withCount('seats')
+        $licenses = License::withCount('activeSeats')
             ->where(fn ($query) => $query->whereNull('expiration_date')->orWhereDate('expiration_date', '>=', today()))
             ->orderBy('name')->get();
         $myRequests = AssetRequest::where('user_id', auth()->id())->with('requestable')->latest()->take(5)->get();
