@@ -7,11 +7,11 @@
             ['label' => 'Licenses', 'url' => route('licenses.index')],
             ['label' => $breadcrumbLabel],
         ];
-        $isExpired = $license->expiration_date && $license->expiration_date->isPast();
+        $isExpired = $license->expiration_date && $license->expiration_date->lt(today());
         $availableSeats = $license->availableSeats();
     @endphp
 
-    <div class="space-y-5" x-data="{ activeTab: 'seats' }">
+    <div class="space-y-4">
         <x-common.page-breadcrumb pageTitle="License Details" :items="$breadcrumbItems" />
 
         <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
@@ -21,16 +21,12 @@
         @if(session('success')) <x-ui.alert variant="success" message="{{ session('success') }}" /> @endif
         @if(session('error')) <x-ui.alert variant="error" message="{{ session('error') }}" /> @endif
 
-        {{-- Entity Header Hero Card --}}
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900 lg:p-6">
-            <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                <div class="flex items-start gap-4">
-                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-xs">
-                        <i data-lucide="key" class="h-7 w-7"></i>
-                    </div>
+        <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div class="min-w-0">
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
                                 {{ $license->name }}
                             </h2>
                             @if($isExpired)
@@ -48,16 +44,16 @@
                                 </span>
                             @endif
                         </div>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5 font-medium">
-                            {{ $license->manufacturer ?? 'General Software' }} • 
-                            Account: <span class="text-gray-900 dark:text-white font-medium">{{ $license->license_email ?: 'Unspecified' }}</span> • 
-                            Key: <span class="font-mono text-gray-700 dark:text-gray-300">{{ $license->product_key ?? '—' }}</span>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            <span class="font-mono font-semibold text-brand-600 dark:text-brand-400">{{ $license->license_tag }}</span>
+                            <span class="mx-1">·</span> {{ $license->manufacturer ?? 'Unspecified manufacturer' }}
+                            <span class="mx-1">·</span> {{ $license->license_email ?: 'No license account' }}
                         </p>
                     </div>
                 </div>
 
                 {{-- Action Toolbar --}}
-                <div class="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4 dark:border-gray-800 lg:border-t-0 lg:pt-0">
+                <div class="flex flex-wrap items-center gap-2">
                     <a href="{{ route('licenses.edit', $license) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 shadow-xs hover:bg-gray-50 active:scale-[0.98] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
                         <i data-lucide="edit-3" class="h-3.5 w-3.5"></i>
                         Edit
@@ -70,16 +66,19 @@
             </div>
         </div>
 
-        {{-- 3-Column Layout: Left (1 Col Context Sidebar) vs Right (2 Col Content Hub) --}}
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {{-- Left Column: License Overview & Terms --}}
             <div class="space-y-4 lg:col-span-1">
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+                <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-gray-900">
                     <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Subscription & Seats</h3>
                     </div>
 
                     <dl class="mt-4 space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between">
+                            <dt class="text-gray-500">Assigned Seats</dt>
+                            <dd class="font-semibold text-gray-900 dark:text-white">{{ number_format($license->seats->count()) }} / {{ number_format($license->seats) }}</dd>
+                        </div>
                         <div class="flex items-center justify-between">
                             <dt class="text-gray-400">Total Seats:</dt>
                             <dd class="font-bold text-gray-900 dark:text-white">{{ number_format($license->seats) }}</dd>
@@ -106,6 +105,10 @@
                                 Rp {{ number_format($license->purchase_cost ?? 0, 0, ',', '.') }}
                             </dd>
                         </div>
+                        <div class="border-t border-gray-100 pt-2.5 dark:border-gray-800">
+                            <dt class="text-gray-500">Product Key / Serial</dt>
+                            <dd class="mt-1 break-all font-mono text-gray-800 dark:text-gray-200">{{ $license->product_key ?: '—' }}</dd>
+                        </div>
                     </dl>
                 </div>
 
@@ -120,7 +123,7 @@
             {{-- Right Column: Seat Assignment Manager --}}
             <div class="lg:col-span-2 space-y-5">
                 {{-- Seat Assignment Form Card --}}
-                @if($availableSeats > 0)
+                @if($availableSeats > 0 && ! $isExpired)
                     <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
                         <div class="border-b border-gray-100 pb-3 dark:border-gray-800 mb-4 flex items-center justify-between">
                             <div>
@@ -132,18 +135,20 @@
                             </span>
                         </div>
 
-                        <form action="{{ route('licenses.checkout', $license) }}" method="POST" class="space-y-4">
+                        <form action="{{ route('licenses.checkout', $license) }}" method="POST" class="space-y-4"
+                            x-data="{ targetType: @js(old('assigned_to_type', 'user')), userOptions: @js($userOpts), assetOptions: @js($assetOpts) }">
                             @csrf
                             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
                                     <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Assignment Target Type</label>
-                                    <select name="assigned_to_type" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition">
+                                    <select name="assigned_to_type" x-model="targetType" @change="$dispatch('set-select-options', { name: 'assigned_to_id', options: targetType === 'asset' ? assetOptions : userOptions, selectedId: '' })" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition">
                                         <option value="user">Individual User / Employee</option>
                                         <option value="asset">Hardware Asset Device</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <x-form.searchable-select name="assigned_to_id" label="Recipient Entity" :options="$userOpts" placeholder="Select User" required="true" />
+                                    <x-form.searchable-select name="assigned_to_id" label="Recipient Entity" :options="old('assigned_to_type') === 'asset' ? $assetOpts : $userOpts" :selected="old('assigned_to_id')" placeholder="Select recipient" required="true" />
+                                    @error('assigned_to_id') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Seat Notes (Optional)</label>

@@ -6,19 +6,12 @@ use App\Models\Asset;
 use App\Models\Brand;
 use App\Models\License;
 use App\Models\User;
-use App\Services\LicenseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 
 class LicenseController extends Controller
 {
-    protected LicenseService $licenseService;
-
-    public function __construct(LicenseService $licenseService)
-    {
-        $this->licenseService = $licenseService;
-    }
-
     public function index(Request $request)
     {
         $query = License::query();
@@ -51,6 +44,7 @@ class LicenseController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%$search%")
+                    ->orWhere('license_tag', 'like', "%$search%")
                     ->orWhere('product_key', 'like', "%$search%")
                     ->orWhere('manufacturer', 'like', "%$search%");
             });
@@ -73,6 +67,8 @@ class LicenseController extends Controller
 
         if ($sortBy === 'name') {
             $query->orderBy('name', $sortDir);
+        } elseif ($sortBy === 'license_tag') {
+            $query->orderBy('license_tag', $sortDir);
         } elseif ($sortBy === 'seats') {
             $query->orderBy('seats', $sortDir);
         } elseif ($sortBy === 'manufacturer') {
@@ -85,7 +81,7 @@ class LicenseController extends Controller
             $query->latest()->orderByDesc('id');
         }
 
-        $licenses = $query->paginate($perPage)->withQueryString();
+        $licenses = $query->withCount('seats')->paginate($perPage)->withQueryString();
         $manufacturers = License::whereNotNull('manufacturer')->select('manufacturer')->distinct()->pluck('manufacturer');
 
         return view('pages.licenses.index', compact('licenses', 'summary', 'manufacturers'));
@@ -105,13 +101,14 @@ class LicenseController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'license_tag' => ['nullable', 'string', 'max:255', Rule::unique('licenses', 'license_tag')],
             'name' => 'required|string|max:255',
             'product_key' => 'nullable|string|max:255',
             'seats' => 'required|integer|min:1',
             'license_email' => 'nullable|email|max:255',
             'manufacturer' => 'nullable|string|max:255',
             'purchase_date' => 'nullable|date',
-            'expiration_date' => 'nullable|date',
+            'expiration_date' => 'nullable|date|after_or_equal:purchase_date',
             'purchase_cost' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
             'asset_id' => 'nullable|exists:assets,id',
@@ -161,16 +158,21 @@ class LicenseController extends Controller
     public function update(Request $request, License $license)
     {
         $validated = $request->validate([
+            'license_tag' => ['required', 'string', 'max:255', Rule::unique('licenses', 'license_tag')->ignore($license->id)],
             'name' => 'required|string|max:255',
             'product_key' => 'nullable|string|max:255',
             'seats' => 'required|integer|min:1',
             'license_email' => 'nullable|email|max:255',
             'manufacturer' => 'nullable|string|max:255',
             'purchase_date' => 'nullable|date',
-            'expiration_date' => 'nullable|date',
+            'expiration_date' => 'nullable|date|after_or_equal:purchase_date',
             'purchase_cost' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
         ]);
+
+        if ($validated['seats'] < $license->seats()->count()) {
+            return back()->withErrors(['seats' => 'Total seats cannot be less than the number of assigned seats.'])->withInput();
+        }
 
         $license->update($validated);
 
@@ -203,6 +205,10 @@ class LicenseController extends Controller
             'assigned_to_id' => 'required|integer',
             'notes' => 'nullable|string',
         ]);
+
+        if ($license->expiration_date?->lt(today())) {
+            return back()->with('error', 'Expired licenses cannot be assigned.');
+        }
 
         $available = $license->availableSeats();
         if ($available <= 0) {

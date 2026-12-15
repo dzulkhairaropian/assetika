@@ -44,6 +44,12 @@
 
                     <div class="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-2">
                         <div class="lg:col-span-2">
+                            <label for="license_tag" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">License Tag <span class="text-error-500">*</span></label>
+                            <input id="license_tag" type="text" name="license_tag" value="{{ old('license_tag', $license->license_tag) }}" required maxlength="255"
+                                class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 font-mono text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                            @error('license_tag') <p class="mt-1 text-xs font-medium text-error-500">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="lg:col-span-2">
                             <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Software Name <span class="text-error-500">*</span></label>
                             <input type="text" name="name" value="{{ old('name', $license->name) }}" required
                                 class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
@@ -66,11 +72,6 @@
                                 class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs font-mono text-gray-800 placeholder:font-sans focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
                         </div>
 
-                        @if(isset($assetOpts))
-                            <div class="lg:col-span-2">
-                                <x-form.searchable-select name="asset_id" label="Link to Asset / Hardware Appliance (Optional)" :options="$assetOpts" :selected="$selectedAssetId" placeholder="Select Hardware" />
-                            </div>
-                        @endif
 
                         <div class="lg:col-span-2">
                             <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Notes & Remarks</label>

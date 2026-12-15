@@ -100,7 +100,7 @@
                             <span class="absolute left-2.5 text-gray-400 pointer-events-none">
                                 <i data-lucide="search" class="w-3.5 h-3.5"></i>
                             </span>
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search licenses, keys, brand..."
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search tag, software, key..." aria-label="Search licenses"
                                 class="h-9 w-60 sm:w-64 rounded-lg border border-gray-200 bg-gray-50/70 pl-8 pr-3 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 dark:focus:bg-gray-900 transition-all">
                         </div>
 
@@ -141,9 +141,9 @@
                                 </label>
                             </th>
                             <th class="px-4 py-3 text-start">
-                                <x-common.sortable-header column="name" label="Software & License Name" />
+                                <x-common.sortable-header column="name" label="Software / License Tag" />
                             </th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Product Key & Account</th>
+                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Account</th>
                             <th class="px-4 py-3 text-start">
                                 <x-common.sortable-header column="seats" label="Seat Allocation" />
                             </th>
@@ -159,8 +159,8 @@
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @forelse($licenses as $license)
                             @php
-                                $isExpired = $license->expiration_date && $license->expiration_date->isPast();
-                                $availSeats = $license->availableSeats();
+                                $isExpired = $license->expiration_date && $license->expiration_date->lt(today());
+                                $availSeats = max(0, $license->seats - $license->seats_count);
                             @endphp
                             <tr class="hover:bg-gray-50/80 dark:hover:bg-white/[0.02] transition-colors duration-150">
                                 <td class="px-4 py-2.5">
@@ -184,26 +184,17 @@
                                         <a href="{{ route('licenses.show', $license) }}" class="font-bold text-gray-900 hover:text-brand-600 dark:text-white dark:hover:text-brand-400">
                                             {{ $license->name }}
                                         </a>
-                                        @if($license->purchase_cost)
-                                            <span class="text-[10px] font-mono text-gray-400">Cost: Rp {{ number_format($license->purchase_cost, 0, ',', '.') }}</span>
-                                        @endif
+                                        <span class="font-mono text-[11px] text-brand-600 dark:text-brand-400">{{ $license->license_tag }}</span>
                                     </div>
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap">
-                                    <div class="flex flex-col font-mono text-xs">
-                                        <span class="text-gray-700 dark:text-gray-300">{{ $license->product_key ?: '—' }}</span>
-                                        @if($license->license_email)
-                                            <span class="text-[10px] text-gray-400 font-sans">{{ $license->license_email }}</span>
-                                        @endif
-                                    </div>
+                                    <span class="text-gray-700 dark:text-gray-300">{{ $license->license_email ?: '—' }}</span>
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap">
                                     <div class="flex items-center gap-2">
-                                        <span class="font-bold tabular-nums text-gray-900 dark:text-white">{{ $availSeats }} / {{ $license->seats }}</span>
+                                        <span class="font-bold tabular-nums text-gray-900 dark:text-white">{{ $license->seats_count }} / {{ $license->seats }} used</span>
                                         @if($availSeats <= 0)
                                             <span class="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">Full</span>
-                                        @else
-                                            <span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">Available</span>
                                         @endif
                                     </div>
                                 </td>
@@ -215,6 +206,9 @@
                                         <span class="{{ $isExpired ? 'text-rose-600 font-bold' : 'text-gray-700 dark:text-gray-300' }}">
                                             {{ $license->expiration_date->format('d/m/Y') }}
                                         </span>
+                                        @if(! $isExpired && $license->expiration_date->isBefore(now()->addDays(30)))
+                                            <span class="ml-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400">Soon</span>
+                                        @endif
                                     @else
                                         <span class="text-gray-400 italic font-sans text-[11px]">Perpetual</span>
                                     @endif

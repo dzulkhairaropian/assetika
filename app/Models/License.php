@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\NumberingService;
 use App\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,7 @@ class License extends Model
     use LogsActivity;
 
     protected $fillable = [
+        'license_tag',
         'name',
         'product_key',
         'seats',
@@ -22,6 +24,17 @@ class License extends Model
         'purchase_cost',
         'notes',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (License $license) {
+            if (blank($license->license_tag)) {
+                $license->license_tag = app(NumberingService::class)->next(
+                    'license_tag', 'global', 'licenses', 'license_tag', 'LIC-'
+                );
+            }
+        });
+    }
 
     protected $casts = [
         'seats' => 'integer',

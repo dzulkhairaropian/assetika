@@ -177,13 +177,13 @@
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                             @forelse($licenses as $lic)
                                 @php
-                                    $licAvail = $lic->availableSeats();
+                                    $licAvail = max(0, $lic->seats - $lic->seats_count);
                                 @endphp
                                 <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
                                     <td class="px-4 py-2.5">
                                         <div class="flex flex-col">
                                             <span class="font-medium text-gray-900 dark:text-white">{{ $lic->name }}</span>
-                                            <span class="text-[11px] text-gray-500 dark:text-gray-400">Software license</span>
+                                            <span class="font-mono text-[11px] text-brand-600 dark:text-brand-400">{{ $lic->license_tag }}</span>
                                         </div>
                                     </td>
                                     <td class="px-4 py-2.5 text-gray-600 dark:text-gray-400">

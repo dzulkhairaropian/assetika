@@ -28,6 +28,9 @@ class AssetRequestController extends Controller
                     ->orWhereHasMorph('requestable', [Category::class, Consumable::class, License::class], function ($item, $type) use ($search) {
                         if ($type === Consumable::class) {
                             $item->whereHas('product', fn ($product) => $product->where('name', 'like', "%$search%"));
+                        } elseif ($type === License::class) {
+                            $item->where(fn ($license) => $license->where('name', 'like', "%$search%")
+                                ->orWhere('license_tag', 'like', "%$search%"));
                         } else {
                             $item->where('name', 'like', "%$search%");
                         }
@@ -70,7 +73,9 @@ class AssetRequestController extends Controller
     {
         $categories = Category::whereHas('masterCategory', fn ($q) => $q->where('name', 'IT Asset'))->orderBy('name')->get();
         $consumables = Consumable::with(['product.category', 'product.brand'])->get();
-        $licenses = License::orderBy('name')->get();
+        $licenses = License::withCount('seats')
+            ->where(fn ($query) => $query->whereNull('expiration_date')->orWhereDate('expiration_date', '>=', today()))
+            ->orderBy('name')->get();
         $myRequests = AssetRequest::where('user_id', auth()->id())->with('requestable')->latest()->take(5)->get();
 
         return view('pages.requests.catalog', compact('categories', 'consumables', 'licenses', 'myRequests'));
@@ -94,6 +99,13 @@ class AssetRequestController extends Controller
 
         if (! $type::whereKey($request->requestable_id)->exists()) {
             return back()->withErrors(['requestable_id' => 'The requested item is no longer available.'])->withInput();
+        }
+
+        if ($type === License::class) {
+            $license = License::findOrFail($request->requestable_id);
+            if ($license->expiration_date?->lt(today()) || $license->availableSeats() < (int) $request->input('qty', 1)) {
+                return back()->withErrors(['requestable_id' => 'The requested license has expired or lacks available seats.'])->withInput();
+            }
         }
 
         AssetRequest::create([

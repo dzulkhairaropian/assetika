@@ -43,6 +43,12 @@
 
                     <div class="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-2">
                         <div class="lg:col-span-2">
+                            <label for="license_tag" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">License Tag</label>
+                            <input id="license_tag" type="text" name="license_tag" value="{{ old('license_tag') }}" placeholder="Auto-generated if empty" maxlength="255"
+                                class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 font-mono text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                            @error('license_tag') <p class="mt-1 text-xs font-medium text-error-500">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="lg:col-span-2">
                             <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Software Name <span class="text-error-500">*</span></label>
                             <input type="text" name="name" value="{{ old('name') }}" placeholder="e.g. Microsoft 365 Business Premium" required
                                 class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
