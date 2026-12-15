@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\Brand;
+use App\Models\Company;
 use App\Models\License;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -90,18 +91,21 @@ class LicenseController extends Controller
     public function create()
     {
         $brands = Brand::orderBy('name')->get();
+        $companyOpts = Company::whereNotNull('code')->where('code', '!=', '')->orderBy('name')->get()
+            ->map(fn ($company) => ['id' => $company->id, 'text' => $company->code.' — '.$company->name])->all();
         $assets = Asset::with('product.brand')->orderBy('asset_tag')->get();
 
         $brandOpts = $brands->map(fn ($b) => ['id' => $b->name, 'text' => $b->name])->values()->all();
         $assetOpts = $assets->map(fn ($a) => ['id' => $a->id, 'text' => $a->asset_tag.' - '.($a->product?->name ?? $a->device_name)])->values()->all();
 
-        return view('pages.licenses.create', compact('brandOpts', 'assetOpts'));
+        return view('pages.licenses.create', compact('brandOpts', 'companyOpts', 'assetOpts'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'license_tag' => ['nullable', 'string', 'max:255', Rule::unique('licenses', 'license_tag')],
+            'company_id' => ['required', Rule::exists('companies', 'id')->whereNotNull('code')],
             'name' => 'required|string|max:255',
             'product_key' => 'nullable|string|max:255',
             'seats' => 'required|integer|min:1',
@@ -151,14 +155,17 @@ class LicenseController extends Controller
     {
         $brands = Brand::orderBy('name')->get();
         $brandOpts = $brands->map(fn ($b) => ['id' => $b->name, 'text' => $b->name])->values()->all();
+        $companyOpts = Company::whereNotNull('code')->where('code', '!=', '')->orderBy('name')->get()
+            ->map(fn ($company) => ['id' => $company->id, 'text' => $company->code.' — '.$company->name])->all();
 
-        return view('pages.licenses.edit', compact('license', 'brandOpts'));
+        return view('pages.licenses.edit', compact('license', 'brandOpts', 'companyOpts'));
     }
 
     public function update(Request $request, License $license)
     {
         $validated = $request->validate([
             'license_tag' => ['required', 'string', 'max:255', Rule::unique('licenses', 'license_tag')->ignore($license->id)],
+            'company_id' => ['required', Rule::exists('companies', 'id')->whereNotNull('code')],
             'name' => 'required|string|max:255',
             'product_key' => 'nullable|string|max:255',
             'seats' => 'required|integer|min:1',

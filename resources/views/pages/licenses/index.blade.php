@@ -185,6 +185,9 @@
                                             {{ $license->name }}
                                         </a>
                                         <span class="font-mono text-[11px] text-brand-600 dark:text-brand-400">{{ $license->license_tag }}</span>
+                                        @if(! $license->company_id)
+                                            <span class="text-[10px] font-medium text-amber-700 dark:text-amber-400">Set company</span>
+                                        @endif
                                     </div>
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap">

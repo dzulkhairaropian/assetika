@@ -46,6 +46,7 @@
                         </div>
                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                             <span class="font-mono font-semibold text-brand-600 dark:text-brand-400">{{ $license->license_tag }}</span>
+                            <span class="mx-1">·</span> {{ $license->company?->name ?? 'Company not set' }}
                             <span class="mx-1">·</span> {{ $license->manufacturer ?? 'Unspecified manufacturer' }}
                             <span class="mx-1">·</span> {{ $license->license_email ?: 'No license account' }}
                         </p>

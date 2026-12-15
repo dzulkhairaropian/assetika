@@ -1,12 +1,14 @@
 <?php
 
+use App\Models\Company;
 use App\Models\License;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     Role::firstOrCreate(['name' => 'it_admin']);
-    $admin = User::factory()->create(['is_active' => true]);
+    $company = Company::create(['name' => 'Diastika', 'code' => 'DB']);
+    $admin = User::factory()->create(['is_active' => true, 'company_id' => $company->id]);
     $admin->assignRole('it_admin');
     $this->actingAs($admin);
 });
@@ -15,7 +17,8 @@ test('licenses receive searchable unique tags', function () {
     $first = License::create(['name' => 'Office Suite', 'seats' => 2]);
     $second = License::create(['name' => 'Design Suite', 'seats' => 1]);
 
-    expect($first->license_tag)->toMatch('/^LIC-\d{3,}$/')
+    expect($first->license_tag)->toMatch('/^DB\/LIC\/\d{6}\/\d{3,}$/')
+        ->and($first->license_tag)->toStartWith('DB/LIC/'.today()->format('ymd').'/')
         ->and($second->license_tag)->not->toBe($first->license_tag);
 
     $this->get(route('licenses.index', ['search' => $first->license_tag]))
@@ -25,9 +28,26 @@ test('licenses receive searchable unique tags', function () {
 
     $this->post(route('licenses.store'), [
         'license_tag' => $first->license_tag,
+        'company_id' => $first->company_id,
         'name' => 'Duplicate tag',
         'seats' => 1,
     ])->assertSessionHasErrors('license_tag');
+});
+
+test('changing the owning company regenerates an automatic license tag', function () {
+    $license = License::create([
+        'name' => 'Office Suite',
+        'company_id' => Company::where('code', 'DB')->value('id'),
+        'purchase_date' => '2026-12-15',
+        'seats' => 1,
+    ]);
+    $other = Company::create(['name' => 'Other Company', 'code' => 'OC']);
+
+    expect($license->license_tag)->toBe('DB/LIC/261215/001');
+
+    $license->update(['company_id' => $other->id]);
+
+    expect($license->fresh()->license_tag)->toBe('OC/LIC/261215/001');
 });
 
 test('assigned seats cannot exceed a reduced license capacity', function () {
@@ -41,6 +61,7 @@ test('assigned seats cannot exceed a reduced license capacity', function () {
 
     $this->put(route('licenses.update', $license), [
         'license_tag' => $license->license_tag,
+        'company_id' => $license->company_id,
         'name' => $license->name,
         'seats' => 1,
     ])->assertSessionHasErrors('seats');
