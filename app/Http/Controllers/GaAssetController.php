@@ -85,8 +85,15 @@ class GaAssetController extends Controller
         $categories = GaAssetCategory::all();
         $subcategories = GaAssetSubcategory::all();
         $statuses = ['Available', 'Deployed', 'In Repair', 'Disposed'];
+        $lastCode = GaAsset::query()->where('asset_code', 'like', 'GA-%')
+            ->orderByRaw('LENGTH(asset_code) DESC')
+            ->orderByDesc('asset_code')
+            ->value('asset_code');
+        $defaultCode = preg_match('/^GA-(\d+)$/', (string) $lastCode, $matches)
+            ? 'GA-'.str_pad((string) ((int) $matches[1] + 1), 5, '0', STR_PAD_LEFT)
+            : 'GA-00001';
 
-        return view('pages.ga-assets.create', compact('categories', 'subcategories', 'statuses'));
+        return view('pages.ga-assets.create', compact('categories', 'subcategories', 'statuses', 'defaultCode'));
     }
 
     public function store(Request $request)
@@ -117,9 +124,6 @@ class GaAssetController extends Controller
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image')->store('ga-assets', 'public');
         }
-
-        // Calculate total_asset_value for DB
-        $validated['total_asset_value'] = $validated['purchase_price'] + ($validated['additional_cost'] ?? 0);
 
         $asset = GaAsset::create($validated);
 
@@ -201,9 +205,6 @@ class GaAssetController extends Controller
             }
             $validated['image'] = $request->file('image')->store('ga-assets', 'public');
         }
-
-        // Calculate total_asset_value for DB
-        $validated['total_asset_value'] = $validated['purchase_price'] + ($validated['additional_cost'] ?? 0);
 
         $ga_asset->update($validated);
 

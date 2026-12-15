@@ -1,48 +1,34 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="space-y-6" x-data="{ 
-        step: 1,
-        totalSteps: 4,
-        nextStep() { if (this.step < this.totalSteps) this.step++; },
-        prevStep() { if (this.step > 1) this.step--; }
-    }">
+    <div class="space-y-4">
         <x-common.page-breadcrumb pageTitle="Edit GA Asset" :items="[['label' => 'GA Assets', 'url' => route('ga-assets.index')]]" />
 
-        <p class="-mt-3 text-sm text-gray-500 dark:text-gray-400">
+        <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
             Update GA asset details for {{ $ga_asset->asset_tag ?? $ga_asset->name }}.
         </p>
 
         @if(session('success'))
             <x-ui.alert variant="success" message="{{ session('success') }}" />
         @endif
+        @if($errors->any())
+            <x-ui.alert variant="error" :message="$errors->first()" />
+        @endif
 
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-            
-            <!-- Wizard Headers -->
-            <div class="mb-8 grid grid-cols-4 border-b border-gray-200 dark:border-gray-800 text-center pb-4 gap-2">
-                <button type="button" @click="step = 1" :class="step === 1 ? 'text-brand-500 font-bold border-b-2 border-brand-500 pb-4' : 'text-gray-400 pb-4'" class="text-sm">
-                    1. General
-                </button>
-                <button type="button" @click="step = 2" :class="step === 2 ? 'text-brand-500 font-bold border-b-2 border-brand-500 pb-4' : 'text-gray-400 pb-4'" class="text-sm">
-                    2. Acquisition
-                </button>
-                <button type="button" @click="step = 3" :class="step === 3 ? 'text-brand-500 font-bold border-b-2 border-brand-500 pb-4' : 'text-gray-400 pb-4'" class="text-sm">
-                    3. Vehicle Specs
-                </button>
-                <button type="button" @click="step = 4" :class="step === 4 ? 'text-brand-500 font-bold border-b-2 border-brand-500 pb-4' : 'text-gray-400 pb-4'" class="text-sm">
-                    4. Media
-                </button>
+        <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
+                <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Asset details</h2>
+                <span class="text-xs text-gray-500 dark:text-gray-400">Fields marked * are required</span>
             </div>
 
-            <form action="{{ route('ga-assets.update', $asset) }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+            <form action="{{ route('ga-assets.update', $asset) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 @method('PUT')
 
-                <!-- Step 1: General Info -->
-                <div x-show="step === 1" class="space-y-5">
+                <!-- General information -->
+                <div class="space-y-3 border-b border-gray-100 pb-4 dark:border-gray-800">
                     <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">General Information</h3>
-                    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                         <div>
                             <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Asset Name <span class="text-error-500">*</span></label>
                             <input type="text" name="name" value="{{ old('name', $asset->name) }}" required
@@ -125,10 +111,10 @@
                     </div>
                 </div>
 
-                <!-- Step 2: Financials & Acquisition -->
-                <div x-show="step === 2" class="space-y-5">
+                <!-- Acquisition and financials -->
+                <div class="space-y-3 border-b border-gray-100 pb-4 dark:border-gray-800">
                     <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Acquisition & Financials</h3>
-                    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                         <div>
                             <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Acquisition Year</label>
                             <input type="number" name="acquisition_year" value="{{ old('acquisition_year', $asset->acquisition_year) }}"
@@ -139,10 +125,10 @@
                             <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Acquisition Source</label>
                             <select name="acquisition_source" required
                                 class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition">
-                                <option value="Pembelian" {{ old('acquisition_source', $asset->acquisition_source) == 'Pembelian' ? 'selected' : '' }}>Pembelian</option>
-                                <option value="Hibah" {{ old('acquisition_source', $asset->acquisition_source) == 'Hibah' ? 'selected' : '' }}>Hibah</option>
-                                <option value="Sewa" {{ old('acquisition_source', $asset->acquisition_source) == 'Sewa' ? 'selected' : '' }}>Sewa</option>
-                                <option value="Lainnya" {{ old('acquisition_source', $asset->acquisition_source) == 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
+                                <option value="Pembelian" {{ old('acquisition_source', $asset->acquisition_source) == 'Pembelian' ? 'selected' : '' }}>Purchase</option>
+                                <option value="Hibah" {{ old('acquisition_source', $asset->acquisition_source) == 'Hibah' ? 'selected' : '' }}>Grant</option>
+                                <option value="Sewa" {{ old('acquisition_source', $asset->acquisition_source) == 'Sewa' ? 'selected' : '' }}>Lease</option>
+                                <option value="Lainnya" {{ old('acquisition_source', $asset->acquisition_source) == 'Lainnya' ? 'selected' : '' }}>Other</option>
                             </select>
                         </div>
 
@@ -190,10 +176,10 @@
                     </div>
                 </div>
 
-                <!-- Step 3: Vehicle Specs -->
-                <div x-show="step === 3" class="space-y-5">
+                <!-- Optional vehicle specifications -->
+                <div class="space-y-3 border-b border-gray-100 pb-4 dark:border-gray-800">
                     <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Vehicle Details (Optional)</h3>
-                    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                         <div>
                             <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">License Plate</label>
                             <input type="text" name="vehicle[license_plate]" value="{{ old('vehicle.license_plate', optional($asset->vehicle)->license_plate) }}" placeholder="e.g. B 1234 ABC"
@@ -225,13 +211,13 @@
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Jatuh Tempo Pajak (1 Thn)</label>
+                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Annual Vehicle Tax Due</label>
                             <input type="date" name="vehicle[tax_due_date]" value="{{ old('vehicle.tax_due_date', optional($asset->vehicle)->tax_due_date ? optional($asset->vehicle)->tax_due_date->format('Y-m-d') : '') }}"
                                 class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Jatuh Tempo Plat Kaleng (5 Thn)</label>
+                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">License Plate Renewal Due</label>
                             <input type="date" name="vehicle[plate_expiry_date]" value="{{ old('vehicle.plate_expiry_date', optional($asset->vehicle)->plate_expiry_date ? optional($asset->vehicle)->plate_expiry_date->format('Y-m-d') : '') }}"
                                 class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
                         </div>
@@ -268,13 +254,13 @@
                     </div>
                 </div>
 
-                <!-- Step 4: Media -->
-                <div x-show="step === 4" class="space-y-5">
+                <!-- Media -->
+                <div class="space-y-3">
                     <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Asset Media</h3>
                     @if($asset->image)
                         <div class="mb-4">
                             <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Current Image</label>
-                            <img src="{{ Storage::disk('public')->url($asset->image) }}" class="h-32 w-32 rounded-lg object-cover border border-gray-250">
+                            <img src="{{ Storage::disk('public')->url($asset->image) }}" alt="Current image of {{ $asset->name }}" class="h-32 w-32 rounded-lg border border-gray-200 object-cover dark:border-gray-800">
                         </div>
                     @endif
                     <div>
@@ -284,24 +270,14 @@
                     </div>
                 </div>
 
-                <!-- Wizard Actions -->
-                <div class="flex items-center justify-between mt-8 border-t border-gray-200 dark:border-gray-800 pt-5">
-                    <div>
-                        <button type="button" x-show="step > 1" @click="prevStep()" class="inline-flex justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
-                            Previous
-                        </button>
-                    </div>
-                    <div class="flex items-center gap-3">
+                <!-- Form actions -->
+                <div class="flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 pt-4 dark:border-gray-800">
                         <a href="{{ route('ga-assets.index') }}" class="inline-flex justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
                             Cancel
                         </a>
-                        <button type="button" x-show="step < totalSteps" @click="nextStep()" class="inline-flex justify-center rounded-lg bg-brand-500 px-5 py-2 text-sm font-medium text-white hover:bg-brand-600 transition">
-                            Next
-                        </button>
-                        <button type="submit" x-show="step === totalSteps" class="inline-flex justify-center rounded-lg bg-success-500 px-6 py-2 text-sm font-medium text-white hover:bg-success-600 transition">
+                        <button type="submit" class="inline-flex justify-center rounded-lg bg-brand-500 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
                             Update GA Asset
                         </button>
-                    </div>
                 </div>
             </form>
         </div>
@@ -312,20 +288,18 @@
             const catId = this.value;
             const subSelect = document.getElementById('ga_subcategory_id');
             if (!subSelect) return;
-            subSelect.innerHTML = '<option value="">Loading...</option>';
+            subSelect.replaceChildren(new Option('Loading...', ''));
             if (!catId) {
-                subSelect.innerHTML = '<option value="">Select Subcategory</option>';
+                subSelect.replaceChildren(new Option('Select Subcategory', ''));
                 return;
             }
             fetch(`{{ route('ga-assets.subcategories-ajax') }}?category_id=${catId}`)
                 .then(res => res.json())
                 .then(data => {
-                    let html = '<option value="">Select Subcategory</option>';
-                    data.forEach(item => {
-                        html += `<option value="${item.id}">${item.name}</option>`;
-                    });
-                    subSelect.innerHTML = html;
-                });
+                    subSelect.replaceChildren(new Option('Select Subcategory', ''));
+                    data.forEach(item => subSelect.add(new Option(item.name, item.id)));
+                })
+                .catch(() => subSelect.replaceChildren(new Option('Unable to load subcategories', '')));
         });
     </script>
 @endsection

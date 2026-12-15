@@ -74,3 +74,48 @@ test('GA asset list searches vehicle plates and only flags upcoming warranties',
         ->assertSee('Vehicle Tax Due')
         ->assertSee('Renew Vehicle Tax');
 });
+
+test('GA asset forms save asset and vehicle details', function () {
+    Role::firstOrCreate(['name' => 'ga_admin']);
+    $user = User::factory()->create(['is_active' => true]);
+    $user->assignRole('ga_admin');
+    $this->actingAs($user);
+
+    $category = new GaAssetCategory;
+    $category->name = 'Vehicles';
+    $category->code_prefix = 'VEH';
+    $category->save();
+
+    $this->get(route('ga-assets.create'))->assertOk()->assertSee('Asset details');
+
+    $data = [
+        'asset_code' => 'GA-FORM-01',
+        'inventory_number' => 'INV-FORM-01',
+        'name' => 'Service Van',
+        'qty' => 1,
+        'category_id' => $category->id,
+        'status' => 'Available',
+        'acquisition_source' => 'Pembelian',
+        'purchase_date' => today()->format('Y-m-d'),
+        'purchase_price' => 125000,
+        'vehicle' => ['license_plate' => 'B 9876 YY', 'stnk_number' => 'STNK-9876'],
+    ];
+
+    $this->post(route('ga-assets.store'), $data)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('ga-assets.index'));
+
+    $asset = GaAsset::where('asset_code', 'GA-FORM-01')->firstOrFail();
+    expect($asset->inventory_number)->toBe('INV-FORM-01');
+    expect($asset->vehicle?->license_plate)->toBe('B 9876 YY');
+    expect($asset->vehicle?->stnk_number)->toBe('STNK-9876');
+
+    $this->get(route('ga-assets.edit', $asset))->assertOk()->assertSee('Update GA Asset');
+    $this->put(route('ga-assets.update', $asset), array_replace($data, [
+        'name' => 'Updated Service Van',
+        'vehicle' => ['license_plate' => 'B 9876 ZZ', 'stnk_number' => 'STNK-9876'],
+    ]))->assertSessionHasNoErrors()->assertRedirect(route('ga-assets.index'));
+
+    expect($asset->fresh()->name)->toBe('Updated Service Van');
+    expect($asset->fresh()->vehicle?->license_plate)->toBe('B 9876 ZZ');
+});

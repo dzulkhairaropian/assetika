@@ -25,7 +25,6 @@ class GaAsset extends Model
         'invoice_number',
         'purchase_price',
         'additional_cost',
-        'total_asset_value',
         'warranty_period_month',
         'warranty_expiry_date',
         'image',
