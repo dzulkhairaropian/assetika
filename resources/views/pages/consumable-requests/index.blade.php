@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-6">
-    <x-common.page-breadcrumb pageTitle="Consumable Requests" />
+<div class="space-y-4">
+    <x-common.page-breadcrumb :pageTitle="$isStaff ? 'Consumable Requests' : 'My Consumable Requests'" />
 
-    <p class="-mt-3 text-sm text-gray-500 dark:text-gray-400">
-        Review, approve, or reject user consumable stock requests.
+    <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
+        {{ $isStaff ? 'Review and issue consumable stock requests.' : 'Track your consumable requests and fulfillment status.' }}
     </p>
 
     @if(session('success'))
@@ -15,9 +15,9 @@
         <x-ui.alert variant="error" message="{{ session('error') }}" />
     @endif
 
-    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
         {{-- Card Header: Tabs + Toolbar --}}
-        <div class="space-y-4 border-b border-gray-100 p-4 dark:border-gray-800 sm:p-5">
+        <div class="space-y-3 border-b border-gray-100 p-4 dark:border-gray-800">
             {{-- Quick Filter Tabs --}}
             @php
                 $currentTab = request('status');
@@ -45,17 +45,18 @@
                 @endforeach
             </nav>
 
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <form action="{{ route('consumable-requests.index') }}" method="GET" class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <form action="{{ route('consumable-requests.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
+                    @if(request('status')) <input type="hidden" name="status" value="{{ request('status') }}"> @endif
                     <div class="relative flex items-center">
                         <span class="absolute left-3 text-gray-400">
                             <i data-lucide="search" class="w-4 h-4"></i>
                         </span>
-                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Search request #, requester..."
-                            class="h-10 w-64 rounded-lg border border-gray-300 bg-white pl-10 pr-4 text-sm outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+                        <input type="text" name="search" value="{{ request('search') }}" aria-label="Search consumable requests" placeholder="Search request #, requester..."
+                            class="h-9 w-64 rounded-lg border border-gray-200 bg-gray-50 pl-10 pr-4 text-xs outline-none focus:border-brand-500 dark:border-gray-800 dark:bg-gray-950 dark:text-white">
                     </div>
                     @if(request()->filled('search'))
-                        <a href="{{ route('consumable-requests.index') }}" class="text-sm text-gray-500 hover:text-brand-500">Clear</a>
+                        <a href="{{ route('consumable-requests.index') }}" class="text-xs text-gray-500 hover:text-brand-500">Clear</a>
                     @endif
                 </form>
             </div>
@@ -63,37 +64,39 @@
 
         {{-- Table --}}
         <div class="max-w-full overflow-x-auto">
-            <table class="min-w-full">
+            <table class="min-w-full text-xs">
                 <thead class="border-b border-gray-100 dark:border-gray-800">
                     <tr>
-                        <th class="px-5 py-3 sm:px-6">
+                        <th class="px-4 py-2.5">
                             <div class="flex items-center">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Request #</p>
                             </div>
                         </th>
-                        <th class="px-5 py-3 sm:px-6">
+                        @if($isStaff)
+                        <th class="px-4 py-2.5">
                             <div class="flex items-center">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Requester / Dept</p>
                             </div>
                         </th>
-                        <th class="px-5 py-3 sm:px-6">
+                        @endif
+                        <th class="px-4 py-2.5">
                             <div class="flex items-center">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Requested Items</p>
                             </div>
                         </th>
-                        <th class="px-5 py-3 sm:px-6">
+                        <th class="px-4 py-2.5">
                             <div class="flex items-center">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p>
                             </div>
                         </th>
-                        <th class="px-5 py-3 sm:px-6">
+                        <th class="px-4 py-2.5">
                             <div class="flex items-center">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Date</p>
                             </div>
                         </th>
-                        <th class="px-5 py-3 sm:px-6">
+                        <th class="px-4 py-2.5">
                             <div class="flex items-center justify-end">
-                                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Actions / Process</p>
+                                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">{{ $isStaff ? 'Action' : 'Processed By' }}</p>
                             </div>
                         </th>
                     </tr>
@@ -101,26 +104,32 @@
                 <tbody class="divide-y divide-gray-100 dark:divide-white/[0.05]">
                     @forelse($requests as $req)
                         <tr class="border-b border-gray-100 dark:border-white/[0.05] hover:bg-gray-50/50 dark:hover:bg-white/[0.02]">
-                            <td class="px-5 py-4 sm:px-6 font-mono text-theme-sm font-semibold text-brand-600 dark:text-brand-400">
+                            <td class="px-4 py-2.5 font-mono text-xs font-semibold text-brand-600 dark:text-brand-400">
                                 {{ $req->request_number }}
                             </td>
-                            <td class="px-5 py-4 sm:px-6">
+                            @if($isStaff)
+                            <td class="px-4 py-2.5">
                                 <div class="flex flex-col">
-                                    <span class="text-theme-sm font-medium text-gray-700 dark:text-gray-300">{{ $req->requester->name ?? 'Unknown' }}</span>
+                                    <span class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ $req->requester->name ?? 'Unknown' }}</span>
                                     <span class="text-xs text-gray-400">{{ $req->department->name ?? '-' }}</span>
                                 </div>
                             </td>
-                            <td class="px-5 py-4 sm:px-6">
+                            @endif
+                            <td class="px-4 py-2.5">
                                 <div class="flex flex-col gap-1">
                                     @foreach($req->items as $item)
+                                        @php $available = $item->consumable?->quantity ?? 0; @endphp
                                         <span class="text-xs text-gray-700 dark:text-gray-300">
-                                            • {{ $item->consumable->product->name ?? 'Item' }}
-                                            <strong class="text-brand-600 dark:text-brand-400">({{ $item->quantity_requested }}x)</strong>
+                                            {{ $item->consumable?->product?->name ?? 'Item' }}
+                                            <strong class="text-brand-600 dark:text-brand-400">×{{ $item->quantity_requested }}</strong>
+                                            @if((is_object($req->status) ? $req->status->value : $req->status) === 'pending')
+                                                <span class="ml-1 {{ $available < $item->quantity_requested ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400' }}">({{ $available }} in stock)</span>
+                                            @endif
                                         </span>
                                     @endforeach
                                 </div>
                             </td>
-                            <td class="px-5 py-4 sm:px-6">
+                            <td class="px-4 py-2.5">
                                 @php
                                     $isEnum = $req->status instanceof \App\Enums\ConsumableRequestStatus;
                                     $statusLabel = $isEnum ? $req->status->getLabel() : ucfirst($req->status);
@@ -139,17 +148,17 @@
                                 @endphp
                                 <x-ui.badge :color="$color" variant="light" size="sm" :featherIcon="$icon">{{ $statusLabel }}</x-ui.badge>
                             </td>
-                            <td class="px-5 py-4 sm:px-6 text-theme-sm text-gray-500 dark:text-gray-400">
+                            <td class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400">
                                 {{ $req->requested_at?->format('d M Y, H:i') ?? '-' }}
                             </td>
-                            <td class="px-5 py-4 sm:px-6 text-right">
+                            <td class="px-4 py-2.5 text-right">
                                 @php
                                     $st = is_object($req->status) ? $req->status->value : $req->status;
                                 @endphp
-                                @if($st === 'pending')
+                                @if($isStaff && $st === 'pending')
                                     <form action="{{ route('consumable-requests.process', $req) }}" method="POST" class="inline-flex items-center gap-2">
                                         @csrf
-                                        <button name="action" value="approve" type="submit"
+                                        <button name="action" value="approve" type="submit" onclick="return confirm('Approve and issue available stock for this request?')"
                                             class="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-600">
                                             <i data-lucide="circle-check" class="w-3.5 h-3.5"></i> Approve
                                         </button>
@@ -159,19 +168,19 @@
                                         </button>
                                     </form>
                                 @else
-                                    <span class="text-xs text-gray-400 italic">Processed by {{ $req->processedBy?->name ?? 'System' }}</span>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ $req->processedBy?->name ?? ($st === 'pending' ? 'Awaiting review' : 'System') }}</span>
                                 @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
+                            <td colspan="{{ $isStaff ? 6 : 5 }}" class="px-6 py-12 text-center">
                                 <div class="flex flex-col items-center justify-center space-y-2">
                                     <div class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
                                         <i data-lucide="package" class="w-6 h-6"></i>
                                     </div>
                                     <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">No consumable requests found</p>
-                                    <p class="text-xs text-gray-400 dark:text-gray-500">Consumable stock requests submitted by users will appear here for approval.</p>
+                                    <p class="text-xs text-gray-400 dark:text-gray-500">{{ $isStaff ? 'New stock requests will appear here.' : 'Your stock requests will appear here.' }}</p>
                                 </div>
                             </td>
                         </tr>
@@ -181,8 +190,16 @@
         </div>
 
         {{-- Pagination Footer --}}
-        <div class="border-t border-gray-100 p-4 dark:border-gray-800 sm:p-6">
-            {{ $requests->links() }}
+        <div class="flex flex-col gap-3 border-t border-gray-100 p-3 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+            <label class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                Per page
+                <select aria-label="Requests per page" onchange="const url = new URL(window.location.href); url.searchParams.set('per_page', this.value); url.searchParams.set('page', 1); window.location.href = url.toString();" class="h-8 rounded-lg border border-gray-200 bg-gray-50 px-2 text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
+                    @foreach([10, 25, 50, 100] as $size)
+                        <option value="{{ $size }}" @selected($requests->perPage() === $size)>{{ $size }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <div class="min-w-0 overflow-x-auto">{{ $requests->links() }}</div>
         </div>
     </div>
 </div>

@@ -14,7 +14,11 @@ class ConsumableRequestController extends Controller
 {
     public function index(Request $request)
     {
+        $isStaff = auth()->user()?->hasAnyRole(['super_admin', 'it_admin']);
         $query = ConsumableRequest::with(['requester', 'department', 'location', 'processedBy', 'items.consumable.product']);
+        if (! $isStaff) {
+            $query->where('requester_id', auth()->id());
+        }
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -25,12 +29,6 @@ class ConsumableRequestController extends Controller
             });
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        $requests = $query->latest('requested_at')->orderByDesc('id')->paginate(50)->withQueryString();
-
         $summary = [
             'total' => (clone $query)->count(),
             'pending' => (clone $query)->where('status', ConsumableRequestStatus::PENDING->value)->count(),
@@ -39,7 +37,16 @@ class ConsumableRequestController extends Controller
             'rejected' => (clone $query)->where('status', ConsumableRequestStatus::REJECTED->value)->count(),
         ];
 
-        return view('pages.consumable-requests.index', compact('requests', 'summary'));
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100], true)
+            ? (int) $request->input('per_page')
+            : 50;
+        $requests = $query->latest('requested_at')->orderByDesc('id')->paginate($perPage)->withQueryString();
+
+        return view('pages.consumable-requests.index', compact('requests', 'summary', 'isStaff'));
     }
 
     public function show(ConsumableRequest $consumable_request)

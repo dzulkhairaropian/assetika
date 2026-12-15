@@ -14,6 +14,9 @@
     @if(session('error'))
         <x-ui.alert variant="error" message="{{ session('error') }}" />
     @endif
+    @if($errors->any())
+        <x-ui.alert variant="error" :message="$errors->first()" />
+    @endif
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {{-- Main Catalog Table Card --}}
@@ -70,7 +73,7 @@
                                             @csrf
                                             <input type="hidden" name="requestable_type" value="category">
                                             <input type="hidden" name="requestable_id" value="{{ $cat->id }}">
-                                            <input type="number" name="qty" min="1" max="50" value="1"
+                                            <input type="number" name="qty" min="1" max="50" value="1" aria-label="Quantity for {{ $cat->name }}"
                                                 class="h-8 w-14 rounded-lg border border-gray-200 bg-gray-50 px-2 text-center text-xs font-semibold text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white"
                                                 title="Quantity">
                                             <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-600">
@@ -139,7 +142,7 @@
                                                 @csrf
                                                 <input type="hidden" name="requestable_type" value="consumable">
                                                 <input type="hidden" name="requestable_id" value="{{ $con->id }}">
-                                                <input type="number" name="qty" min="1" max="50" value="1"
+                                                <input type="number" name="qty" min="1" max="{{ min(50, $con->quantity) }}" value="1" aria-label="Quantity for {{ $con->product?->name ?? 'consumable' }}"
                                                     class="h-8 w-14 rounded-lg border border-gray-200 bg-gray-50 px-2 text-center text-xs font-semibold text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white"
                                                     title="Quantity">
                                                 <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-600">
@@ -180,7 +183,7 @@
                                     <td class="px-4 py-2.5">
                                         <div class="flex flex-col">
                                             <span class="font-medium text-gray-900 dark:text-white">{{ $lic->name }}</span>
-                                            <span class="text-[11px] text-gray-400 font-mono truncate max-w-[200px]">{{ $lic->product_key ?? '-' }}</span>
+                                            <span class="text-[11px] text-gray-500 dark:text-gray-400">Software license</span>
                                         </div>
                                     </td>
                                     <td class="px-4 py-2.5 text-gray-600 dark:text-gray-400">
@@ -203,7 +206,7 @@
                                                 @csrf
                                                 <input type="hidden" name="requestable_type" value="license">
                                                 <input type="hidden" name="requestable_id" value="{{ $lic->id }}">
-                                                <input type="number" name="qty" min="1" max="50" value="1"
+                                                <input type="number" name="qty" min="1" max="{{ min(50, $licAvail) }}" value="1" aria-label="Quantity for {{ $lic->name }}"
                                                     class="h-8 w-14 rounded-lg border border-gray-200 bg-gray-50 px-2 text-center text-xs font-semibold text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white"
                                                     title="Quantity">
                                                 <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-600">

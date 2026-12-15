@@ -2,10 +2,10 @@
 
 @section('content')
 <div class="space-y-4">
-    <x-common.page-breadcrumb pageTitle="Asset Requests" />
+    <x-common.page-breadcrumb :pageTitle="$isStaff ? 'Asset Requests' : 'My Asset Requests'" />
 
     <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
-        Review, approve, or reject user asset & equipment requests.
+        {{ $isStaff ? 'Review and process equipment requests across the organization.' : 'Track your equipment requests and their approval status.' }}
     </p>
 
     @if(session('success'))
@@ -24,6 +24,7 @@
                 $tabFilters = array_filter(request()->except(['page', 'tab']));
                 $tabs = [
                     ['key' => null,        'label' => 'All Requests', 'count' => $requestSummary['total'],      'icon' => 'layers',       'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
+                    ['key' => 'pending',   'label' => 'Pending',      'count' => $requestSummary['pending'],    'icon' => 'clock',        'badge' => 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400'],
                     ['key' => 'hardware',  'label' => 'Hardware',     'count' => $requestSummary['hardware'],   'icon' => 'monitor',      'badge' => 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'],
                     ['key' => 'consumable','label' => 'Consumables',  'count' => $requestSummary['consumable'], 'icon' => 'package',      'badge' => 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400'],
                     ['key' => 'license',   'label' => 'Licenses',     'count' => $requestSummary['license'],    'icon' => 'key',          'badge' => 'bg-green-50 text-green-600 dark:bg-green-500/15 dark:text-green-400'],
@@ -50,14 +51,15 @@
                         <span class="absolute left-2.5 text-gray-400">
                             <i data-lucide="search" class="w-3.5 h-3.5"></i>
                         </span>
-                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Search requester or item..."
+                        @if(request('tab')) <input type="hidden" name="tab" value="{{ request('tab') }}"> @endif
+                        <input type="text" name="search" value="{{ request('search') }}" aria-label="Search asset requests" placeholder="Search requester or item..."
                             class="h-9 w-60 sm:w-64 rounded-lg border border-gray-200 bg-gray-50 pl-8 pr-3 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition">
                     </div>
 
                     @php $activeCount = request('status') ? 1 : 0; @endphp
 
                     <div class="relative" @click.away="filterOpen = false">
-                        <button type="button" @click="filterOpen = !filterOpen"
+                        <button type="button" @click="filterOpen = !filterOpen" @keydown.escape="filterOpen = false" :aria-expanded="filterOpen.toString()" aria-controls="asset-request-filters"
                             class="relative inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
                             <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
                             Filters
@@ -66,7 +68,7 @@
                             @endif
                         </button>
 
-                        <div x-show="filterOpen"
+                        <div id="asset-request-filters" x-show="filterOpen"
                             x-transition
                             class="absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-800 dark:bg-gray-900"
                             style="display: none;">
@@ -115,19 +117,21 @@
             <table class="min-w-full text-xs">
                 <thead>
                     <tr class="border-y border-gray-100 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-800/30">
-                        <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">User / Requester</th>
+                        @if($isStaff)
+                            <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">Requester</th>
+                        @endif
                         <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">Requested Item</th>
                         <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">Status</th>
                         <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">Date Requested</th>
-                        <th class="px-4 py-2.5 text-end font-medium text-gray-500 dark:text-gray-400">Actions / Process</th>
+                        <th class="px-4 py-2.5 text-end font-medium text-gray-500 dark:text-gray-400">{{ $isStaff ? 'Action' : 'Processed By' }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                     @forelse($requests as $r)
                         <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
-                            <td class="px-4 py-2.5 font-medium text-gray-900 dark:text-white">
-                                {{ $r->user?->name ?? 'Unknown User' }}
-                            </td>
+                            @if($isStaff)
+                                <td class="px-4 py-2.5 font-medium text-gray-900 dark:text-white">{{ $r->user?->name ?? 'Unknown User' }}</td>
+                            @endif
                             <td class="px-4 py-2.5">
                                 <div class="flex flex-col">
                                     <span class="font-medium text-gray-800 dark:text-gray-200">{{ $r->requestable_name }}</span>
@@ -141,7 +145,7 @@
                                 {{ $r->created_at->format('d M Y, H:i') }}
                             </td>
                             <td class="px-4 py-2.5 text-end">
-                                @if($r->status === 'pending')
+                                @if($isStaff && $r->status === 'pending')
                                     <form action="{{ route('asset-requests.process', $r) }}" method="POST" class="inline-flex items-center gap-1.5 justify-end">
                                         @csrf
                                         <button name="action" value="approve" type="submit"
@@ -154,19 +158,19 @@
                                         </button>
                                     </form>
                                 @else
-                                    <span class="text-[11px] text-gray-400 italic">Processed by {{ $r->processedBy?->name ?? 'System' }}</span>
+                                    <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $r->processedBy?->name ?? ($r->status === 'pending' ? 'Awaiting review' : 'System') }}</span>
                                 @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-8 text-center">
+                            <td colspan="{{ $isStaff ? 5 : 4 }}" class="px-4 py-8 text-center">
                                 <div class="flex flex-col items-center justify-center space-y-1.5">
                                     <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
                                         <i data-lucide="inbox" class="w-5 h-5"></i>
                                     </div>
                                     <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">No asset requests found</p>
-                                    <p class="text-[11px] text-gray-400 dark:text-gray-500">Asset requests submitted by users will appear here for processing.</p>
+                                    <p class="text-[11px] text-gray-400 dark:text-gray-500">{{ $isStaff ? 'Requests submitted by users will appear here.' : 'Browse the catalog to submit your first request.' }}</p>
                                 </div>
                             </td>
                         </tr>
