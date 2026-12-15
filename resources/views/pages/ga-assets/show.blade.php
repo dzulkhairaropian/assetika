@@ -1,11 +1,21 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="space-y-6" x-data="{ activeTab: 'details', checkoutOpen: false, checkinOpen: false, maintOpen: false, renewTaxOpen: false }">
+    @php
+        $statusColor = match (strtolower((string) $asset->status)) {
+            'available' => 'success',
+            'deployed', 'in use' => 'primary',
+            'in repair' => 'warning',
+            default => 'secondary',
+        };
+        $taxDue = $asset->vehicle?->tax_due_date && $asset->vehicle->tax_due_date <= today()->addDays(30);
+        $warrantyExpiring = $asset->warranty_expiry_date && $asset->warranty_expiry_date->between(today(), today()->addDays(30));
+    @endphp
+    <div class="space-y-4" x-data="{ activeTab: 'details', checkoutOpen: false, checkinOpen: false, maintOpen: false, renewTaxOpen: false }">
         <x-common.page-breadcrumb pageTitle="General Affairs Asset Details" :items="[['label' => 'GA Assets', 'url' => route('ga-assets.index')]]" />
 
         <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
-            Detailed specification, assignment history, maintenance, and vehicle data for physical GA asset {{ $asset->asset_code }}.
+            Asset specifications, assignment history, maintenance, and vehicle records.
         </p>
 
         @if(session('success'))
@@ -13,53 +23,53 @@
         @endif
 
         <!-- Header Card -->
-        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 lg:p-5">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div class="flex items-center gap-3.5">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-brand-500 dark:bg-brand-500/10">
-                        <i data-lucide="briefcase" class="h-6 w-6"></i>
+        <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+            <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                <div class="flex min-w-0 items-center gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-500 dark:bg-brand-500/10">
+                        <i data-lucide="briefcase" class="h-5 w-5"></i>
                     </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h2 class="text-xl font-bold text-gray-900 dark:text-white">{{ $asset->asset_code }}</h2>
-                             @php
-                                   $color = optional($asset->statusObject)->color;
-                                   $icon = optional($asset->statusObject)->icon;
-                                   $iconHtml = $icon ? new \Illuminate\Support\HtmlString("<i data-lucide='{$icon}' class='w-3 h-3'></i>") : null;
-                                   $statusName = optional($asset->statusObject)->name;
-                               @endphp
-                               <x-ui.badge :color="$color" variant="light" size="sm" :startIcon="$iconHtml">{{ $statusName }}</x-ui.badge>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="font-mono text-xl font-semibold text-gray-900 dark:text-white">{{ $asset->asset_code }}</h1>
+                            <x-ui.badge :color="$statusColor" variant="light" size="sm">{{ $asset->status }}</x-ui.badge>
+                            @if($taxDue)
+                                <x-ui.badge color="warning" variant="light" size="sm" lucideIcon="alert-triangle">Vehicle Tax Due</x-ui.badge>
+                            @endif
+                            @if($warrantyExpiring)
+                                <x-ui.badge color="info" variant="light" size="sm" lucideIcon="shield-alert">Warranty Expiring</x-ui.badge>
+                            @endif
                         </div>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $asset->name }} • {{ $asset->brand }} {{ $asset->model }} • Qty: {{ $asset->qty }}</p>
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $asset->name }} · {{ $asset->category?->name ?? 'General' }} · Qty {{ $asset->qty }}@if($asset->vehicle?->license_plate) · {{ $asset->vehicle->license_plate }}@endif</p>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 xl:border-t-0 xl:pt-0 dark:border-gray-800">
                     <a href="{{ route('ga-assets.edit', $asset) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800">
                         <i data-lucide="edit-3" class="h-3.5 w-3.5"></i>
                         Edit
                     </a>
                     
                     @if($asset->status === 'Available')
-                        <button type="button" @click="checkoutOpen = true" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-success-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-success-600">
+                        <button type="button" @click="checkoutOpen = true" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-600">
                             <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
                             Checkout
                         </button>
                     @elseif(in_array($asset->status, ['Deployed', 'In Use', 'In Repair']))
-                        <button type="button" @click="checkinOpen = true" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-warning-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-warning-600">
+                        <button type="button" @click="checkinOpen = true" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-600">
                             <i data-lucide="log-in" class="h-3.5 w-3.5"></i>
                             Checkin
                         </button>
                     @endif
                     
                     @if($asset->vehicle)
-                        <button type="button" @click="renewTaxOpen = true" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-700">
+                        <button type="button" @click="renewTaxOpen = true" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800">
                             <i data-lucide="file-text" class="h-3.5 w-3.5"></i>
-                            Perpanjang STNK / Kaleng
+                            Renew Vehicle Tax
                         </button>
                     @endif
 
-                    <button type="button" @click="maintOpen = true" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-600">
+                    <button type="button" @click="maintOpen = true" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
                         <i data-lucide="wrench" class="h-3.5 w-3.5"></i>
                         Maintenance
                     </button>
@@ -74,7 +84,7 @@
                 <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                     <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">Current Assignment</h3>
                     @if($asset->currentHolder)
-                        <div class="space-y-3">
+                        <div class="space-y-2">
                             <div class="flex items-center gap-2.5">
                                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
                                     <i data-lucide="user" class="h-4 w-4"></i>
@@ -87,21 +97,19 @@
                             @php
                                 $lastAssignment = $asset->assignments->whereNull('returned_at')->first();
                             @endphp
-                            <div class="grid grid-cols-2 gap-3 border-t border-gray-100 pt-3 dark:border-gray-800">
-                                <div class="col-span-2">
+                            <div class="border-t border-gray-100 pt-2 dark:border-gray-800">
+                                <div>
                                     <p class="text-[10px] font-medium uppercase text-gray-400">Assigned at</p>
-                                    <p class="text-xs font-medium text-gray-800 dark:text-gray-205">
+                                    <p class="text-xs font-medium text-gray-800 dark:text-gray-200">
                                         {{ $lastAssignment && $lastAssignment->assigned_at ? $lastAssignment->assigned_at->format('d M Y, H:i') : '-' }}
                                     </p>
                                 </div>
                             </div>
                         </div>
                     @else
-                        <div class="flex flex-col items-center justify-center py-5 text-center">
-                            <div class="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                <i data-lucide="user-minus" class="h-5 w-5"></i>
-                            </div>
-                            <p class="text-xs text-gray-400 italic">Not currently assigned</p>
+                        <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                            <i data-lucide="user-minus" aria-hidden="true" class="h-4 w-4"></i>
+                            <span>Not currently assigned</span>
                         </div>
                     @endif
                 </div>
@@ -124,7 +132,7 @@
                         </div>
                         <div class="flex items-center justify-between text-xs">
                             <span class="text-gray-500">Warranty Expiry</span>
-                            <span class="font-medium {{ $asset->warranty_expiry_date?->isPast() ? 'text-red-650 dark:text-red-400' : 'font-medium text-gray-900 dark:text-white' }}">
+                            <span class="font-medium {{ $asset->warranty_expiry_date?->isPast() ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-white' }}">
                                 {{ $asset->warranty_expiry_date?->format('d M Y') ?? '-' }}
                             </span>
                         </div>
@@ -164,9 +172,9 @@
                     </div>
 
                     <!-- Tabs Content -->
-                    <div class="p-4 sm:p-5">
+                    <div class="p-4">
                         <!-- Details Tab -->
-                        <div x-show="activeTab === 'details'" class="space-y-6" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-1">
+                        <div x-show="activeTab === 'details'" class="space-y-4" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-1">
                             <!-- Product Info -->
                             <div>
                                 <h4 class="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -212,7 +220,7 @@
 
                         <!-- Tab: Vehicle Specifications -->
                         @if($asset->vehicle)
-                            <div x-show="activeTab === 'vehicle'" class="space-y-6" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-1">
+                            <div x-show="activeTab === 'vehicle'" class="space-y-4" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-1">
                                 <h4 class="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400">
                                     Vehicle Technical Data
                                 </h4>
@@ -234,11 +242,11 @@
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->vehicle->fuel_consumption ? $asset->vehicle->fuel_consumption . ' km/l' : '-' }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Jatuh Tempo Pajak STNK (1 Thn)</p>
+                                        <p class="text-[10px] font-medium uppercase text-gray-400">Annual Vehicle Tax Due</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->vehicle->tax_due_date ? $asset->vehicle->tax_due_date->format('d M Y') : '-' }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Jatuh Tempo Plat Kaleng (5 Thn)</p>
+                                        <p class="text-[10px] font-medium uppercase text-gray-400">License Plate Renewal Due</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->vehicle->plate_expiry_date ? $asset->vehicle->plate_expiry_date->format('d M Y') : '-' }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
@@ -286,7 +294,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="px-4 py-8 text-center text-gray-400">No movement history.</td>
+                                                <td colspan="5" class="px-4 py-8 text-center text-gray-400">No movement history.</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -458,44 +466,44 @@
             </div>
         </div>
 
-        <!-- Modal Renewal STNK / Kaleng / Pajak -->
+        <!-- Vehicle tax and plate renewal modal -->
         @if($asset->vehicle)
         <div x-show="renewTaxOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" style="display: none;">
             <div class="bg-white dark:bg-gray-900 rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl border border-gray-200 dark:border-gray-800" @click.away="renewTaxOpen = false">
-                <h3 class="text-base font-bold text-gray-900 dark:text-white">Perpanjangan STNK / Plat Kaleng / Pajak</h3>
+                <h3 class="text-base font-bold text-gray-900 dark:text-white">Renew Vehicle Tax or Plate</h3>
                 <form action="{{ route('ga-assets.renew-tax', $asset) }}" method="POST" class="space-y-3.5">
                     @csrf
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Jenis Perpanjangan <span class="text-error-500">*</span></label>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Renewal Type <span class="text-error-500">*</span></label>
                         <select name="renewal_type" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white">
-                            <option value="tax">Pajak Tahunan STNK (1 Tahun)</option>
-                            <option value="plate">Plat Kaleng (5 Tahun)</option>
-                            <option value="both">Pajak Tahunan & Plat Kaleng (5 Tahun)</option>
+                            <option value="tax">Annual vehicle tax (1 year)</option>
+                            <option value="plate">License plate (5 years)</option>
+                            <option value="both">Vehicle tax and plate</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tgl Jatuh Tempo Pajak Baru (1 Thn)</label>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">New Tax Due Date</label>
                         <input type="date" name="tax_due_date" value="{{ $asset->vehicle->tax_due_date ? $asset->vehicle->tax_due_date->copy()->addYear()->format('Y-m-d') : date('Y-m-d', strtotime('+1 year')) }}" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tgl Jatuh Tempo Kaleng Baru (5 Thn)</label>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">New Plate Expiry Date</label>
                         <input type="date" name="plate_expiry_date" value="{{ ($asset->vehicle->plate_expiry_date ?? $asset->vehicle->tax_due_date) ? ($asset->vehicle->plate_expiry_date ?? $asset->vehicle->tax_due_date)->copy()->addYears(5)->format('Y-m-d') : date('Y-m-d', strtotime('+5 years')) }}" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nomor STNK Baru (Opsional)</label>
-                        <input type="text" name="stnk_number" value="{{ $asset->vehicle->stnk_number }}" placeholder="Nomor STNK" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">New Registration Number (Optional)</label>
+                        <input type="text" name="stnk_number" value="{{ $asset->vehicle->stnk_number }}" placeholder="Registration number" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Biaya Perpanjangan (Rp)</label>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Renewal Cost (Rp)</label>
                         <input type="number" name="cost" placeholder="e.g. 1500000" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Catatan</label>
-                        <textarea name="notes" rows="2" placeholder="Nomor resi Samsat, lokasi pengurusan..." class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent p-2.5 text-xs dark:bg-gray-900 dark:text-white"></textarea>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Notes</label>
+                        <textarea name="notes" rows="2" placeholder="Receipt number or processing details..." class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent p-2.5 text-xs dark:bg-gray-900 dark:text-white"></textarea>
                     </div>
                     <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" @click="renewTaxOpen = false" class="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 dark:border-gray-700 dark:text-gray-300">Batal</button>
-                        <button type="submit" class="rounded-lg bg-blue-600 text-white px-4 py-2 text-xs font-semibold hover:bg-blue-700">Simpan Perpanjangan</button>
+                        <button type="button" @click="renewTaxOpen = false" class="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 dark:border-gray-700 dark:text-gray-300">Cancel</button>
+                        <button type="submit" class="rounded-lg bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-600">Save Renewal</button>
                     </div>
                 </form>
             </div>

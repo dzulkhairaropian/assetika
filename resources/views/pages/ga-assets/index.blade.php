@@ -7,7 +7,7 @@
         toggleAll() {
             this.selectAll = !this.selectAll;
             if (this.selectAll) {
-                this.selectedItems = Array.from(document.querySelectorAll('.row-checkbox')).map(el => JSON.parse(el.dataset.asset));
+                this.selectedItems = Array.from(document.querySelectorAll('.row-checkbox')).map(el => ({ id: Number(el.value) }));
             } else {
                 this.selectedItems = [];
             }
@@ -35,58 +35,22 @@
             <x-ui.alert variant="error" message="{{ session('error') }}" />
         @endif
 
-        {{-- Vehicle Tax / Warranty Alert Banners --}}
+        {{-- Actionable vehicle tax and warranty alerts --}}
         @if(($taxDueVehiclesCount ?? 0) > 0 || ($warrantyExpiringCount ?? 0) > 0)
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="flex flex-wrap gap-2" aria-label="GA asset alerts">
                 @if(($taxDueVehiclesCount ?? 0) > 0)
-                    <div class="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 dark:border-amber-900/30 dark:bg-amber-500/10 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white">
-                                    <i data-lucide="truck" class="w-3.5 h-3.5"></i>
-                                </div>
-                                <h4 class="text-xs font-bold text-amber-800 dark:text-amber-300">Pajak Kendaraan Jatuh Tempo ({{ $taxDueVehiclesCount }})</h4>
-                            </div>
-                            <a href="{{ route('ga-assets.index', ['filter' => 'tax_due']) }}" class="text-[11px] font-semibold text-amber-800 underline hover:text-amber-900">Filter List</a>
-                        </div>
-                        <div class="flex flex-wrap gap-1.5 pt-1">
-                            @foreach($taxDueVehicles->take(5) as $v)
-                                @if($v->asset)
-                                    <a href="{{ route('ga-assets.show', $v->asset) }}" class="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-amber-900 shadow-xs border border-amber-200 hover:bg-amber-100 dark:bg-gray-900 dark:text-amber-300 dark:border-amber-800">
-                                        <span>{{ $v->license_plate ?: $v->asset->asset_code }}</span>
-                                        <span class="text-[10px] text-gray-500 font-mono">({{ $v->tax_due_date ? $v->tax_due_date->format('d M Y') : '-' }})</span>
-                                    </a>
-                                @endif
-                            @endforeach
-                            @if($taxDueVehiclesCount > 5)
-                                <span class="text-[10px] text-amber-700 self-center">+{{ $taxDueVehiclesCount - 5 }} lainnya</span>
-                            @endif
-                        </div>
-                    </div>
+                    <a href="{{ route('ga-assets.index', ['filter' => 'tax_due']) }}" class="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 dark:border-amber-900/40 dark:bg-amber-500/10 dark:text-amber-300">
+                        <i data-lucide="truck" aria-hidden="true" class="h-4 w-4"></i>
+                        <span><strong>{{ $taxDueVehiclesCount }}</strong> vehicle taxes due or overdue</span>
+                        <i data-lucide="arrow-right" aria-hidden="true" class="h-3.5 w-3.5"></i>
+                    </a>
                 @endif
                 @if(($warrantyExpiringCount ?? 0) > 0)
-                    <div class="rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 dark:border-blue-900/30 dark:bg-blue-500/10 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-500 text-white">
-                                    <i data-lucide="shield-off" class="w-3.5 h-3.5"></i>
-                                </div>
-                                <h4 class="text-xs font-bold text-blue-800 dark:text-blue-300">Garansi Aset GA Expiring ({{ $warrantyExpiringCount }})</h4>
-                            </div>
-                            <a href="{{ route('ga-assets.index', ['filter' => 'warranty_expiring']) }}" class="text-[11px] font-semibold text-blue-800 underline hover:text-blue-900">Filter List</a>
-                        </div>
-                        <div class="flex flex-wrap gap-1.5 pt-1">
-                            @foreach($warrantyExpiringAssets->take(5) as $item)
-                                <a href="{{ route('ga-assets.show', $item) }}" class="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-blue-900 shadow-xs border border-blue-200 hover:bg-blue-100 dark:bg-gray-900 dark:text-blue-300 dark:border-blue-800">
-                                    <span>{{ $item->asset_code }} - {{ Str::limit($item->name, 15) }}</span>
-                                    <span class="text-[10px] text-gray-500 font-mono">({{ $item->warranty_expiry_date ? $item->warranty_expiry_date->format('d M Y') : '-' }})</span>
-                                </a>
-                            @endforeach
-                            @if($warrantyExpiringCount > 5)
-                                <span class="text-[10px] text-blue-700 self-center">+{{ $warrantyExpiringCount - 5 }} lainnya</span>
-                            @endif
-                        </div>
-                    </div>
+                    <a href="{{ route('ga-assets.index', ['filter' => 'warranty_expiring']) }}" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-900 transition-colors hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-blue-900/40 dark:bg-blue-500/10 dark:text-blue-300">
+                        <i data-lucide="shield-alert" aria-hidden="true" class="h-4 w-4"></i>
+                        <span><strong>{{ $warrantyExpiringCount }}</strong> warranties expiring within 30 days</span>
+                        <i data-lucide="arrow-right" aria-hidden="true" class="h-3.5 w-3.5"></i>
+                    </a>
                 @endif
             </div>
         @endif
@@ -126,12 +90,13 @@
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <form action="{{ route('ga-assets.index') }}" method="GET" class="flex flex-wrap items-center gap-2" x-data="{ filterOpen: false }">
                         @if(request('per_page')) <input type="hidden" name="per_page" value="{{ request('per_page') }}"> @endif
+                        @if(in_array(request('filter'), ['tax_due', 'warranty_expiring'], true)) <input type="hidden" name="filter" value="{{ request('filter') }}"> @endif
 
                         <div class="relative flex items-center">
                             <span class="absolute left-2.5 text-gray-400 pointer-events-none">
                                 <i data-lucide="search" class="w-3.5 h-3.5"></i>
                             </span>
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search code, asset name, plate..."
+                            <input type="text" name="search" value="{{ request('search') }}" aria-label="Search GA assets" placeholder="Search code, asset name, plate..."
                                 class="h-9 w-60 sm:w-64 rounded-lg border border-gray-200 bg-gray-50/70 pl-8 pr-3 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 dark:focus:bg-gray-900 transition-all">
                         </div>
 
@@ -139,10 +104,11 @@
                             $activeCount = 0;
                             if (request('category_id')) $activeCount++;
                             if (request('status')) $activeCount++;
+                            if (in_array(request('filter'), ['tax_due', 'warranty_expiring'], true)) $activeCount++;
                         @endphp
 
                         <div class="relative" @click.away="filterOpen = false">
-                            <button type="button" @click="filterOpen = !filterOpen"
+                            <button type="button" @click="filterOpen = !filterOpen" @keydown.escape="filterOpen = false" :aria-expanded="filterOpen.toString()" aria-controls="ga-asset-filters"
                                 class="relative inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
                                 <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
                                 Filters
@@ -151,7 +117,7 @@
                                 @endif
                             </button>
 
-                            <div x-show="filterOpen" x-transition
+                            <div id="ga-asset-filters" x-show="filterOpen" x-transition
                                 class="absolute left-0 top-full z-50 mt-2 w-80 rounded-xl border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-800 dark:bg-gray-900"
                                 style="display: none;">
                                 <div class="flex items-center justify-between mb-3 border-b border-gray-100 pb-2 dark:border-gray-800">
@@ -213,9 +179,9 @@
                             <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">
                                 <label class="flex cursor-pointer items-center select-none">
                                     <div class="relative">
-                                        <input type="checkbox" :checked="selectAll" @click="toggleAll()" class="sr-only">
+                                        <input type="checkbox" aria-label="Select all GA assets" :checked="selectAll" @click="toggleAll()" class="peer sr-only">
                                         <div :class="selectAll ? 'border-brand-500 bg-brand-500' : 'bg-transparent border-gray-300 dark:border-gray-700'"
-                                            class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition">
+                                            class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2">
                                             <span :class="selectAll ? '' : 'opacity-0'">
                                                 <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                     <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -250,23 +216,27 @@
                                 if ($statusSlug === 'available') {
                                     $color = 'success';
                                 } elseif ($statusSlug === 'deployed') {
-                                    $color = 'brand';
+                                    $color = 'primary';
                                 } elseif (in_array($statusSlug, ['in repair', 'maintenance'])) {
                                     $color = 'warning';
                                 } else {
-                                    $color = 'gray';
+                                    $color = 'secondary';
                                 }
+                                $taxDue = $asset->vehicle?->tax_due_date && $asset->vehicle->tax_due_date <= today()->addDays(30);
+                                $warrantyExpiring = $asset->warranty_expiry_date && $asset->warranty_expiry_date->between(today(), today()->addDays(30));
                             @endphp
                             <tr class="hover:bg-gray-50/80 dark:hover:bg-white/[0.02] transition-colors duration-150">
                                 <td class="px-4 py-2.5">
                                     <label class="flex cursor-pointer items-center select-none">
                                         <div class="relative">
                                             <input type="checkbox"
+                                                value="{{ $asset->id }}"
+                                                aria-label="Select GA asset {{ $asset->asset_code }}"
                                                 :checked="selectedItems.some(a => a.id === {{ $asset->id }})"
                                                 @click="toggleItem({ id: {{ $asset->id }} })"
-                                                class="row-checkbox sr-only">
+                                                class="row-checkbox peer sr-only">
                                             <div :class="selectedItems.some(a => a.id === {{ $asset->id }}) ? 'border-brand-500 bg-brand-500' : 'bg-transparent border-gray-300 dark:border-gray-700'"
-                                                class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition">
+                                                class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2">
                                                 <span :class="selectedItems.some(a => a.id === {{ $asset->id }}) ? '' : 'opacity-0'">
                                                     <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                         <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -284,7 +254,7 @@
                                 <td class="px-4 py-2.5 whitespace-nowrap">
                                     <div class="flex flex-col">
                                         <span class="font-bold text-gray-900 dark:text-white">{{ $asset->name }}</span>
-                                        <span class="text-[11px] text-gray-400">{{ $asset->brand ?? '' }} {{ $asset->model ?? '' }}</span>
+                                        <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ trim(($asset->brand ?? '').' '.($asset->model ?? '')) ?: ($asset->vehicle?->license_plate ?? 'GA asset') }} · Qty {{ $asset->qty }}</span>
                                     </div>
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap">
@@ -294,20 +264,25 @@
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap">
                                     <x-ui.badge :color="$color" variant="light" size="sm">{{ $asset->status }}</x-ui.badge>
+                                    @if($taxDue)
+                                        <span class="mt-1 block text-[11px] font-medium text-amber-700 dark:text-amber-400">Tax due {{ $asset->vehicle->tax_due_date->format('d M Y') }}</span>
+                                    @elseif($warrantyExpiring)
+                                        <span class="mt-1 block text-[11px] font-medium text-blue-700 dark:text-blue-400">Warranty due {{ $asset->warranty_expiry_date->format('d M Y') }}</span>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap font-mono text-gray-700 dark:text-gray-300">
-                                    {{ $asset->purchase_price ? 'Rp ' . number_format($asset->purchase_price, 0, ',', '.') : '—' }}
+                                    {{ $asset->purchase_price !== null ? 'Rp '.number_format($asset->purchase_price, 0, ',', '.') : '—' }}
                                 </td>
                                 <td class="px-4 py-2.5 text-end whitespace-nowrap">
                                     <div class="flex items-center justify-end gap-1.5">
                                         <a href="{{ route('ga-assets.show', $asset) }}"
                                            class="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-gray-200 bg-white text-gray-500 shadow-xs hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400 transition"
-                                           title="View Details">
+                                           title="View Details" aria-label="View {{ $asset->asset_code }}">
                                             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                                         </a>
                                         <a href="{{ route('ga-assets.edit', $asset) }}"
                                            class="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-gray-200 bg-white text-gray-500 shadow-xs hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400 transition"
-                                           title="Edit Asset">
+                                           title="Edit Asset" aria-label="Edit {{ $asset->asset_code }}">
                                             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                         </a>
                                     </div>
@@ -337,8 +312,8 @@
                     <select onchange="const url = new URL(window.location.href); url.searchParams.set('per_page', this.value); url.searchParams.set('page', 1); window.location.href = url.toString();"
                         class="h-8 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-700 focus:border-brand-500 focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
                         <option value="10" {{ request('per_page') == 10 ? 'selected' : '' }}>10</option>
-                        <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25</option>
-                        <option value="50" {{ request('per_page', 50) == 50 ? 'selected' : '' }}>50</option>
+                        <option value="25" {{ request('per_page', 25) == 25 ? 'selected' : '' }}>25</option>
+                        <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50</option>
                         <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100</option>
                     </select>
                 </div>

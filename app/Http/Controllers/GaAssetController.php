@@ -16,14 +16,18 @@ class GaAssetController extends Controller
 {
     public function index(Request $request)
     {
-        $query = GaAsset::with(['category', 'subcategory', 'currentHolder']);
+        $query = GaAsset::with(['category', 'subcategory', 'currentHolder', 'vehicle']);
+        $withinWarrantyWindow = fn ($assets) => $assets
+            ->whereDate('warranty_expiry_date', '>=', today())
+            ->whereDate('warranty_expiry_date', '<=', today()->addDays(30));
 
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%$search%")
                     ->orWhere('asset_code', 'like', "%$search%")
-                    ->orWhere('serial_number', 'like', "%$search%");
+                    ->orWhere('serial_number', 'like', "%$search%")
+                    ->orWhereHas('vehicle', fn ($vehicle) => $vehicle->where('license_plate', 'like', "%$search%"));
             });
         }
 
@@ -40,7 +44,7 @@ class GaAssetController extends Controller
                 $v->whereNotNull('tax_due_date')->where('tax_due_date', '<=', now()->addDays(30));
             });
         } elseif ($request->get('filter') === 'warranty_expiring') {
-            $query->whereNotNull('warranty_expiry_date')->where('warranty_expiry_date', '<=', now()->addDays(30));
+            $withinWarrantyWindow($query);
         }
 
         $sortBy = $request->input('sort_by');
@@ -60,21 +64,20 @@ class GaAssetController extends Controller
             $query->latest()->orderByDesc('id');
         }
 
-        $assets = $query->paginate(25)->withQueryString();
+        $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100], true)
+            ? (int) $request->input('per_page')
+            : 25;
+        $assets = $query->paginate($perPage)->withQueryString();
         $categories = GaAssetCategory::all();
 
-        $taxDueVehicles = GaAssetVehicle::with('asset')
+        $taxDueVehiclesCount = GaAssetVehicle::query()
             ->whereNotNull('tax_due_date')
             ->where('tax_due_date', '<=', now()->addDays(30))
-            ->get();
-        $taxDueVehiclesCount = $taxDueVehicles->count();
+            ->count();
 
-        $warrantyExpiringAssets = GaAsset::whereNotNull('warranty_expiry_date')
-            ->where('warranty_expiry_date', '<=', now()->addDays(30))
-            ->get();
-        $warrantyExpiringCount = $warrantyExpiringAssets->count();
+        $warrantyExpiringCount = $withinWarrantyWindow(GaAsset::query())->count();
 
-        return view('pages.ga-assets.index', compact('assets', 'categories', 'taxDueVehiclesCount', 'warrantyExpiringCount', 'taxDueVehicles', 'warrantyExpiringAssets'));
+        return view('pages.ga-assets.index', compact('assets', 'categories', 'taxDueVehiclesCount', 'warrantyExpiringCount'));
     }
 
     public function create()
@@ -361,9 +364,9 @@ class GaAssetController extends Controller
 
         if (! empty($validated['cost']) && $validated['cost'] > 0) {
             $typeLabel = match ($validated['renewal_type']) {
-                'tax' => 'Perpanjangan Pajak STNK (1 Thn)',
-                'plate' => 'Perpanjangan Plat/Kaleng (5 Thn)',
-                'both' => 'Perpanjangan Pajak & Plat Kaleng (5 Thn)',
+                'tax' => 'Annual vehicle tax renewal',
+                'plate' => 'License plate renewal',
+                'both' => 'Vehicle tax and plate renewal',
             };
             $asset->maintenanceLogs()->create([
                 'type' => 'Routine',
@@ -374,7 +377,7 @@ class GaAssetController extends Controller
             ]);
         }
 
-        return redirect()->route('ga-assets.show', $asset)->with('success', 'Perpanjangan STNK / Pajak / Plat Kaleng berhasil dicatat.');
+        return redirect()->route('ga-assets.show', $asset)->with('success', 'Vehicle renewal recorded successfully.');
     }
 
     public function getSubcategoriesAjax(Request $request)

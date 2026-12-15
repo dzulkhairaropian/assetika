@@ -8,17 +8,18 @@ class GaAssetVehicle extends Model
 {
     protected $fillable = [
         'asset_id',
-        'plate_number',
+        'license_plate',
         'chassis_number',
         'engine_number',
-        'vehicle_type',
-        'fuel_type',
+        'bpkb_number',
+        'stnk_number',
         'tax_due_date',
         'plate_expiry_date',
         'last_service_date',
+        'last_odometer',
+        'insurance_policy_number',
         'insurance_expiry_date',
         'fuel_consumption',
-        'notes',
     ];
 
     protected $casts = [
