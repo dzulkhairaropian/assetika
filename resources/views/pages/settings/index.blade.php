@@ -15,10 +15,9 @@
             <x-ui.alert variant="error" message="{{ session('error') }}" />
         @endif
 
-        <form action="{{ route('settings.update') }}" method="POST" enctype="multipart/form-data" class="grid gap-6 xl:grid-cols-[minmax(0,1.75fr)_380px]">
-            @csrf
-
-            <div class="space-y-6">
+        <div class="grid gap-6 xl:grid-cols-[minmax(0,1.75fr)_380px]">
+            <form id="branding-settings" action="{{ route('settings.update') }}" method="POST" enctype="multipart/form-data" class="min-w-0 space-y-6">
+                @csrf
                 <!-- System & Organization Branding Card -->
                 <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 space-y-6">
                     <div>
@@ -67,6 +66,8 @@
                                     class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200" />
                                 @error('footer_text') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                             </div>
+
+                            @include('pages.settings._brand-color')
                         </div>
                     </div>
                 </div>
@@ -175,7 +176,7 @@
 	                        </div>
 	                    </div>
 	                </div>
-            </div>
+            </form>
 
 	            <!-- Actions Sidebar Card -->
 	            <div class="space-y-6">
@@ -185,7 +186,7 @@
 	                        Save Configuration
 	                    </h3>
 	                    <div class="space-y-3">
-	                        <button type="submit" class="inline-flex w-full justify-center items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-600 active:scale-[0.98] transition">
+	                        <button type="submit" form="branding-settings" class="inline-flex w-full justify-center items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-xs font-semibold text-on-brand shadow-sm hover:bg-brand-hover active:scale-[0.98] transition">
 	                            <i data-lucide="check-circle" class="w-4 h-4"></i>
 	                            Save Settings & Branding
 	                        </button>
@@ -226,6 +227,6 @@
 	                    </div>
 	                </div>
 	            </div>
-        </form>
+        </div>
     </div>
 @endsection

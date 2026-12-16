@@ -15,7 +15,7 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
-    // Server-rendered chart palettes and native color inputs need a literal hex value.
+    // Default for new installations and the reset control in System Settings.
     'brand_color' => '#f96300',
 
     /*

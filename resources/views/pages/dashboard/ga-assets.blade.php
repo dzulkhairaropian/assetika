@@ -484,7 +484,7 @@
                     datasets: [{
                         label: 'Maintenance Cost',
                         data: @json($maintCategoryChart['data']),
-                        backgroundColor: @js(config('app.brand_color')),
+                        backgroundColor: @js(\App\Helpers\AppSetting::get('brand_color')),
                         borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 },
                         borderSkipped: false,
                         barThickness: 28,

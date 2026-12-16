@@ -41,20 +41,27 @@ class SettingController extends Controller
     {
         $validated = $request->validate([
             'app_name' => 'required|string|max:255',
+            'brand_color' => ['sometimes', 'required', 'string', 'regex:'.AppSetting::BRAND_PATTERN],
             'app_slogan' => 'nullable|string|max:255',
             'company_name' => 'nullable|string|max:255',
             'footer_text' => 'nullable|string|max:255',
             'logo_light' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'logo_dark' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'favicon' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp,ico|max:1024',
+        ], [
+            'brand_color.regex' => 'Enter a six-digit HEX color such as #F96300.',
         ]);
 
-        $settings = [
-            'app_name' => trim($validated['app_name']),
-            'app_slogan' => ! empty($validated['app_slogan']) ? trim($validated['app_slogan']) : '',
-            'company_name' => ! empty($validated['company_name']) ? trim($validated['company_name']) : '',
-            'footer_text' => ! empty($validated['footer_text']) ? trim($validated['footer_text']) : '',
-        ];
+        $settings = [];
+        foreach (['app_name', 'app_slogan', 'company_name', 'footer_text'] as $key) {
+            if (array_key_exists($key, $validated)) {
+                $settings[$key] = trim($validated[$key] ?? '');
+            }
+        }
+
+        if (isset($validated['brand_color'])) {
+            $settings['brand_color'] = strtolower($validated['brand_color']);
+        }
 
         if ($request->hasFile('logo_light')) {
             $path = $request->file('logo_light')->store('branding', 'public');

@@ -88,6 +88,11 @@ Key Characteristics:
 The palette uses a vivid orange primary accent over a neutral cool gray base.
 
 ### Primary
+
+Use **System Settings → General Application Settings → Primary Color** to change the accent for all users. Save the six-digit HEX value with **Save Settings & Branding**. The next page load applies the new palette to navigation, controls, sign-in and charts. Reset to default restores the palette below after saving.
+
+Use the brand tokens in the UI and `AppSetting::get('brand_color')` for server-rendered chart palettes. The application generates matching light and dark shades and selects a contrasting button label.
+
 - **Assetika Orange** (#f96300): Used for primary call-to-action buttons, active navigation states, selected tabs, and interactive highlights.
 
 ### Neutral

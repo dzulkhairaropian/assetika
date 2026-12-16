@@ -2,8 +2,8 @@
 
 @section('content')
     @php
-        $finColors = [config('app.brand_color'), '#12b76a', '#3b82f6', '#06b6d4', '#8b5cf6'];
-        $finDeptColors = [config('app.brand_color'), '#22c55e', '#3b82f6', '#8b5cf6', '#06b6d4', '#ec4899', '#f59e0b'];
+        $finColors = [\App\Helpers\AppSetting::get('brand_color'), '#12b76a', '#3b82f6', '#06b6d4', '#8b5cf6'];
+        $finDeptColors = [\App\Helpers\AppSetting::get('brand_color'), '#22c55e', '#3b82f6', '#8b5cf6', '#06b6d4', '#ec4899', '#f59e0b'];
     @endphp
 <div class="space-y-3">
 

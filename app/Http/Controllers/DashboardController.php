@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\AppSetting;
 use App\Models\Asset;
 use App\Models\AssetCheckout;
 use App\Models\AssetMaintenance;
@@ -121,7 +122,7 @@ class DashboardController extends Controller
         // Chart Data 1: Status Distribution with Category filter
         $statusColorsPalette = [
             'Ready to Deploy' => '#12b76a', // Emerald Green
-            'Deployed' => config('app.brand_color'), // Primary accent
+            'Deployed' => AppSetting::get('brand_color'), // Primary accent
             'Borrowed' => '#8b5cf6',        // Purple
             'Service' => '#f79009',         // Amber
             'In Repair' => '#f59e0b',       // Amber
@@ -160,7 +161,7 @@ class DashboardController extends Controller
 
         // Chart Data 2: Department with most assets by Category
         $deptDataByCategory = [];
-        $deptColorsList = [config('app.brand_color'), '#12b76a', '#3b82f6', '#8b5cf6', '#06b6d4', '#ec4899', '#f43f5e', '#14b8a6', '#6366f1', '#d97706'];
+        $deptColorsList = [AppSetting::get('brand_color'), '#12b76a', '#3b82f6', '#8b5cf6', '#06b6d4', '#ec4899', '#f43f5e', '#14b8a6', '#6366f1', '#d97706'];
 
         $deptOverall = Department::withCount('assets')
             ->orderBy('assets_count', 'desc')
@@ -742,7 +743,7 @@ class DashboardController extends Controller
         $componentChartData = [
             'labels' => ['Ready in Stock', 'Installed on Asset', 'Under Repair', 'Retired / Scrapped'],
             'data' => [$readyComponents, $installedComponents, $serviceComponents, $scrappedComponents],
-            'colors' => ['#12b76a', config('app.brand_color'), '#f79009', '#ef4444'],
+            'colors' => ['#12b76a', AppSetting::get('brand_color'), '#f79009', '#ef4444'],
         ];
 
         $recentComponentInstallations = Component::with(['assignedAsset', 'category', 'product'])

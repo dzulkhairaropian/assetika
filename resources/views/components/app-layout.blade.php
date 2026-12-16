@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title }} | IT Support Tracker</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-brand-theme />
 </head>
 <body x-data="{ page: 'ecommerce', loaded: true, darkMode: JSON.parse(localStorage.getItem('darkMode') || 'false'), sidebarToggle: false, menuToggle: false }"
       x-init="

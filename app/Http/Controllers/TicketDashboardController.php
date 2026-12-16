@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\AppSetting;
 use App\Models\Asset;
 use App\Models\Category;
 use App\Models\Priority;
@@ -373,7 +374,7 @@ class TicketDashboardController extends Controller
         }
 
         return match ($color) {
-            'primary' => config('app.brand_color'),
+            'primary' => AppSetting::get('brand_color'),
             'success' => '#22c55e',
             'danger', 'error' => '#ef4444',
             'warning', 'orange' => '#f97316',
