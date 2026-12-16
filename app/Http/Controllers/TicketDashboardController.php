@@ -373,7 +373,7 @@ class TicketDashboardController extends Controller
         }
 
         return match ($color) {
-            'primary' => '#3b82f6',
+            'primary' => config('app.brand_color'),
             'success' => '#22c55e',
             'danger', 'error' => '#ef4444',
             'warning', 'orange' => '#f97316',

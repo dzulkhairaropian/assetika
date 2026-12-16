@@ -238,7 +238,7 @@
                         @foreach($deptChartData['labels'] as $index => $label)
                             @php
                                 $count = $deptChartData['data'][$index] ?? 0;
-                                $color = $deptChartData['colors'][$index] ?? '#465fff';
+                                $color = $deptChartData['colors'][$index] ?? config('app.brand_color');
                             @endphp
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background-color: {{ $color }}"></span>
@@ -255,7 +255,7 @@
         @php
             $productPie = $productDataByCategory['all'] ?? ['labels' => [], 'data' => []];
             $productPieTotal = array_sum($productPie['data'] ?? []);
-            $productPiePalette = ['#465fff', '#22d3ee', '#8b5cf6', '#f79009', '#12b76a'];
+            $productPiePalette = [config('app.brand_color'), '#22d3ee', '#8b5cf6', '#3b82f6', '#12b76a'];
         @endphp
         <div class="rounded-xl border border-gray-200/80 bg-white shadow-xs transition-colors duration-200 hover:border-brand-500/30 dark:border-gray-800/80 dark:bg-gray-900 flex flex-col justify-between h-full md:col-span-2 xl:col-span-1">
             <div class="flex items-center justify-between gap-5 p-4 pb-2 border-b border-gray-100 dark:border-gray-800/60">
@@ -656,6 +656,7 @@
 	        deptChartData: @json($deptChartData),
 	        deptDataByCategory: @json($deptDataByCategory),
 	        productDataByCategory: @json($productDataByCategory),
+	        productPiePalette: @json($productPiePalette),
 	        assetAgeDistribution: @json($assetAgeDistribution),
 	        vendorChartData: @json($vendorChartData),
 	        consumableChartData: @json($consumableChartData),

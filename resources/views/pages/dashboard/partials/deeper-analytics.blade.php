@@ -44,7 +44,7 @@
                             @foreach ($componentChartData['labels'] as $index => $label)
                                 @php
                                     $count = $componentChartData['data'][$index] ?? 0;
-                                    $color = $componentChartData['colors'][$index] ?? '#465fff';
+                                    $color = $componentChartData['colors'][$index] ?? config('app.brand_color');
                                 @endphp
                                 <div class="flex shrink-0 items-center gap-1.5">
                                     <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: {{ $color }}"></span>

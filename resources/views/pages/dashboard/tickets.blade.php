@@ -202,7 +202,7 @@
                         @foreach($chartStatusData['labels'] as $index => $label)
                             @php
                                 $count = $chartStatusData['data'][$index] ?? 0;
-                                $color = $chartStatusData['colors'][$index] ?? '#465fff';
+                                $color = $chartStatusData['colors'][$index] ?? config('app.brand_color');
                             @endphp
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background-color: {{ $color }}"></span>

@@ -17,14 +17,16 @@ Dokumen panduan arsitektur antarmuka (UI/UX) dan sistem desain **Assetika**. Gun
 
 ## 2. Palet Warna (Color Palette)
 
-Aplikasi menggunakan kombinasi warna netral dingin (*Cool Gray*) dengan warna aksen *Electric Indigo*.
+Aplikasi menggunakan kombinasi warna netral dingin (*Cool Gray*) dengan warna aksen *Assetika Orange*.
 
 ### Core Colors
 | Token / Variable | Hex Code (Light) | Dark Mode | Penggunaan |
 | :--- | :--- | :--- | :--- |
-| **Primary Accent (`brand-500`)** | `#465fff` | `#465fff` | Tombol utama, tab aktif, ring focus, ikon aktif |
-| **Primary Hover (`brand-600`)** | `#3641f5` | `#3641f5` | Hover state tombol utama |
-| **Primary Soft Tint (`brand-50`)**| `#f0f2ff` | `rgba(70,95,255,0.1)` | Background badge aktif, item terpilih, alert info |
+| **Primary Accent (`brand-500`)** | `#f96300` | `#f96300` | Tombol utama, tab aktif, ring focus, ikon aktif |
+| **Primary Hover (`brand-hover`)** | `#e95800` | `#e95800` | Hover state tombol utama |
+| **Button foreground (`on-brand`)** | `#101828` | `#101828` | Text and icons on solid orange |
+| **Link** | `#b34200` (`brand-600`) | `#ff984d` (`brand-400`) | Inline links and active navigation |
+| **Primary Soft Tint (`brand-50`)**| `#fff4e9` | `rgba(249,99,0,0.1)` | Background badge aktif, item terpilih, alert info |
 | **Page Background** | `#f9fafb` (`gray-50`) | `#0f172a` (`gray-900`) | Background kanvas aplikasi |
 | **Card / Panel Surface** | `#ffffff` | `#1e293b` (`gray-800/900`) | Background kontainer, tabel, modal, sidebar |
 | **Primary Text** | `#101828` (`gray-900`)| `#ffffff` | Judul, teks utama, angka data |
@@ -127,7 +129,7 @@ Aplikasi menggunakan kombinasi warna netral dingin (*Cool Gray*) dengan warna ak
 
 ### A. Primary Button (`Add / Submit / Action`)
 ```html
-<button class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-600 transition">
+<button class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-on-brand shadow-sm hover:bg-brand-hover transition">
     <i data-feather="plus" class="w-3.5 h-3.5"></i>
     Add Item
 </button>
@@ -197,7 +199,7 @@ Aplikasi menggunakan kombinasi warna netral dingin (*Cool Gray*) dengan warna ak
 ## 8. Panduan Integrasi untuk App Selanjutnya
 
 Ketika membuat project baru dengan gaya Assetika:
-1. Pakai **Tailwind CSS v4** dengan ekstensi warna `brand-500: #465fff`.
+1. Pakai **Tailwind CSS v4** dengan ekstensi warna `brand-500: #f96300`.
 2. Gunakan font Google **Outfit** sebagai font default di `body`.
 3. Pasang **Alpine.js** untuk manajemen state UI (Sidebar, Dropdown, Modal, Dark Mode Toggle).
 4. Gunakan komponen Blade / JSX seragam untuk `PageBreadcrumb`, `TableToolbar`, `BulkActionBar`, dan `AlertNotification`.

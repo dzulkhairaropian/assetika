@@ -121,12 +121,12 @@
                     @endif
                 </div>
                 @if(count($statusChart['labels']) > 0)
-                    @php $gaColors = ['#465fff', '#12b76a', '#f79009', '#ef4444', '#8b5cf6']; @endphp
+
                     <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-xs">
                         @foreach($statusChart['labels'] as $index => $label)
                             @php
                                 $count = $statusChart['data'][$index] ?? 0;
-                                $color = $gaColors[$index % count($gaColors)];
+                                $color = $statusChart['colors'][$index] ?? '#98a2b3';
                             @endphp
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background-color: {{ $color }}"></span>
@@ -484,7 +484,7 @@
                     datasets: [{
                         label: 'Maintenance Cost',
                         data: @json($maintCategoryChart['data']),
-                        backgroundColor: '#465fff',
+                        backgroundColor: @js(config('app.brand_color')),
                         borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 },
                         borderSkipped: false,
                         barThickness: 28,

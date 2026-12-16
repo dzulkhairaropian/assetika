@@ -1,3 +1,4 @@
+import { brandColor } from '../../brand';
 
 export function initChartThirteen() {
     const chartThirteenEl = document.querySelector("#chartThirteen");
@@ -247,7 +248,7 @@ export function initChartThirteen() {
                 position: "top",
                 horizontalAlign: "left",
             },
-            colors: ["#465FFF"],
+            colors: [brandColor(500)],
             chart: {
                 fontFamily: "Outfit, sans-serif",
                 height: 335,

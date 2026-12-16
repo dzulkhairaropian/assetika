@@ -1,6 +1,10 @@
 @extends('layouts.app')
 
 @section('content')
+    @php
+        $finColors = [config('app.brand_color'), '#12b76a', '#3b82f6', '#06b6d4', '#8b5cf6'];
+        $finDeptColors = [config('app.brand_color'), '#22c55e', '#3b82f6', '#8b5cf6', '#06b6d4', '#ec4899', '#f59e0b'];
+    @endphp
 <div class="space-y-3">
 
     <!-- Top Action & Title Header -->
@@ -119,7 +123,7 @@
                 </div>
 
                 @if(isset($categoryChartData['labels']) && count($categoryChartData['labels']) > 0)
-                    @php $finColors = ['#465fff', '#12b76a', '#f79009', '#06b6d4', '#8b5cf6']; @endphp
+
                     <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-xs">
                         @foreach($categoryChartData['labels'] as $index => $label)
                             @php
@@ -153,7 +157,7 @@
                 </div>
 
                 @if(isset($departmentChartData['labels']) && count($departmentChartData['labels']) > 0)
-                    @php $finDeptColors = ['#3b82f6', '#22c55e', '#f97316', '#8b5cf6', '#06b6d4', '#ec4899', '#f59e0b']; @endphp
+
                     <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-gray-100 pt-3 dark:border-gray-800 text-xs">
                         @foreach($departmentChartData['labels'] as $index => $label)
                             @php
@@ -298,13 +302,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         const { spendTimeline, categoryData, departmentData } = window.financeChartData || {};
 
-        const chartColors = {
-            blue: '#3b82f6',
-            green: '#22c55e',
-            orange: '#f97316',
-            purple: '#8b5cf6',
-            cyan: '#06b6d4',
-        };
+        const brand = @js($finColors[0]);
 
         const formatRupiah = (val) => 'Rp ' + Number(val).toLocaleString('id-ID');
 
@@ -356,22 +354,22 @@
                         backgroundColor: (context) => {
                             const chart = context.chart;
                             const { ctx, chartArea } = chart;
-                            if (!chartArea) return 'rgba(70, 95, 255, 0.1)';
+                            if (!chartArea) return brand + '1a';
                             const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
                             const isDark = document.documentElement.classList.contains('dark');
-                            gradient.addColorStop(0, isDark ? 'rgba(70, 95, 255, 0.35)' : 'rgba(70, 95, 255, 0.25)');
-                            gradient.addColorStop(1, 'rgba(70, 95, 255, 0.0)');
+                            gradient.addColorStop(0, brand + (isDark ? '59' : '40'));
+                            gradient.addColorStop(1, brand + '00');
                             return gradient;
                         },
-                        borderColor: '#465fff',
+                        borderColor: brand,
                         borderWidth: 2,
                         tension: 0,
-                        pointBackgroundColor: '#465fff',
+                        pointBackgroundColor: brand,
                         pointBorderColor: document.documentElement.classList.contains('dark') ? '#0f172a' : '#ffffff',
                         pointBorderWidth: 2,
                         pointRadius: 0,
                         pointHoverRadius: 5,
-                        pointHoverBackgroundColor: '#465fff',
+                        pointHoverBackgroundColor: brand,
                         pointHoverBorderColor: '#ffffff'
                     }]
                 },
@@ -427,7 +425,7 @@
                     labels: categoryData.labels,
                     datasets: [{
                         data: categoryData.data,
-                        backgroundColor: [chartColors.blue, chartColors.green, chartColors.orange, chartColors.purple, chartColors.cyan],
+                        backgroundColor: @json($finColors),
                         borderWidth: 2,
                         borderColor: document.documentElement.classList.contains('dark') ? '#0f172a' : '#ffffff',
                         hoverOffset: 6,
@@ -473,7 +471,7 @@
                     labels: departmentData.labels,
                     datasets: [{
                         data: departmentData.data,
-                        backgroundColor: [chartColors.blue, chartColors.green, chartColors.orange, chartColors.purple, chartColors.cyan, chartColors.pink, '#f59e0b'],
+                        backgroundColor: @json($finDeptColors),
                         borderWidth: 2,
                         borderColor: document.documentElement.classList.contains('dark') ? '#0f172a' : '#ffffff',
                         hoverOffset: 6,

@@ -2,8 +2,8 @@
 name: Assetika Design System
 description: TailAdmin-based Enterprise Asset & Maintenance Management UI system
 colors:
-  primary: "#465fff"
-  primary-hover: "#3641f5"
+  primary: "#f96300"
+  primary-hover: "#e95800"
   neutral-bg: "#f9fafb"
   neutral-card: "#ffffff"
   neutral-text: "#101828"
@@ -79,16 +79,16 @@ Assetika operates on a high-density, clean TailAdmin dashboard pattern optimized
 
 Key Characteristics:
 - High scanability with clear tabular layouts and status badges.
-- Cohesive brand accent `#465fff` guiding interactive and active states.
+- Cohesive brand accent `#f96300` guiding interactive and active states.
 - Clean typography utilizing `Outfit` for display and data density.
 - Native dark mode adaptation across all cards, sidebars, and data tables.
 
 ## Colors
 
-The palette uses a vivid electric indigo primary accent over a neutral cool gray base.
+The palette uses a vivid orange primary accent over a neutral cool gray base.
 
 ### Primary
-- **Electric Indigo** (#465fff): Used for primary call-to-action buttons, active navigation states, selected tabs, and interactive highlights.
+- **Assetika Orange** (#f96300): Used for primary call-to-action buttons, active navigation states, selected tabs, and interactive highlights.
 
 ### Neutral
 - **Page Canvas** (#f9fafb / dark: #0c111d): Main application background.
@@ -103,7 +103,7 @@ The palette uses a vivid electric indigo primary accent over a neutral cool gray
 - **Warning Amber** (#f79009): Maintenance pending, low stock warnings, expiring licenses.
 
 ### Named Rules
-**The Single Accent Rule.** Electric Indigo (#465fff) is strictly reserved for primary user actions and selected navigation items. Status badges use semantic colors exclusively.
+**The Single Accent Rule.** Assetika Orange (#f96300) is strictly reserved for primary user actions and selected navigation items. Status badges use semantic colors exclusively. Use `text-on-brand` for primary button labels and `text-brand-600 dark:text-brand-400` for links.
 
 ## Typography
 
@@ -130,7 +130,7 @@ Surfaces are flat by default with subtle border definition (`#e4e7ec`). Shadows 
 - **Theme XS** (`0px 1px 2px 0px rgba(16, 24, 40, 0.05)`): Subtle button and card elevation.
 - **Theme SM** (`0px 1px 3px 0px rgba(16, 24, 40, 0.1)`): Standard card at rest.
 - **Theme LG** (`0px 12px 16px -4px rgba(16, 24, 40, 0.08)`): Modals and floating panels.
-- **Focus Ring** (`0px 0px 0px 4px rgba(70, 95, 255, 0.12)`): Primary focus state on inputs and buttons.
+- **Focus Ring** (`0px 0px 0px 4px rgba(249, 99, 0, 0.16)`): Primary focus state on inputs and buttons.
 
 ## Shapes
 
@@ -140,7 +140,7 @@ Surfaces are flat by default with subtle border definition (`#e4e7ec`). Shadows 
 ## Components
 
 ### Buttons
-- **Primary**: Background `#465fff`, text `#ffffff`, radius 8px, padding `10px 20px`, font-weight 500. Hover: `#3641f5`.
+- **Primary**: Background `#f96300`, text `#101828`, radius 8px, padding `10px 20px`, font-weight 500. Hover: `#e95800`.
 - **Secondary / Outline**: Background transparent, border `#d0d5dd`, text `#344054`. Hover background `#f9fafb`.
 
 ### Cards & Tables
@@ -148,16 +148,16 @@ Surfaces are flat by default with subtle border definition (`#e4e7ec`). Shadows 
 - **Table**: Striped or clean row layouts, table header background `#f9fafb` with 12px uppercase muted labels.
 
 ### Inputs
-- **Text & Select**: Border `#d0d5dd`, background `#ffffff`, radius 8px, padding `10px 14px`. Focus ring `#465fff` with 4px ambient halo.
+- **Text & Select**: Border `#d0d5dd`, background `#ffffff`, radius 8px, padding `10px 14px`. Focus ring `#f96300` with 4px ambient halo.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** use uppercase 12px Outfit Medium for table headers and badge text.
-- **Do** maintain high visual contrast in status badges with semi-transparent background tints (e.g. `bg-brand-50 text-brand-500`).
+- **Do** maintain high visual contrast in status badges with semi-transparent background tints (e.g. `bg-brand-50 text-brand-600`).
 - **Do** apply `--shadow-focus-ring` on custom interactive element focus states.
 
 ### Don't:
-- **Don't** use multi-color gradients for action buttons; keep primary actions solid `#465fff`.
+- **Don't** use multi-color gradients for action buttons; keep primary actions solid `#f96300`.
 - **Don't** mix non-Outfit fonts unless displaying raw code snippets.
 - **Don't** omit dark mode variants (`dark:...`) on custom components.

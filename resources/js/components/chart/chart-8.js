@@ -1,3 +1,4 @@
+import { brandColor } from '../../brand';
 
 export function initChartEight() {
     const chartEightEl = document.querySelector('#chartEight');
@@ -18,7 +19,7 @@ export function initChartEight() {
                 position: "top",
                 horizontalAlign: "left",
             },
-            colors: ["#465FFF", "#9CB9FF"],
+            colors: [brandColor(500), brandColor(300)],
             chart: {
                 fontFamily: "Outfit, sans-serif",
                 height: 310,

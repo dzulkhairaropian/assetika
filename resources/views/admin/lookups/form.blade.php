@@ -93,13 +93,13 @@
                                 Color (Hex / Theme)
                             </label>
                             <div class="flex items-center gap-2 mb-2">
-                                <input type="color" id="color-picker" value="{{ old('color', str_starts_with($item?->color ?? '', '#') ? $item->color : '#465FFF') }}" onchange="document.getElementById('status-color').value = this.value" class="h-9 w-12 cursor-pointer rounded-lg border border-gray-200 bg-transparent p-1 dark:border-gray-800 dark:bg-gray-950" />
+                                <input type="color" id="color-picker" value="{{ old('color', str_starts_with($item?->color ?? '', '#') ? $item->color : config('app.brand_color')) }}" onchange="document.getElementById('status-color').value = this.value" class="h-9 w-12 cursor-pointer rounded-lg border border-gray-200 bg-transparent p-1 dark:border-gray-800 dark:bg-gray-950" />
                                 <input type="text" id="status-color" name="color" value="{{ old('color', $item?->color) }}" placeholder="e.g., #10b981 or success"
                                     class="h-9 flex-1 rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
                             </div>
                             <div class="mt-2 flex flex-wrap gap-1.5">
                                 @foreach([
-                                    'primary' => '#465FFF',
+                                    'primary' => config('app.brand_color'),
                                     'secondary' => '#667085',
                                     'success' => '#12B76A',
                                     'danger' => '#F04438',

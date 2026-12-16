@@ -1,3 +1,5 @@
+import { brandColor } from '../brand';
+
 import jsVectorMap from 'jsvectormap';
 import 'jsvectormap/dist/maps/world';
 import 'jsvectormap/dist/jsvectormap.min.css';
@@ -17,7 +19,7 @@ export const initMap = () => {
                 },
                 hover: {
                     fillOpacity: 1,
-                    fill: "#465fff",
+                    fill: brandColor(500),
                 },
             },
             markers: [
@@ -38,12 +40,12 @@ export const initMap = () => {
             markerStyle: {
                 initial: {
                     strokeWidth: 1,
-                    fill: "#465fff",
+                    fill: brandColor(500),
                     fillOpacity: 1,
                     r: 4,
                 },
                 hover: {
-                    fill: "#465fff",
+                    fill: brandColor(500),
                     fillOpacity: 1,
                 },
                 selected: {},

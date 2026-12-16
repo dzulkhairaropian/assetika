@@ -1,3 +1,4 @@
+import { brandColor } from '../../brand';
 
 export const initChartTwo = () => {
     const chartElement = document.querySelector('#chartTwo');
@@ -5,7 +6,7 @@ export const initChartTwo = () => {
     if (chartElement) {
         const chartTwoOptions = {
             series: [75.55],
-            colors: ["#465FFF"],
+            colors: [brandColor(500)],
             chart: {
                 fontFamily: "Outfit, sans-serif",
                 type: "radialBar",
@@ -44,7 +45,7 @@ export const initChartTwo = () => {
             },
             fill: {
                 type: "solid",
-                colors: ["#465FFF"],
+                colors: [brandColor(500)],
             },
             stroke: {
                 lineCap: "round",

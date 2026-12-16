@@ -1,4 +1,7 @@
+import { brandColor } from './brand';
+
 document.addEventListener('DOMContentLoaded', () => {
+    const brand = brandColor();
     const { trendChart, chartStatusData, categoryChart, priorityChart, typeChart, requesterChart, funnelChart } = window.ticketChartData || {};
 
     const chartColors = {
@@ -153,22 +156,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     backgroundColor: (context) => {
                         const chart = context.chart;
                         const { ctx, chartArea } = chart;
-                        if (!chartArea) return 'rgba(70, 95, 255, 0.1)';
+                        if (!chartArea) return brand + '1a';
                         const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
                         const isDark = document.documentElement.classList.contains('dark');
-                        gradient.addColorStop(0, isDark ? 'rgba(70, 95, 255, 0.35)' : 'rgba(70, 95, 255, 0.25)');
-                        gradient.addColorStop(1, 'rgba(70, 95, 255, 0.0)');
+                        gradient.addColorStop(0, brand + (isDark ? '59' : '40'));
+                        gradient.addColorStop(1, brand + '00');
                         return gradient;
                     },
-                    borderColor: '#465fff',
+                    borderColor: brand,
                     borderWidth: 2,
                     tension: 0,
-                    pointBackgroundColor: '#465fff',
+                    pointBackgroundColor: brand,
                     pointBorderColor: document.documentElement.classList.contains('dark') ? '#0f172a' : '#ffffff',
                     pointBorderWidth: 2,
                     pointRadius: 0,
                     pointHoverRadius: 5,
-                    pointHoverBackgroundColor: '#465fff',
+                    pointHoverBackgroundColor: brand,
                     pointHoverBorderColor: '#ffffff'
                 }]
             },
@@ -239,7 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 datasets: [{
                     label: 'Tickets Volume',
                     data: funnelChart.data,
-                    backgroundColor: ['#2a31d8', '#465fff', '#7592ff', '#c2d6ff'],
+                    backgroundColor: [brandColor(700), brand, brandColor(400), brandColor(200)],
                     borderRadius: { topLeft: 0, topRight: 6, bottomLeft: 0, bottomRight: 6 },
                     borderSkipped: false,
                     barThickness: 28,

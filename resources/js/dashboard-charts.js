@@ -1,4 +1,7 @@
+import { brandColor } from './brand';
+
 document.addEventListener('DOMContentLoaded', () => {
+    const brand = brandColor();
     const { totalAssets, totalComponentUnits, chartData, deptChartData, productDataByCategory, consumableChartData, purchaseChartData, componentChartData } = window.chartData || {};
 
     // shadcn-inspired color palette
@@ -98,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    const createLineConfig = (labels, data, label, lineColor = '#465fff') => ({
+    const createLineConfig = (labels, data, label, lineColor = brand) => ({
         type: 'line',
         data: {
             labels,
@@ -109,11 +112,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 backgroundColor: (context) => {
                     const chart = context.chart;
                     const { ctx, chartArea } = chart;
-                    if (!chartArea) return 'rgba(70, 95, 255, 0.1)';
+                    if (!chartArea) return lineColor + '1a';
                     const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
                     const isDark = document.documentElement.classList.contains('dark');
-                    gradient.addColorStop(0, lineColor === '#465fff' ? (isDark ? 'rgba(70, 95, 255, 0.35)' : 'rgba(70, 95, 255, 0.25)') : 'rgba(18, 183, 106, 0.25)');
-                    gradient.addColorStop(1, lineColor === '#465fff' ? (isDark ? 'rgba(70, 95, 255, 0.0)' : 'rgba(70, 95, 255, 0.0)') : 'rgba(18, 183, 106, 0.0)');
+                    gradient.addColorStop(0, lineColor + (isDark ? '59' : '40'));
+                    gradient.addColorStop(1, lineColor + '00');
                     return gradient;
                 },
                 borderColor: lineColor,
@@ -199,7 +202,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 2. Department Chart (Donut)
     const deptCanvas = mountCanvas('#deptAssetChart');
     if (deptCanvas && deptChartData && deptChartData.data?.length) {
-        const deptColors = [chartColors.blue, chartColors.green, chartColors.orange, chartColors.purple, chartColors.cyan];
+        const deptColors = deptChartData.colors;
         window.deptChartInstance = new Chart(deptCanvas, createDoughnutConfig(deptChartData.labels, deptChartData.data, deptColors, 'Total Assets'));
 
         window.updateDeptChartJS = (catId) => {
@@ -220,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (productCanvas && productDataByCategory && productDataByCategory.all) {
         window.productChartDataMap = productDataByCategory;
         const initialData = productDataByCategory.all;
-        const productColors = [chartColors.blue, chartColors.cyan, chartColors.purple, chartColors.orange, chartColors.green];
+        const productColors = window.chartData.productPiePalette;
         window.productChartInstance = new Chart(productCanvas, createDoughnutConfig(initialData.labels, initialData.data, productColors, 'Total Units'));
 
         window.updateProductChartJS = (catId) => {
@@ -289,7 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (purchaseCanvas && purchaseChartData && purchaseChartData.data?.length) {
         window.purchaseTimelineChartInstance = new Chart(
             purchaseCanvas,
-            createLineConfig(purchaseChartData.labels, purchaseChartData.data, 'Assets Purchased', '#465fff')
+            createLineConfig(purchaseChartData.labels, purchaseChartData.data, 'Assets Purchased', brand)
         );
 
         window.updatePurchaseTimelineChartJS = (catId) => {
@@ -329,22 +332,22 @@ document.addEventListener('DOMContentLoaded', () => {
                         backgroundColor: (context) => {
                             const chart = context.chart;
                             const { ctx, chartArea } = chart;
-                            if (!chartArea) return 'rgba(70, 95, 255, 0.1)';
+                            if (!chartArea) return brand + '1a';
                             const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
                             const isDark = document.documentElement.classList.contains('dark');
-                            gradient.addColorStop(0, isDark ? 'rgba(70, 95, 255, 0.35)' : 'rgba(70, 95, 255, 0.25)');
-                            gradient.addColorStop(1, 'rgba(70, 95, 255, 0.0)');
+                            gradient.addColorStop(0, brand + (isDark ? '59' : '40'));
+                            gradient.addColorStop(1, brand + '00');
                             return gradient;
                         },
-                        borderColor: '#465fff',
+                        borderColor: brand,
                         borderWidth: 2,
                         tension: 0,
-                        pointBackgroundColor: '#465fff',
+                        pointBackgroundColor: brand,
                         pointBorderColor: document.documentElement.classList.contains('dark') ? '#0f172a' : '#ffffff',
                         pointBorderWidth: 2,
                         pointRadius: 0,
                         pointHoverRadius: 5,
-                        pointHoverBackgroundColor: '#465fff',
+                        pointHoverBackgroundColor: brand,
                         pointHoverBorderColor: '#ffffff'
                     },
                     {
@@ -470,7 +473,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 datasets: [{
                     label: 'Asset Count',
                     data: assetAgeDistribution.data,
-                    backgroundColor: '#465fff',
+                    backgroundColor: brand,
                     borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 },
                     borderSkipped: false,
                     barThickness: 24,
@@ -519,7 +522,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	                datasets: [{
 	                    label: 'Units Registered',
 	                    data: vendorChartData.data,
-	                    backgroundColor: '#465fff',
+	                    backgroundColor: brand,
                     borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 },
                     borderSkipped: false,
                     barThickness: 24,
@@ -561,7 +564,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const componentCanvas = mountCanvas('#componentPieChart');
     if (componentCanvas && componentChartData && componentChartData.data?.length) {
         const compTotal = totalComponentUnits !== undefined ? totalComponentUnits : componentChartData.data.reduce((a, b) => Number(a) + Number(b), 0);
-        const compColors = componentChartData.colors || ['#12b76a', '#465fff', '#f79009', '#ef4444'];
+        const compColors = componentChartData.colors || ['#12b76a', brand, '#f79009', '#ef4444'];
         new Chart(componentCanvas, createDoughnutConfig(componentChartData.labels, componentChartData.data, compColors, 'Total Units', compTotal));
     }
 });

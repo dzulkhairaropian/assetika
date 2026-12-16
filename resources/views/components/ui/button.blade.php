@@ -20,7 +20,7 @@
 
     // Variant map
     $variantMap = [
-        'primary' => 'bg-brand-500 text-white shadow-sm hover:bg-brand-600 disabled:bg-brand-300',
+        'primary' => 'bg-brand-500 text-on-brand shadow-sm hover:bg-brand-hover disabled:bg-brand-300',
         'outline' => 'bg-white text-gray-700 border border-gray-200 shadow-sm hover:bg-gray-50 hover:border-gray-300 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-900',
         'danger' => 'bg-error-500 text-white shadow-sm hover:bg-error-600 focus:ring-error-500/20',
         'secondary' => 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700',
