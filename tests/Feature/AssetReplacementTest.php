@@ -20,7 +20,7 @@ use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
-describe('replacement age alerts', function () {
+describe('replacement planner', function () {
     beforeEach(function () {
         $this->travelTo(Carbon::parse('2026-02-28 10:00:00'));
         $company = Company::create(['name' => 'Acme Corp', 'code' => 'ACM']);
@@ -47,6 +47,91 @@ describe('replacement age alerts', function () {
             'release_date' => $date,
         ]);
     });
+
+    test('inventory can request early review without changing lifecycle or priority', function () {
+        $asset = ($this->makeAsset)('ACM/NB/220615/001', '2022-06-15');
+        $url = route('assets.replacements.request', $asset);
+        $target = $asset->replacement_due_date;
+        $score = $asset->replacement_evaluation['score'];
+        expect(Asset::eligibleForReplacement()->exists())->toBeFalse()
+            ->and($asset->isReplacementDueSoon())->toBeFalse();
+        $this->get(route('assets.index'))->assertOk()->assertSee($url)->assertSee('Add to Planner');
+
+        $filters = ['tab' => 'manual', 'search' => $asset->asset_tag];
+        $this->post($url, ['replacement_request_reason' => 'Intermittent restarts'])
+            ->assertRedirect(route('assets.replacements', $filters));
+        $this->post($url, ['replacement_request_reason' => 'Duplicate'])->assertRedirect();
+
+        $asset->refresh();
+        expect($asset->replacement_requested_by)->toBe(auth()->id())
+            ->and($asset->replacement_request_reason)->toBe('Intermittent restarts')
+            ->and($asset->replacement_due_date)->toEqual($target)
+            ->and($asset->replacement_evaluation['score'])->toBe($score)
+            ->and($asset->replacement_evaluation['reasons'])->toContain('Manual review')
+            ->and($asset->status->name)->toBe('Ready');
+        $this->get(route('assets.index'))->assertOk()->assertSee('View in Planner')->assertDontSee($url);
+        $this->get(route('assets.replacements', $filters))->assertOk()
+            ->assertSee('Intermittent restarts')->assertSee('Withdraw Request')
+            ->assertViewHas('replacementSummary', fn ($s) => $s['manual'] === 1 && $s['total'] === 1 && $s['due_soon'] === 0)
+            ->assertViewHas('replacementStockOptions', fn ($items) => $items->isEmpty());
+        $this->delete(route('assets.replacements.withdraw', $asset))->assertSessionHas('success');
+        expect(Asset::eligibleForReplacement()->exists())->toBeFalse()
+            ->and($asset->refresh()->replacement_request_reason)->toBeNull()
+            ->and($asset->replacement_requested_by)->toBeNull();
+    });
+
+    test('manual review respects role, company, lifecycle and reason length', function () {
+        $asset = ($this->makeAsset)('YOUNG', '2024-01-01');
+        $retired = ($this->makeAsset)('OLD', '2024-01-01', ['retired_at' => today()]);
+        $url = route('assets.replacements.request', $asset);
+        $this->post($url, ['replacement_request_reason' => str_repeat('a', 501)])
+            ->assertSessionHasErrors('replacement_request_reason');
+        $this->post(route('assets.replacements.request', $retired))->assertSessionHas('error');
+        $viewer = User::factory()->create(['company_id' => auth()->user()->company_id]);
+        $this->actingAs($viewer)->get(route('assets.index'))->assertOk()->assertDontSee('Add to Planner');
+        $this->post($url)->assertForbidden();
+        $this->delete(route('assets.replacements.withdraw', $asset))->assertForbidden();
+        $other = Company::create(['name' => 'Other Company', 'code' => 'OTH']);
+        $manager = User::factory()->create(['company_id' => $other->id]);
+        $manager->assignRole('it_admin');
+        $this->actingAs($manager)->post($url)->assertNotFound();
+        $this->delete(route('assets.replacements.withdraw', $asset))->assertNotFound();
+        expect(Asset::withoutGlobalScopes()->whereNotNull('replacement_requested_at')->exists())->toBeFalse();
+    });
+
+    test('withdrawing a request preserves automatic eligibility and retirement clears pending requests', function () {
+        $asset = ($this->makeAsset)('SOON', '2022-03-01');
+        $this->post(route('assets.replacements.request', $asset))->assertSessionHas('success');
+        $this->travelTo(Carbon::parse('2026-03-01'));
+        $this->delete(route('assets.replacements.withdraw', $asset))->assertSessionHas('success');
+        expect($asset->refresh()->replacement_requested_at)->toBeNull()
+            ->and(Asset::eligibleForReplacement()->pluck('id')->all())->toBe([$asset->id]);
+
+        $other = ($this->makeAsset)('OTHER', '2025-01-01');
+        $this->post(route('assets.replacements.request', $other))->assertSessionHas('success');
+        $other->refresh()->update(['retired_at' => today()]);
+        expect($other->refresh()->replacement_requested_at)->toBeNull();
+    });
+
+    test('a swap requires a spare without a pending request and resolves only permanent replacements', function ($mode) {
+        $asset = ($this->makeAsset)('CURRENT', '2023-01-01', ['assigned_to_user_id' => auth()->id()]);
+        $spare = ($this->makeAsset)('SPARE', '2025-01-01');
+        $this->post(route('assets.replacements.request', $asset))->assertSessionHas('success');
+        $this->post(route('assets.replacements.request', $spare))->assertSessionHas('success');
+        $params = [
+            'replacement_asset_id' => $spare->id,
+            'checkin_status_id' => $asset->status_id,
+            'replacement_mode' => $mode,
+            'replacement_date' => today()->toDateString(),
+            'expected_return_date' => today()->addWeek()->toDateString(),
+            'condition_report' => 'Recurring failures',
+        ];
+        $this->post(route('assets.replace', $asset), $params)->assertSessionHas('error', 'The selected unit is pending replacement review.');
+        $this->delete(route('assets.replacements.withdraw', $spare))->assertSessionHas('success');
+        $this->post(route('assets.replace', $asset), $params)->assertSessionHas('success');
+        expect($asset->refresh()->replacement_requested_at !== null)->toBe($mode === 'loaner')
+            ->and($spare->refresh()->assigned_to_user_id)->toBe(auth()->id());
+    })->with(['permanent', 'loaner']);
 
     test('alerts include the first notice day through the day before the exact target', function () {
         $first = ($this->makeAsset)('FIRST', '2022-05-31');

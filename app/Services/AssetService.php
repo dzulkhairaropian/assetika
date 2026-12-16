@@ -315,10 +315,19 @@ class AssetService
                 throw new \RuntimeException('Replacement asset must be different from the current asset.');
             }
 
+            // Recheck both units under lock in case a review was requested after the planner loaded.
+            $units = Asset::orderBy('id')->lockForUpdate()
+                ->findOrFail([$currentAsset->id, $replacementAsset->id])->keyBy('id');
+            $currentAsset = $units[$currentAsset->id];
+            $replacementAsset = $units[$replacementAsset->id];
             $currentCheckout = $currentAsset->currentCheckout;
             $targetUser = $currentCheckout?->checkedOutToUser ?? $currentAsset->assignedToUser;
             if (! $targetUser) {
                 throw new \RuntimeException('Current asset is not assigned to any active user.');
+            }
+
+            if ($replacementAsset->replacement_requested_at) {
+                throw new \RuntimeException('The selected unit is pending replacement review.');
             }
 
             if ($replacementAsset->isCurrentlyCheckedOut()) {
@@ -347,6 +356,11 @@ class AssetService
                 'expected_return_date' => $mode === 'loaner' ? ($params['expected_return_date'] ?? null) : null,
                 'notes' => $checkoutNotes,
             ]);
+
+            if ($mode === 'permanent' && $currentAsset->replacement_requested_at) {
+                $currentAsset->clearReplacementRequest();
+                $currentAsset->save();
+            }
 
             return [
                 'old_asset' => $currentAsset->fresh(),

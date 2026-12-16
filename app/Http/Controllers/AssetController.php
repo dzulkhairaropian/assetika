@@ -58,6 +58,41 @@ class AssetController extends Controller
             ->with('success', "Age alerts saved for {$category->name}.");
     }
 
+    public function requestReplacement(Request $request, Asset $asset)
+    {
+        $validated = $request->validate(['replacement_request_reason' => 'nullable|string|max:500']);
+
+        return DB::transaction(function () use ($asset, $request, $validated) {
+            $asset = Asset::whereKey($asset)->lockForUpdate()->firstOrFail();
+            if (! $asset->isActiveForReplacement()) {
+                return back()->with('error', 'Only active assets can be added to the replacement planner.');
+            }
+
+            $filter = ['search' => $asset->asset_tag];
+            if (Asset::whereKey($asset)->eligibleForReplacement()->exists()) {
+                return to_route('assets.replacements', $filter)->with('success', 'This asset is already in the replacement planner.');
+            }
+
+            $asset->replacement_requested_at = now();
+            $asset->replacement_requested_by = $request->user()->id;
+            $asset->replacement_request_reason = $validated['replacement_request_reason'] ?? null;
+            $asset->save();
+
+            return to_route('assets.replacements', ['tab' => 'manual', ...$filter])
+                ->with('success', "Added {$asset->asset_tag} to the replacement planner for review.");
+        });
+    }
+
+    public function withdrawReplacement(Asset $asset)
+    {
+        if ($asset->replacement_requested_at) {
+            $asset->clearReplacementRequest();
+            $asset->save();
+        }
+
+        return back()->with('success', 'Manual request withdrawn. Automatic replacement criteria still apply.');
+    }
+
     private function replacementPlan(Request $request): array
     {
         $deviceType = $request->input('type');
@@ -70,6 +105,7 @@ class AssetController extends Controller
             'location',
             'currentCheckout.checkedOutToUser.department',
             'assignedToUser',
+            'replacementRequester:id,name',
         ])
             ->withCount(['maintenances', 'tickets'])
             ->withSum('maintenances', 'cost');
@@ -96,6 +132,7 @@ class AssetController extends Controller
                     ->orWhere('serial_number', 'like', $like)
                     ->orWhere('device_name', 'like', $like)
                     ->orWhere('notes', 'like', $like)
+                    ->orWhere('replacement_request_reason', 'like', $like)
                     ->orWhereHas('assignedToUser', fn ($u) => $u->where('name', 'like', $like))
                     ->orWhereHas('currentCheckout.checkedOutToUser', fn ($u) => $u->where('name', 'like', $like));
             });
@@ -111,7 +148,7 @@ class AssetController extends Controller
             'service' => ['service', 'service & repair', 'in repair', 'maintenance'],
             'retired' => ['retired', 'disposal', 'disposed'],
         ];
-        $groups = array_fill_keys(['user_needs', 'troubled', 'critical', 'high', 'medium', 'low', ...array_keys($statusGroups)], []);
+        $groups = array_fill_keys(['manual', 'user_needs', 'troubled', 'critical', 'high', 'medium', 'low', ...array_keys($statusGroups)], []);
         $rank = [];
         foreach ($allEligible as $asset) {
             $status = strtolower($asset->status?->name ?? '');
@@ -119,6 +156,9 @@ class AssetController extends Controller
             $groups[strtolower($evaluation['tier'])][] = $asset->id;
             $rank[$asset->id] = ($evaluation['score'] * 100) + min(99, (int) round(($asset->age_years ?? 0) * 10));
 
+            if ($asset->replacement_requested_at) {
+                $groups['manual'][] = $asset->id;
+            }
             if ($asset->isCurrentlyCheckedOut()) {
                 $groups['user_needs'][] = $asset->id;
             }
@@ -195,6 +235,7 @@ class AssetController extends Controller
 
         $replacementStockOptions = Asset::with(['product.brand', 'product.category', 'status'])
             ->whereNull('current_checkout_id')
+            ->whereNull('replacement_requested_at')
             ->whereHas('status', fn ($q) => $q->whereIn('name', ['Ready to Deploy', 'Ready']))
             ->orderByDesc('release_date')
             ->orderByDesc('purchase_date')
@@ -342,7 +383,12 @@ class AssetController extends Controller
 
         $companies = Company::orderBy('name')->get();
 
-        return view('pages.assets.index', compact('assets', 'statuses', 'departments', 'companies', 'locations', 'products', 'categories', 'depreciations', 'inventorySummary', 'availableYears'));
+        $canManagePlanner = $request->user()->hasAnyRole(['super_admin', 'group_admin', 'it_admin']);
+        $plannerIds = $canManagePlanner
+            ? Asset::whereKey($assets->getCollection()->modelKeys())->eligibleForReplacement()->pluck('assets.id')->flip()
+            : collect();
+
+        return view('pages.assets.index', compact('assets', 'statuses', 'departments', 'companies', 'locations', 'products', 'categories', 'depreciations', 'inventorySummary', 'availableYears', 'canManagePlanner', 'plannerIds'));
     }
 
     public function clone(Asset $asset)

@@ -65,6 +65,7 @@ class Asset extends Model
         'release_date' => 'date',
         'warranty_expiry_date' => 'date',
         'retired_at' => 'date',
+        'replacement_requested_at' => 'datetime',
         'sale_date' => 'date',
         'purchase_cost' => 'decimal:2',
         'sale_price' => 'decimal:2',
@@ -462,8 +463,25 @@ class Asset extends Model
         $notice = $this->product?->category?->replacement_notice_months ?? 3;
 
         return $due && $due->gt(today()) && $due->copy()->subMonthsNoOverflow($notice)->lte(today())
-            && ! $this->retired_at && ! $this->sale_date
+            && $this->isActiveForReplacement();
+    }
+
+    public function isActiveForReplacement(): bool
+    {
+        return ! $this->retired_at && ! $this->sale_date
             && ! in_array(strtolower($this->status?->name ?? ''), self::INACTIVE_REPLACEMENT_STATUSES, true);
+    }
+
+    public function replacementRequester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'replacement_requested_by');
+    }
+
+    public function clearReplacementRequest(): void
+    {
+        $this->replacement_requested_at = null;
+        $this->replacement_requested_by = null;
+        $this->replacement_request_reason = null;
     }
 
     private function replacementAgeScore(): int
@@ -535,6 +553,9 @@ class Asset extends Model
 
         $score = 0;
         $reasons = [];
+        if ($this->replacement_requested_at) {
+            $reasons[] = 'Manual review';
+        }
 
         if ($isBroken) {
             $score += 45;
@@ -619,7 +640,8 @@ class Asset extends Model
             $q->where(fn ($ageQ) => $this->applyAgeThresholdFilter($ageQ, $deviceType))
                 ->orWhereHas('status', fn ($s) => $s->whereIn('name', ['Broken', 'In Repair', 'Service', 'Service & Repair', 'Maintenance']))
                 ->orHas('maintenances', '>=', 2)
-                ->orHas('tickets', '>=', 3);
+                ->orHas('tickets', '>=', 3)
+                ->orWhereNotNull('assets.replacement_requested_at');
         });
     }
 
@@ -872,6 +894,14 @@ class Asset extends Model
 
         static::creating($generateTags);
         static::updating($generateTags);
+        static::updating(function (Asset $asset) {
+            if ($asset->replacement_requested_at && $asset->isDirty(['retired_at', 'sale_date', 'status_id'])) {
+                $asset->unsetRelation('status');
+                if (! $asset->isActiveForReplacement()) {
+                    $asset->clearReplacementRequest();
+                }
+            }
+        });
     }
 
     public function tickets(): HasMany

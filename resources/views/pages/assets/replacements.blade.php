@@ -96,7 +96,7 @@
         <x-common.page-breadcrumb pageTitle="Hardware Replacement Planner" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => 'Replacement Planner']]" />
 
         <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
-            Identify eligible users for replacement using age, hardware failures, repair frequency, and ticket history, then swap safely from available stock.
+            Review manual requests and assets flagged by age, failures, repairs, or tickets, then swap from available stock.
         </p>
 
         @include('pages.assets.partials.section-nav')
@@ -168,6 +168,7 @@
                     $tabs = [
                         ['key' => null,         'label' => 'All Eligible',       'count' => $replacementSummary['total'],      'icon' => 'layers',        'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
                         ['key' => 'due_soon',   'label' => 'Due Soon',           'count' => $replacementSummary['due_soon'],   'icon' => 'bell',          'badge' => 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'],
+                        ['key' => 'manual',     'label' => 'Manual Review',      'count' => $replacementSummary['manual'],     'icon' => 'list-plus',     'badge' => 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'],
                         ['key' => 'user_needs', 'label' => 'User Needs Swap',    'count' => $replacementSummary['user_needs'], 'icon' => 'user-check',    'badge' => 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'],
                         ['key' => 'troubled',   'label' => 'Troubled / Broken',  'count' => $replacementSummary['troubled'],   'icon' => 'wrench',        'badge' => 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400'],
                         ['key' => 'critical',   'label' => 'Critical',           'count' => $replacementSummary['critical'],   'icon' => 'alert-circle',  'badge' => 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500'],
@@ -477,6 +478,17 @@
                                                 @endforeach
                                             </div>
                                         @endif
+                                        @if($asset->replacement_requested_at)
+                                            <div class="max-w-64 text-xs whitespace-normal wrap-anywhere text-gray-600 dark:text-gray-300">
+                                                <div class="text-[11px] text-gray-500 dark:text-gray-400">
+                                                    {{ $asset->replacement_requested_at->format('d M Y') }}
+                                                    @if($asset->replacementRequester)
+                                                        &middot; {{ $asset->replacementRequester->name }}
+                                                    @endif
+                                                </div>
+                                                {{ $asset->replacement_request_reason }}
+                                            </div>
+                                        @endif
                                     </div>
                                 </td>
 
@@ -612,7 +624,7 @@
                                                     const menuHeight = 160;
                                                     const spaceBelow = window.innerHeight - rect.bottom;
                                                     const top = spaceBelow < menuHeight ? Math.max(10, rect.top - menuHeight) : (rect.bottom + 4);
-                                                    const left = Math.max(10, rect.right - 160);
+                                                    const left = Math.max(10, rect.right - 192);
                                                     this.dropdownStyle = `position: fixed; top: ${top}px; left: ${left}px; z-index: 9999; display: block;`;
                                                 }
                                             }
@@ -624,7 +636,7 @@
                                             <div x-show="open"
                                                 x-transition
                                                 :style="open ? dropdownStyle : 'display: none;'"
-                                                class="w-40 rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-800 dark:bg-gray-900"
+                                                class="w-48 rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-800 dark:bg-gray-900"
                                                 style="display: none;">
 
                                                 @if($isCheckedOut)
@@ -633,6 +645,18 @@
                                                         <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
                                                         Replace / Swap
                                                     </button>
+                                                @endif
+
+                                                @if($asset->replacement_requested_at)
+                                                    <form method="POST" action="{{ route('assets.replacements.withdraw', $asset) }}"
+                                                        onsubmit="return confirm('Withdraw this manual request? Automatic replacement criteria still apply.')">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-error-600 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/10">
+                                                            <i data-lucide="list-minus" class="size-3.5"></i>
+                                                            Withdraw Request
+                                                        </button>
+                                                    </form>
                                                 @endif
 
                                                 <a href="{{ route('assets.show', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.03] transition-colors">
@@ -662,8 +686,11 @@
                                 </td>
                             </tr>
                         @empty
-                            <x-empty-state columns="10" variant="activity" :title="$tab === 'due_soon' ? 'No upcoming replacements' : 'No replacements due'"
-                                description="Assets will appear here when they reach the configured replacement window." />
+                            <x-empty-state columns="10" variant="activity" :title="match ($tab) {
+                                'manual' => 'No matching manual requests',
+                                'due_soon' => 'No upcoming replacements',
+                                default => 'No replacements due',
+                            }" :description="$tab === 'manual' ? 'Use Add to Planner in Inventory to request early review.' : 'Check your filters or review the replacement criteria.'" />
                         @endforelse
                     </tbody>
                 </table>

@@ -3,6 +3,8 @@
 @section('content')
     <div class="space-y-4" x-data="{
         selectedAssets: [],
+        plannerUrl: '',
+        plannerTag: '',
         selectAll: false,
         bulkStatusModalOpen: false,
         loanFormModalOpen: false,
@@ -100,6 +102,34 @@
         @endif
         @if(session('error'))
             <x-ui.alert variant="error" message="{{ session('error') }}" />
+        @endif
+
+        @if($canManagePlanner)
+            @error('replacement_request_reason')
+                <x-ui.alert variant="error" :message="$message" />
+            @enderror
+            <dialog x-ref="plannerDialog" aria-labelledby="planner-title" @close="$refs.plannerForm.reset()"
+                class="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-md rounded-2xl bg-white p-5 text-gray-900 shadow-xl backdrop:bg-gray-950/50 dark:bg-gray-900 dark:text-white">
+                <form x-ref="plannerForm" method="POST" :action="plannerUrl" class="space-y-4">
+                    @csrf
+                    <div>
+                        <h2 id="planner-title" class="text-base font-semibold">Add to Replacement Planner</h2>
+                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                            Submit <strong x-text="plannerTag"></strong> for early review. Its status and replacement date will stay the same.
+                        </p>
+                    </div>
+                    <div>
+                        <label for="planner-reason" class="text-sm font-medium">Reason (optional)</label>
+                        <textarea id="planner-reason" name="replacement_request_reason" rows="3" maxlength="500" autofocus
+                            placeholder="e.g. The laptop keeps restarting after repairs."
+                            class="mt-1.5 block w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" @click="$refs.plannerDialog.close()" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800">Cancel</button>
+                        <button type="submit" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Submit Request</button>
+                    </div>
+                </form>
+            </dialog>
         @endif
 
         <!-- Bulk Action Form -->
@@ -584,6 +614,11 @@
                                                 Replace ({{ $ageYears }}y)
                                             </x-ui.badge>
                                         @endif
+                                        @if($canManagePlanner && $asset->replacement_requested_at)
+                                            <a href="{{ route('assets.replacements', ['tab' => 'manual', 'search' => $asset->asset_tag]) }}" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400">
+                                                Manual review
+                                            </a>
+                                        @endif
                                         @if($asset->is_components_stripped)
                                             <x-ui.badge color="warning" variant="light" size="sm" lucideIcon="cpu">
                                                 Stripped
@@ -676,10 +711,10 @@
                                             this.open = !this.open;
                                             if (this.open) {
                                                 const rect = e.currentTarget.getBoundingClientRect();
-                                                const menuHeight = 160;
+                                                const menuHeight = 224;
                                                 const spaceBelow = window.innerHeight - rect.bottom;
                                                 const top = spaceBelow < menuHeight ? Math.max(10, rect.top - menuHeight) : (rect.bottom + 4);
-                                                const left = Math.max(10, rect.right - 160);
+                                                const left = Math.max(10, rect.right - 192);
                                                 this.dropdownStyle = `position: fixed; top: ${top}px; left: ${left}px; z-index: 9999; display: block;`;
                                             }
                                         }
@@ -691,7 +726,7 @@
                                         <div x-show="open"
                                             x-transition
                                             :style="open ? dropdownStyle : 'display: none;'"
-                                            class="w-40 rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-800 dark:bg-gray-900"
+                                            class="w-48 rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-800 dark:bg-gray-900"
                                             style="display: none;">
                                             
                                             <a href="{{ route('assets.show', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.03] transition-colors">
@@ -708,6 +743,23 @@
                                                 <i data-lucide="copy" class="w-3.5 h-3.5 text-gray-400"></i>
                                                 Clone
                                             </a>
+
+                                            @if($canManagePlanner && $asset->isActiveForReplacement())
+                                                @if($plannerIds->has($asset->id))
+                                                    <a href="{{ route('assets.replacements', ['search' => $asset->asset_tag]) }}"
+                                                        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10">
+                                                        <i data-lucide="list-checks" class="size-3.5"></i>
+                                                        View in Planner
+                                                    </a>
+                                                @else
+                                                    <button type="button" aria-haspopup="dialog" data-tag="{{ $asset->asset_tag }}" data-url="{{ route('assets.replacements.request', $asset) }}"
+                                                        @click="open = false; plannerUrl = $el.dataset.url; plannerTag = $el.dataset.tag; $refs.plannerDialog.showModal()"
+                                                        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10">
+                                                        <i data-lucide="list-plus" class="size-3.5"></i>
+                                                        Add to Planner
+                                                    </button>
+                                                @endif
+                                            @endif
 
                                             @if($asset->isCurrentlyCheckedOut())
                                                 <a href="{{ route('assets.checkin', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10 transition-colors">
