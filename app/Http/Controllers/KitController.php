@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Asset;
 use App\Models\Component;
 use App\Models\Consumable;
 use App\Models\Kit;
@@ -9,70 +10,90 @@ use App\Models\License;
 use App\Models\User;
 use App\Services\KitService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 
 class KitController extends Controller
 {
-    protected KitService $kitService;
-
-    public function __construct(KitService $kitService)
-    {
-        $this->kitService = $kitService;
-    }
+    public function __construct(private KitService $kitService) {}
 
     public function index(Request $request)
     {
         $query = Kit::query();
-
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where('name', 'like', "%$search%");
+            $like = '%'.$request->string('search')->trim().'%';
+            $query->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('description', 'like', $like));
         }
 
-        $summary = [
-            'total' => Kit::count(),
-            'today' => Kit::whereDate('created_at', Carbon::today())->count(),
-        ];
+        $today = (clone $query)->whereDate('created_at', today());
+        $summary = ['total' => $query->count(), 'today' => $today->count()];
+        if ($request->input('tab') === 'today') {
+            $query = $today;
+        }
 
-        $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100, 250, 500]) ? (int) $request->input('per_page') : 50;
-        $kits = $query->latest()->orderByDesc('id')->paginate($perPage)->withQueryString();
+        foreach (Kit::GROUPS as $group => $label) {
+            $query->withSum("$group as {$group}_qty", $query->getModel()->$group()->getTable().'.qty');
+        }
+
+        $perPage = $request->integer('per_page');
+        $sort = in_array($request->sort_by, ['name', 'created_at'], true) ? $request->sort_by : 'created_at';
+        $kits = $query->orderBy($sort, $request->sort_dir === 'asc' ? 'asc' : 'desc')->orderByDesc('id')
+            ->paginate(in_array($perPage, [10, 25, 50, 100, 250, 500], true) ? $perPage : 50)->withQueryString();
 
         return view('pages.kits.index', compact('kits', 'summary'));
     }
 
     public function create()
     {
-        $licenses = License::orderBy('name')->get();
-        $components = Component::orderBy('name')->get();
-        $consumables = Consumable::with('product')->get();
+        return view('pages.kits.create', $this->formData(new Kit));
+    }
 
-        $licenseOpts = $licenses->map(fn ($l) => ['id' => $l->id, 'text' => $l->name.' ('.$l->seats.' seats)'])->values()->all();
-        $componentOpts = $components->map(fn ($c) => ['id' => $c->id, 'text' => ($c->component_tag ? '['.$c->component_tag.'] ' : '').$c->name])->values()->all();
-        $consumableOpts = $consumables->map(fn ($con) => ['id' => $con->id, 'text' => $con->product?->name ?? 'Consumable'])->values()->all();
+    public function edit(Kit $kit)
+    {
+        return view('pages.kits.edit', $this->formData($kit));
+    }
 
-        return view('pages.kits.create', compact('licenseOpts', 'componentOpts', 'consumableOpts'));
+    private function formData(Kit $kit): array
+    {
+        $catalog = [
+            'assets' => Asset::with('product:id,name')->get(['id', 'asset_tag', 'device_name', 'product_id']),
+            'licenses' => License::orderBy('name')->get(['id', 'name', 'license_tag']),
+            'components' => Component::orderBy('name')->get(['id', 'name', 'component_tag']),
+            'consumables' => Consumable::with('product:id,name')->get(['id', 'product_id']),
+        ];
+
+        $options = $rows = [];
+        foreach ($catalog as $group => $items) {
+            $options[$group] = $items->mapWithKeys(fn ($item) => [$item->id => $this->kitService->itemLabel($item)]);
+            $saved = $kit->exists ? $kit->$group->map(fn ($item) => ['id' => $item->id, 'qty' => $item->pivot->qty]) : [];
+            $input = old('replace_items') ? old($group, []) : $saved;
+            $rows[$group] = collect($input)->filter(fn ($row) => isset($row['id']) && $options[$group]->has((int) $row['id']))
+                ->map(fn ($row) => ['id' => (int) $row['id'], 'qty' => (int) ($row['qty'] ?? 1)])->values();
+        }
+
+        return compact('kit', 'options', 'rows');
+    }
+
+    private function save(Request $request, Kit $kit): void
+    {
+        $rules = [
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'replace_items' => 'sometimes|boolean',
+        ];
+        foreach (Kit::GROUPS as $group => $label) {
+            $rules[$group] = 'sometimes|array';
+            $rules["$group.*.id"] = 'required|integer|distinct';
+            $rules["$group.*.qty"] = 'sometimes|integer|min:1|max:'.(in_array($group, ['assets', 'components']) ? 1 : 2147483647);
+        }
+
+        $data = $request->validate($rules);
+        $this->kitService->saveKit($kit, Arr::only($data, ['name', 'description']), Arr::only($data, array_keys(Kit::GROUPS)), $request->boolean('replace_items'));
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'licenses' => 'nullable|array',
-            'licenses.*.id' => 'exists:licenses,id',
-            'licenses.*.qty' => 'nullable|integer|min:1',
-            'components' => 'nullable|array',
-            'components.*.id' => 'exists:components,id',
-            'components.*.qty' => 'nullable|integer|min:1',
-            'consumables' => 'nullable|array',
-            'consumables.*.id' => 'exists:consumables,id',
-            'consumables.*.qty' => 'nullable|integer|min:1',
-        ]);
-
-        $kit = $this->kitService->createKit(
-            ['name' => $validated['name'], 'description' => $request->description],
-            $request->only(['licenses', 'components', 'consumables'])
-        );
+        $this->save($request, new Kit);
 
         if ($request->has('create_another')) {
             return redirect()->route('kits.create')->with('success', 'Kit created successfully. Add another one.');
@@ -83,85 +104,12 @@ class KitController extends Controller
 
     public function show(Kit $kit)
     {
-        $kit->load(['assets', 'licenses', 'components', 'consumables']);
-
-        return view('pages.kits.show', compact('kit'));
-    }
-
-    public function edit(Kit $kit)
-    {
-        $kit->load(['licenses', 'components', 'consumables']);
-        $licenses = License::orderBy('name')->get();
-        $components = Component::orderBy('name')->get();
-        $consumables = Consumable::with('product')->get();
-
-        $licenseOpts = $licenses->map(fn ($l) => ['id' => $l->id, 'text' => $l->name.' ('.$l->seats.' seats)'])->values()->all();
-        $componentOpts = $components->map(fn ($c) => ['id' => $c->id, 'text' => ($c->component_tag ? '['.$c->component_tag.'] ' : '').$c->name])->values()->all();
-        $consumableOpts = $consumables->map(fn ($con) => ['id' => $con->id, 'text' => $con->product?->name ?? 'Consumable'])->values()->all();
-
-        return view('pages.kits.edit', compact('kit', 'licenseOpts', 'componentOpts', 'consumableOpts'));
+        return view('pages.kits.show', $this->kitService->review($kit));
     }
 
     public function update(Request $request, Kit $kit)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'assets' => 'nullable|array',
-            'assets.*.id' => 'required|integer|exists:assets,id',
-            'assets.*.qty' => 'nullable|integer|min:1',
-            'licenses' => 'nullable|array',
-            'licenses.*.id' => 'required|integer|exists:licenses,id',
-            'licenses.*.qty' => 'nullable|integer|min:1',
-            'components' => 'nullable|array',
-            'components.*.id' => 'required|integer|exists:components,id',
-            'components.*.qty' => 'nullable|integer|min:1',
-            'consumables' => 'nullable|array',
-            'consumables.*.id' => 'required|integer|exists:consumables,id',
-            'consumables.*.qty' => 'nullable|integer|min:1',
-        ]);
-
-        $kit->update($validated);
-
-        $syncAssets = [];
-        if ($request->has('assets')) {
-            foreach ($request->assets as $item) {
-                if (! empty($item['id'])) {
-                    $syncAssets[$item['id']] = ['qty' => $item['qty'] ?? 1];
-                }
-            }
-        }
-        $kit->assets()->sync($syncAssets);
-
-        $syncLicenses = [];
-        if ($request->has('licenses')) {
-            foreach ($request->licenses as $item) {
-                if (! empty($item['id'])) {
-                    $syncLicenses[$item['id']] = ['qty' => $item['qty'] ?? 1];
-                }
-            }
-        }
-        $kit->licenses()->sync($syncLicenses);
-
-        $syncComponents = [];
-        if ($request->has('components')) {
-            foreach ($request->components as $item) {
-                if (! empty($item['id'])) {
-                    $syncComponents[$item['id']] = ['qty' => $item['qty'] ?? 1];
-                }
-            }
-        }
-        $kit->components()->sync($syncComponents);
-
-        $syncConsumables = [];
-        if ($request->has('consumables')) {
-            foreach ($request->consumables as $item) {
-                if (! empty($item['id'])) {
-                    $syncConsumables[$item['id']] = ['qty' => $item['qty'] ?? 1];
-                }
-            }
-        }
-        $kit->consumables()->sync($syncConsumables);
+        $this->save($request, $kit);
 
         return redirect()->route('kits.index')->with('success', 'Kit updated successfully.');
     }
@@ -187,68 +135,23 @@ class KitController extends Controller
 
     public function checkoutForm(Kit $kit)
     {
-        $kit->load(['assets', 'licenses', 'components', 'consumables']);
-        $users = User::orderBy('name')->get();
+        $users = User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'email']);
 
-        return view('pages.kits.checkout', compact('kit', 'users'));
+        return view('pages.kits.checkout', $this->kitService->review($kit) + compact('users'));
     }
 
     public function checkout(Request $request, Kit $kit)
     {
-        $request->validate([
-            'user_id' => 'required|exists:users,id',
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
+            'revision' => 'sometimes|required|string|size:64',
+            'hosts' => 'sometimes|array',
+            'hosts.*' => 'required|integer',
         ]);
 
-        $user = User::findOrFail($request->user_id);
-        $errors = [];
-        $success = [];
+        $user = User::findOrFail($data['user_id']);
+        $this->kitService->checkout($kit, $user, $data['hosts'] ?? [], $data['revision'] ?? null);
 
-        foreach ($kit->assets as $asset) {
-            if ($asset->isCurrentlyCheckedOut()) {
-                $errors[] = "Asset {$asset->name} is already checked out.";
-
-                continue;
-            }
-
-            $checkout = $asset->checkouts()->create([
-                'checked_out_to_user_id' => $user->id,
-                'checked_out_by_user_id' => auth()->id(),
-                'checked_out_at' => now(),
-                'checkout_notes' => "Checked out via Kit: {$kit->name}",
-            ]);
-
-            $asset->update([
-                'assigned_to_user_id' => $user->id,
-                'current_checkout_id' => $checkout->id,
-            ]);
-
-            $success[] = "Asset {$asset->name} checked out.";
-        }
-
-        foreach ($kit->licenses as $license) {
-            $available = $license->availableSeats();
-            if ($available <= 0) {
-                $errors[] = "License {$license->name} has no available seats.";
-
-                continue;
-            }
-
-            $license->seats()->create([
-                'assigned_to_type' => User::class,
-                'assigned_to_id' => $user->id,
-                'checked_out_at' => now(),
-                'notes' => "Checked out via Kit: {$kit->name}",
-            ]);
-
-            $success[] = "License {$license->name} assigned.";
-        }
-
-        if ($errors) {
-            session()->flash('error', implode(' ', $errors));
-        }
-
-        session()->flash('success', implode(' ', $success) ?: 'Kit checkout processed.');
-
-        return redirect()->route('kits.show', $kit);
+        return redirect()->route('kits.show', $kit)->with('success', "Kit checked out to {$user->name}.");
     }
 }

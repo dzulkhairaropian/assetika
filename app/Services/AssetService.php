@@ -48,19 +48,27 @@ class AssetService
         return $asset;
     }
 
+    public function checkoutBlockReason(Asset $asset): ?string
+    {
+        if ($asset->isCurrentlyCheckedOut()) {
+            return 'Asset is already checked out.';
+        }
+
+        $blocked = ['broken', 'service', 'in repair', 'service & repair', 'maintenance', 'retired', 'disposed', 'disposal', 'sold'];
+        $status = $asset->status?->name;
+
+        return in_array(strtolower((string) $status), $blocked, true)
+            ? "Cannot check out asset while its status is {$status}."
+            : null;
+    }
+
     public function processCheckout(Asset $asset, User $toUser, array $params, ?UploadedFile $evidence = null): AssetCheckout
     {
         return DB::transaction(function () use ($asset, $toUser, $params, $evidence) {
             // ponytail: row lock prevents concurrent double checkout
             $lockedAsset = Asset::lockForUpdate()->find($asset->id);
-            if ($lockedAsset && $lockedAsset->isCurrentlyCheckedOut()) {
-                throw new \RuntimeException('Asset is already checked out.');
-            }
-
-            $blockedStatusNames = ['broken', 'service', 'in repair', 'service & repair', 'maintenance', 'retired', 'disposed', 'disposal', 'sold'];
-            $currentStatusName = strtolower((string) ($lockedAsset?->status?->name ?? $asset->status?->name ?? ''));
-            if (in_array($currentStatusName, $blockedStatusNames, true)) {
-                throw new \RuntimeException("Cannot check out asset while its status is {$asset->status->name}.");
+            if ($reason = $this->checkoutBlockReason($lockedAsset ?? $asset)) {
+                throw new \RuntimeException($reason);
             }
 
             $deployedStatus = Status::where('name', 'Deployed')->first();
@@ -99,13 +107,15 @@ class AssetService
 
             AssetTicketService::createCheckoutTicket($asset, $toUser, $params['notes'] ?? null);
 
-            try {
-                if ($toUser->email) {
-                    Mail::to($toUser->email)->send(new AssetCheckoutMail($asset, $checkout));
+            DB::afterCommit(function () use ($toUser, $asset, $checkout) {
+                try {
+                    if ($toUser->email) {
+                        Mail::to($toUser->email)->send(new AssetCheckoutMail($asset, $checkout));
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('Failed sending asset checkout email: '.$e->getMessage());
                 }
-            } catch (\Throwable $e) {
-                Log::warning('Failed sending asset checkout email: '.$e->getMessage());
-            }
+            });
 
             return $checkout;
         });

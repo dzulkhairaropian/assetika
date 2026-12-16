@@ -7,6 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Kit extends Model
 {
+    public const GROUPS = [
+        'assets' => 'Assets',
+        'licenses' => 'Licenses',
+        'components' => 'Components',
+        'consumables' => 'Consumables',
+    ];
+
     protected $fillable = ['name', 'description'];
 
     public function assets(): BelongsToMany
