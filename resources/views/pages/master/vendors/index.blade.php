@@ -64,6 +64,7 @@
             <div class="border-b border-gray-100 p-3.5 dark:border-gray-800 sm:p-4">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <form action="{{ route('vendors.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
+                        @if(request()->has('per_page')) <input type="hidden" name="per_page" value="{{ $vendors->perPage() }}"> @endif
                         <div class="relative flex items-center">
                             <span class="absolute left-2.5 text-gray-400">
                                 <i data-lucide="search" class="w-3.5 h-3.5"></i>
@@ -222,9 +223,7 @@
             </div>
 
             {{-- Pagination Footer --}}
-            <div class="border-t border-gray-100 p-3 dark:border-gray-800 sm:p-4">
-                {{ $vendors->links() }}
-            </div>
+            <x-common.table-pagination :paginator="$vendors" />
         </div>
     </div>
 @endsection

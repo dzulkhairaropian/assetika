@@ -47,6 +47,7 @@
 
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <form action="{{ route('consumable-requests.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
+                    @if(request()->has('per_page')) <input type="hidden" name="per_page" value="{{ $requests->perPage() }}"> @endif
                     @if(request('status')) <input type="hidden" name="status" value="{{ request('status') }}"> @endif
                     <div class="relative flex items-center">
                         <span class="absolute left-3 text-gray-400">
@@ -190,17 +191,7 @@
         </div>
 
         {{-- Pagination Footer --}}
-        <div class="flex flex-col gap-3 border-t border-gray-100 p-3 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-            <label class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                Per page
-                <select aria-label="Requests per page" onchange="const url = new URL(window.location.href); url.searchParams.set('per_page', this.value); url.searchParams.set('page', 1); window.location.href = url.toString();" class="h-8 rounded-lg border border-gray-200 bg-gray-50 px-2 text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
-                    @foreach([10, 25, 50, 100] as $size)
-                        <option value="{{ $size }}" @selected($requests->perPage() === $size)>{{ $size }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <div class="min-w-0 overflow-x-auto">{{ $requests->links() }}</div>
-        </div>
+        <x-common.table-pagination :paginator="$requests" :sizes="[10, 25, 50, 100]" />
     </div>
 </div>
 @endsection

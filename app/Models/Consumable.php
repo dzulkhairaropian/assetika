@@ -28,6 +28,40 @@ class Consumable extends Model
         'purchase_cost' => 'decimal:2',
     ];
 
+    public function scopeInventoryFilters($query, array $filters)
+    {
+        if (filled($filters['search'] ?? null)) {
+            $like = '%'.$filters['search'].'%';
+            $query->whereHas('product', fn ($product) => $product->where('name', 'like', $like)
+                ->orWhere('product_type', 'like', $like)
+                ->orWhereHas('brand', fn ($brand) => $brand->where('name', 'like', $like)));
+        }
+
+        foreach (['category_id', 'brand_id', 'product_id'] as $field) {
+            $value = $filters[$field] ?? null;
+            if (filled($value)) {
+                $ids = is_array($value) ? $value : explode(',', $value);
+                if ($field === 'product_id') {
+                    $query->whereIn($field, $ids);
+                } else {
+                    $query->whereHas('product', fn ($product) => $product->whereIn($field, $ids));
+                }
+            }
+        }
+
+        return $query;
+    }
+
+    public function scopeStockLevel($query, ?string $level)
+    {
+        return match ($level) {
+            'in_stock' => $query->whereColumn('quantity', '>', 'low_threshold'),
+            'low_stock' => $query->whereColumn('quantity', '<=', 'low_threshold')->where('quantity', '>', 0),
+            'out_of_stock' => $query->where('quantity', '<=', 0),
+            default => $query,
+        };
+    }
+
     // Relationships
     public function product(): BelongsTo
     {

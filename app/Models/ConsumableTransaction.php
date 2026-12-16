@@ -34,6 +34,39 @@ class ConsumableTransaction extends Model
         'transaction_date' => 'datetime',
     ];
 
+    public function scopeHistoryFilters($query, array $filters)
+    {
+        $from = $filters['start_date'] ?? $filters['from_date'] ?? $filters['created_from'] ?? null;
+        $to = $filters['end_date'] ?? $filters['to_date'] ?? $filters['created_to'] ?? null;
+        if ($from) {
+            $query->whereDate('transaction_date', '>=', $from);
+        }
+        if ($to) {
+            $query->whereDate('transaction_date', '<=', $to);
+        }
+        if (filled($filters['consumable_id'] ?? null)) {
+            $query->where('consumable_id', $filters['consumable_id']);
+        }
+        if (filled($filters['search'] ?? null)) {
+            $like = '%'.$filters['search'].'%';
+            $query->where(fn ($q) => $q
+                ->whereHas('consumable.product', fn ($product) => $product->where('name', 'like', $like)->orWhere('product_type', 'like', $like))
+                ->orWhereHas('user', fn ($user) => $user->where('name', 'like', $like))
+                ->orWhereHas('checkedOutToUser', fn ($user) => $user->where('name', 'like', $like)));
+        }
+
+        return $query;
+    }
+
+    public function scopeHistoryTab($query, ?string $tab)
+    {
+        return match ($tab) {
+            'restock', 'checkout' => $query->where('type', $tab),
+            'today' => $query->whereDate('transaction_date', today()),
+            default => $query,
+        };
+    }
+
     public function consumable(): BelongsTo
     {
         return $this->belongsTo(Consumable::class);

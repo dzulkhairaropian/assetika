@@ -34,36 +34,9 @@ class ConsumableStockOpnameCsvExport implements FromCollection, WithCustomCsvSet
 
     public function collection()
     {
-        $query = Consumable::with(['product.brand', 'product.category', 'status']);
-
-        if (! empty($this->filters['category_id'])) {
-            $ids = is_array($this->filters['category_id']) ? $this->filters['category_id'] : explode(',', $this->filters['category_id']);
-            $query->whereHas('product', fn ($q) => $q->whereIn('category_id', array_filter($ids)));
-        }
-
-        if (! empty($this->filters['brand_id'])) {
-            $ids = is_array($this->filters['brand_id']) ? $this->filters['brand_id'] : explode(',', $this->filters['brand_id']);
-            $query->whereHas('product', fn ($q) => $q->whereIn('brand_id', array_filter($ids)));
-        }
-
-        if (! empty($this->filters['status'])) {
-            $status = $this->filters['status'];
-            if ($status === 'in_stock') {
-                $query->whereColumn('quantity', '>', 'low_threshold');
-            } elseif ($status === 'low_stock') {
-                $query->whereColumn('quantity', '<=', 'low_threshold')->where('quantity', '>', 0);
-            } elseif ($status === 'out_of_stock') {
-                $query->where('quantity', '<=', 0);
-            }
-        }
-
-        if (! empty($this->filters['search'])) {
-            $search = $this->filters['search'];
-            $query->whereHas('product', function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('product_type', 'like', "%{$search}%");
-            });
-        }
+        $query = Consumable::with(['product.brand', 'product.category', 'status'])
+            ->inventoryFilters($this->filters)
+            ->stockLevel($this->filters['tab'] ?? $this->filters['status'] ?? null);
 
         return $query->orderBy('id', 'asc')->get();
     }

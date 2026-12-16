@@ -54,19 +54,7 @@ class ConsumableService
                 'quantity' => $after,
             ]);
 
-            // Alert IT Admins when stock drops to or below low threshold
-            if ($after <= ($consumable->low_threshold ?? 5)) {
-                $admins = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['super_admin', 'it_admin']))->get();
-                foreach ($admins as $admin) {
-                    $admin->notify(new SystemNotification(
-                        'Consumable Low Stock Alert',
-                        "Low Stock Warning: '".($consumable->product?->name ?? 'Consumable')."' remaining count is {$after} (threshold: {$consumable->low_threshold}).",
-                        route('consumables.show', $consumable),
-                        'alert-triangle',
-                        'Consumable'
-                    ));
-                }
-            }
+            $this->notifyLowStock($consumable, $after);
 
             $toUser->notify(new SystemNotification(
                 'Consumable Checked Out',
@@ -131,6 +119,7 @@ class ConsumableService
                     'quantity' => $after,
                 ]);
 
+                $this->notifyLowStock($consumable, $after);
                 $details[] = "{$qty}x ".($consumable->product?->name ?? 'Consumable');
             }
 
@@ -146,6 +135,23 @@ class ConsumableService
 
             return $transactions;
         });
+    }
+
+    private function notifyLowStock(Consumable $consumable, int $after): void
+    {
+        // Alert IT Admins when stock drops to or below low threshold
+        if ($after <= ($consumable->low_threshold ?? 5)) {
+            $admins = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['super_admin', 'it_admin']))->get();
+            foreach ($admins as $admin) {
+                $admin->notify(new SystemNotification(
+                    'Consumable Low Stock Alert',
+                    "Low Stock Warning: '".($consumable->product?->name ?? 'Consumable')."' remaining count is {$after} (threshold: {$consumable->low_threshold}).",
+                    route('consumables.show', $consumable),
+                    'alert-triangle',
+                    'Consumable'
+                ));
+            }
+        }
     }
 
     public function processRestock(Consumable $consumable, int $quantity, array $params, ?UploadedFile $evidence = null): ConsumableTransaction

@@ -28,24 +28,10 @@ class ConsumableTransactionsExport implements FromQuery, ShouldAutoSize, WithChu
 
     public function query()
     {
-        $query = ConsumableTransaction::with([
-            'consumable.product.brand',
-            'user',
-            'checkedOutToUser',
-        ]);
-
-        if (! empty($this->filters['type'])) {
-            $query->where('type', $this->filters['type']);
-        }
-
-        if (! empty($this->filters['search'])) {
-            $search = $this->filters['search'];
-            $query->whereHas('consumable.product', function ($q) use ($search) {
-                $q->where('model', 'like', "%$search%");
-            });
-        }
-
-        return $query->latest();
+        return ConsumableTransaction::with(['consumable.product.brand', 'user', 'checkedOutToUser'])
+            ->historyFilters($this->filters)
+            ->historyTab($this->filters['tab'] ?? $this->filters['type'] ?? null)
+            ->latest('transaction_date')->orderByDesc('id');
     }
 
     public function headings(): array
@@ -69,7 +55,7 @@ class ConsumableTransactionsExport implements FromQuery, ShouldAutoSize, WithChu
     public function map($transaction): array
     {
         return [
-            optional(optional($transaction->consumable)->product)->model ?? '-',
+            $transaction->consumable?->product?->name ?? $transaction->consumable?->product?->product_type ?? '-',
             optional(optional(optional($transaction->consumable)->product)->brand)->name ?? '-',
             ucfirst($transaction->type),
             $transaction->quantity,

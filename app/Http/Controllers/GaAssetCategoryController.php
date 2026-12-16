@@ -17,7 +17,8 @@ class GaAssetCategoryController extends Controller
                 ->orWhere('code_prefix', 'like', "%$search%");
         }
 
-        $categories = $query->latest()->orderByDesc('id')->paginate(25)->withQueryString();
+        $perPage = $request->integer('per_page');
+        $categories = $query->latest()->orderByDesc('id')->paginate(in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25)->withQueryString();
 
         return view('pages.ga-categories.index', compact('categories'));
     }

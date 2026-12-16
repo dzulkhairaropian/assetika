@@ -273,9 +273,7 @@
                 </table>
             </div>
 
-            <div class="border-t border-gray-100 p-3 dark:border-gray-800 sm:p-4">
-                {{ $transfers->links() }}
-            </div>
+            <x-common.table-pagination :paginator="$transfers" :sizes="[10, 25, 50, 100]" />
         </div>
     </div>
 @endsection

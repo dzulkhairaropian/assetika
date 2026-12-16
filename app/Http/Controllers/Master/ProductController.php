@@ -27,7 +27,8 @@ class ProductController extends Controller
             $query->where('category_id', $request->category_id);
         }
 
-        $products = $query->latest()->orderByDesc('id')->paginate(50)->withQueryString();
+        $perPage = $request->integer('per_page');
+        $products = $query->latest()->orderByDesc('id')->paginate(in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 50)->withQueryString();
 
         $brands = Brand::orderBy('name')->get();
         $categories = Category::orderBy('name')->get();

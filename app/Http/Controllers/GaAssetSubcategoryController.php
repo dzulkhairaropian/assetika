@@ -22,7 +22,8 @@ class GaAssetSubcategoryController extends Controller
             $query->where('category_id', $request->category_id);
         }
 
-        $subcategories = $query->latest()->orderByDesc('id')->paginate(25)->withQueryString();
+        $perPage = $request->integer('per_page');
+        $subcategories = $query->latest()->orderByDesc('id')->paginate(in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25)->withQueryString();
         $categories = GaAssetCategory::all();
 
         return view('pages.ga-subcategories.index', compact('subcategories', 'categories'));

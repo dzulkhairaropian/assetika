@@ -38,7 +38,8 @@ class RenewalController extends Controller
             $query->latest()->orderByDesc('id');
         }
 
-        $renewals = $query->paginate(15)->withQueryString();
+        $perPage = $request->integer('per_page');
+        $renewals = $query->paginate(in_array($perPage, [10, 15, 25, 50, 100], true) ? $perPage : 15)->withQueryString();
 
         return view('pages.renewals.index', compact('renewals'));
     }

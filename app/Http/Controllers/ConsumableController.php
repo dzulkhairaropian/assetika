@@ -11,7 +11,6 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\ConsumableService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Excel;
 
 class ConsumableController extends Controller
@@ -25,50 +24,12 @@ class ConsumableController extends Controller
 
     public function index(Request $request)
     {
-        $query = Consumable::with(['product.brand', 'product.category', 'status']);
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->whereHas('product', function ($q) use ($search) {
-                $q->where('name', 'like', "%$search%")
-                    ->orWhere('product_type', 'like', "%$search%");
-            });
+        $query = Consumable::with(['product.brand', 'product.category'])->inventoryFilters($request->query());
+        $consumableSummary = ['total' => (clone $query)->count()];
+        foreach (['in_stock', 'low_stock', 'out_of_stock'] as $level) {
+            $consumableSummary[$level] = (clone $query)->stockLevel($level)->count();
         }
-
-        if ($request->filled('product_id')) {
-            $ids = is_array($request->product_id) ? $request->product_id : explode(',', $request->product_id);
-            $query->whereIn('product_id', array_filter($ids));
-        }
-
-        if ($request->filled('category_id')) {
-            $ids = is_array($request->category_id) ? $request->category_id : explode(',', $request->category_id);
-            $query->whereHas('product', function ($q) use ($ids) {
-                $q->whereIn('category_id', array_filter($ids));
-            });
-        }
-
-        if ($request->filled('brand_id')) {
-            $ids = is_array($request->brand_id) ? $request->brand_id : explode(',', $request->brand_id);
-            $query->whereHas('product', function ($q) use ($ids) {
-                $q->whereIn('brand_id', array_filter($ids));
-            });
-        }
-
-        $consumableSummary = [
-            'total' => (clone $query)->count(),
-            'in_stock' => (clone $query)->where('quantity', '>', DB::raw('low_threshold'))->count(),
-            'low_stock' => (clone $query)->where('quantity', '<=', DB::raw('low_threshold'))->where('quantity', '>', 0)->count(),
-            'out_of_stock' => (clone $query)->where('quantity', '<=', 0)->count(),
-        ];
-
-        $activeTab = $request->input('tab') ?: $request->input('status');
-        if ($activeTab === 'in_stock') {
-            $query->where('quantity', '>', DB::raw('low_threshold'));
-        } elseif ($activeTab === 'low_stock') {
-            $query->where('quantity', '<=', DB::raw('low_threshold'))->where('quantity', '>', 0);
-        } elseif ($activeTab === 'out_of_stock') {
-            $query->where('quantity', '<=', 0);
-        }
+        $query->stockLevel($request->input('tab') ?: $request->input('status'));
 
         $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100, 250, 500]) ? (int) $request->input('per_page') : 50;
         $sortBy = $request->input('sort_by');
@@ -149,6 +110,7 @@ class ConsumableController extends Controller
 
         $transactions = $consumable->transactions()
             ->with(['user', 'checkedOutToUser'])
+            ->orderByDesc('id')
             ->limit(20)
             ->get();
 
@@ -251,7 +213,10 @@ class ConsumableController extends Controller
             return redirect()->route('consumables.index')->with('error', 'No consumables selected for checkout.');
         }
 
-        $consumables = Consumable::whereIn('id', $ids)->get();
+        $consumables = Consumable::with('product.brand')->whereIn('id', $ids)->get();
+        if ($consumables->count() !== count($ids)) {
+            return redirect()->route('consumables.index')->with('error', 'Some selected items are no longer available.');
+        }
 
         // Check if any are out of stock
         foreach ($consumables as $consumable) {
@@ -271,6 +236,7 @@ class ConsumableController extends Controller
         $request->validate([
             'checked_out_to_user_id' => 'required|exists:users,id',
             'quantities' => 'required|array',
+            'transaction_date' => 'sometimes|required|date',
             'quantities.*' => 'required|integer|min:1',
             'notes' => 'nullable|string',
             'evidence' => 'nullable|file|mimes:pdf,jpg,png|max:2048',

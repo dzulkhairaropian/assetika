@@ -138,11 +138,7 @@
             </div>
 
             {{-- Pagination Footer --}}
-            <div class="border-t border-gray-100 p-3 dark:border-gray-800 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div class="flex-1 max-w-full overflow-x-auto flex justify-end">
-                    {{ $renewals->links() }}
-                </div>
-            </div>
+            <x-common.table-pagination :paginator="$renewals" :sizes="[10, 15, 25, 50, 100]" />
         </div>
     </div>
 @endsection
