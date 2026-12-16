@@ -163,13 +163,14 @@ class CalendarController extends Controller
                 'asset.tickets' => fn ($q) => $q->latest('id'),
                 'maintenanceType',
             ])
-                ->where(function ($q) use ($rangeStart, $rangeEnd) {
-                    $q->whereBetween('start_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
-                        ->orWhereBetween('completion_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
-                        ->orWhere(function ($fallback) use ($rangeStart, $rangeEnd) {
-                            $fallback->whereNull('start_date')
-                                ->whereBetween('created_at', [$rangeStart->copy()->startOfDay(), $rangeEnd->copy()->endOfDay()]);
-                        });
+                ->where(function ($q) use ($rangeEnd) {
+                    $q->where('start_date', '<=', $rangeEnd->toDateString())
+                        ->orWhere(fn ($fallback) => $fallback->whereNull('start_date')->where('created_at', '<=', $rangeEnd));
+                })
+                ->where(function ($q) use ($rangeStart) {
+                    $q->where('completion_date', '>=', $rangeStart->toDateString())
+                        ->orWhere('start_date', '>=', $rangeStart->toDateString())
+                        ->orWhere(fn ($fallback) => $fallback->whereNull('start_date')->where('created_at', '>=', $rangeStart));
                 })
                 ->get();
 
@@ -327,10 +328,10 @@ class CalendarController extends Controller
 
             // 6. Stock Audits
             $audits = StockCount::with('location')
-                ->whereNotNull('start_date')
-                ->where(function ($q) use ($rangeStart, $rangeEnd) {
-                    $q->whereBetween('start_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])
-                        ->orWhereBetween('end_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()]);
+                ->where('start_date', '<=', $rangeEnd->toDateString())
+                ->where(function ($q) use ($rangeStart) {
+                    $q->where('start_date', '>=', $rangeStart->toDateString())
+                        ->orWhere('end_date', '>=', $rangeStart->toDateString());
                 })
                 ->get();
 

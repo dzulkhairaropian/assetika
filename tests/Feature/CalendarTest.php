@@ -184,3 +184,41 @@ test('calendar events api returns operational itam events and supports custom ev
     $this->deleteJson(route('api.calendar.destroy', 'custom_'.$createdId))->assertOk();
     expect(CalendarEvent::find($createdId))->toBeNull();
 });
+
+test('calendar includes maintenance and audits spanning the visible dates without extending their end', function () {
+    $this->actingAs($this->admin);
+    $asset = Asset::create([
+        'asset_tag' => 'DB/NB/261201/002',
+        'product_id' => $this->product->id,
+        'department_id' => $this->dept->id,
+        'status_id' => $this->statusDeployed->id,
+    ]);
+    AssetMaintenance::create([
+        'asset_id' => $asset->id,
+        'start_date' => '2026-12-05',
+        'completion_date' => '2026-12-09',
+        'service_provider' => 'Service Desk',
+    ]);
+    StockCount::create([
+        'name' => 'December audit',
+        'location_id' => $this->location->id,
+        'created_by_user_id' => $this->admin->id,
+        'status' => 'in_progress',
+        'start_date' => '2026-12-05',
+        'end_date' => '2026-12-09',
+    ]);
+
+    $events = fn ($date) => collect($this->getJson(route('api.calendar.events', [
+        'start' => $date, 'end' => $date,
+    ]))->assertOk()->json())->whereIn('extendedProps.category', ['maintenance', 'audit']);
+
+    $middle = $events('2026-12-07');
+    expect($middle)->toHaveCount(2);
+    foreach ($middle as $event) {
+        expect($event['start'])->toBe('2026-12-05')
+            ->and($event['end'])->toBe('2026-12-10')
+            ->and($event['extendedProps']['date_display'])->toContain('09 Dec 2026');
+    }
+    expect($events('2026-12-09'))->toHaveCount(2)
+        ->and($events('2026-12-10'))->toBeEmpty();
+});

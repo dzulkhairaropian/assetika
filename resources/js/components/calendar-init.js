@@ -1,3 +1,4 @@
+import { calendarDays } from "./calendar-days";
 import { Calendar } from "@fullcalendar/core";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import listPlugin from "@fullcalendar/list";
@@ -172,11 +173,11 @@ export function calendarInit() {
 
     events(fetchInfo, successCallback, failureCallback) {
       const rangeKey = `${fetchInfo.startStr}|${fetchInfo.endStr}`;
-      if (cachedRangeKey === rangeKey) {
+      const deliver = () => {
         updateCategoryCounts(cachedEvents);
-        successCallback(filterEvents(cachedEvents));
-        return;
-      }
+        successCallback(calendarDays(filterEvents(cachedEvents), fetchInfo));
+      };
+      if (cachedRangeKey === rangeKey) return deliver();
 
       const apiUrl = `/api/calendar/events?start=${encodeURIComponent(fetchInfo.startStr)}&end=${encodeURIComponent(fetchInfo.endStr)}`;
       fetch(apiUrl)
@@ -184,8 +185,7 @@ export function calendarInit() {
         .then((data) => {
           cachedRangeKey = rangeKey;
           cachedEvents = Array.isArray(data) ? data : [];
-          updateCategoryCounts(cachedEvents);
-          successCallback(filterEvents(cachedEvents));
+          deliver();
         })
         .catch((err) => failureCallback(err));
     },
@@ -319,17 +319,16 @@ export function calendarInit() {
     eventContent(eventInfo) {
       const level = String(eventInfo.event.extendedProps.calendar || "Primary").replace(/[^a-zA-Z0-9_-]/g, "");
       const colorClass = `fc-bg-${level.toLowerCase()}`;
-      const tempDiv = document.createElement("div");
-      tempDiv.textContent = eventInfo.event.title || "";
-      const safeTitle = tempDiv.innerHTML;
-      return {
-        html: `
-          <div class="event-fc-color flex items-center fc-event-main ${colorClass}">
-            <div class="fc-daygrid-event-dot shrink-0"></div>
-            <div class="fc-event-title truncate">${safeTitle}</div>
-          </div>
-        `,
-      };
+      const chip = document.createElement("div");
+      chip.className = `event-fc-color flex items-center ${colorClass}`;
+      chip.title = eventInfo.event.title;
+      const dot = document.createElement("span");
+      dot.className = "fc-daygrid-event-dot";
+      const label = document.createElement("span");
+      label.className = "fc-event-title";
+      label.textContent = eventInfo.event.title;
+      chip.append(dot, label);
+      return { domNodes: [chip] };
     },
   });
 

@@ -684,7 +684,7 @@ span.flatpickr-weekday,
   @apply bg-transparent;
 }
 .fc .fc-daygrid-day {
-  @apply p-0.5;
+  @apply p-0;
 }
 .fc .fc-daygrid-day-frame {
   @apply min-h-[82px];
@@ -711,7 +711,7 @@ span.flatpickr-weekday,
   @apply w-full min-w-0 overflow-hidden rounded py-0.5 px-1.5 text-[10px] leading-tight font-medium shadow-2xs;
 }
 .event-fc-color .fc-event-title {
-  @apply p-0 text-[10px] font-semibold leading-snug truncate;
+  @apply min-w-0 flex-1 truncate p-0 text-[10px] font-semibold leading-snug;
 }
 .fc-daygrid-event-dot {
   @apply w-1 h-2.5 ml-0 mr-1 border-none rounded-full shrink-0;
@@ -719,11 +719,12 @@ span.flatpickr-weekday,
 .fc-event {
   @apply focus:shadow-none cursor-pointer border-0 bg-transparent;
 }
-.fc .fc-daygrid-event-harness {
-  @apply !mt-0.5 !mb-0;
+/* FullCalendar positions each row with inline offsets on the event harness. */
+.custom-calendar .fc-daygrid-event {
+  @apply mx-0.5 min-w-0 overflow-hidden;
 }
-.fc-daygrid-event.fc-event-start {
-  @apply !mx-0.5;
+.custom-calendar .fc-daygrid-event .fc-event-main {
+  @apply min-w-0 overflow-hidden;
 }
 .event-fc-color.fc-bg-success {
   @apply bg-emerald-600 text-white dark:bg-emerald-600/90;
