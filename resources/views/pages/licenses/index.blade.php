@@ -192,6 +192,9 @@
                                 <td class="px-4 py-2.5 whitespace-nowrap">
                                     <a href="{{ route('licenses.show', $license) }}" class="block font-semibold text-gray-900 hover:text-brand-600 dark:text-white">{{ $license->name }}</a>
                                     <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $license->license_email ?: '—' }}</span>
+                                    @if(filled($license->product_key))
+                                        <x-product-key :source="route('licenses.product-key', $license)" />
+                                    @endif
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap">
                                     <div class="flex items-center gap-2">
@@ -223,17 +226,10 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="7" class="px-4 py-12 text-center">
-                                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-                                        <i data-lucide="key" class="h-6 w-6"></i>
-                                    </div>
-                                    <h4 class="mt-3 text-sm font-semibold text-gray-900 dark:text-white">No Licenses Found</h4>
-                                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto">
-                                        No software licenses found matching current search or filter criteria.
-                                    </p>
-                                </td>
-                            </tr>
+                            <x-empty-state columns="7" title="No licenses yet"
+                                description="Add a software license to track seats, renewals and assignments."
+                                action-label="Add License" :action-href="route('licenses.create')"
+                                secondary-label="Import CSV" :secondary-href="route('import.index')" />
                         @endforelse
                     </tbody>
                 </table>

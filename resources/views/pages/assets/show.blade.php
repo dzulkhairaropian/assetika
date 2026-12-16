@@ -639,18 +639,20 @@
                                     Network & Software Licenses
                                 </h4>
                                 <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5 text-xs py-2">
-                                    <div class="flex flex-col">
-                                        <dt class="text-gray-400">Windows OS License</dt>
-                                        <dd class="mt-0.5 font-mono text-gray-900 dark:text-white">
-                                            {{ $asset->license_windows ?: '—' }}
-                                        </dd>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <dt class="text-gray-400">Office Suite License</dt>
-                                        <dd class="mt-0.5 font-mono text-gray-900 dark:text-white">
-                                            {{ $asset->license_office ?: '—' }}
-                                        </dd>
-                                    </div>
+                                    @foreach(['windows' => 'Windows OS License', 'office' => 'Office Suite License'] as $keyType => $caption)
+                                        <div class="flex min-w-0 flex-col">
+                                            <dt class="text-gray-400">{{ $caption }}</dt>
+                                            <dd class="mt-0.5 text-gray-900 dark:text-white">
+                                                @if(blank($asset->{'license_'.$keyType}))
+                                                    &mdash;
+                                                @elseif(auth()->user()->hasAnyRole(['super_admin', 'group_admin', 'it_admin']))
+                                                    <x-product-key :label="ucfirst($keyType).' license key'" :source="route('assets.product-key', [$asset, $keyType])" />
+                                                @else
+                                                    <span class="text-gray-500">Restricted</span>
+                                                @endif
+                                            </dd>
+                                        </div>
+                                    @endforeach
                                 </dl>
                             </div>
 

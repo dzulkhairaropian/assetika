@@ -83,7 +83,10 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="p-10 text-center text-gray-500 dark:text-gray-400">No consumables found.</td></tr>
+                            <x-empty-state columns="7" title="No consumables yet"
+                                description="Add supplies to track stock levels and usage."
+                                action-label="Add Consumable" :action-href="route('consumables.create')"
+                                secondary-label="Import CSV" :secondary-href="route('import.index')" />
                         @endforelse
                     </tbody>
                 </table>

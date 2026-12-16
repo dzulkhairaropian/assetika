@@ -46,22 +46,19 @@
                             <td class="px-4 py-3 text-xs font-mono text-gray-400 dark:text-gray-500 whitespace-nowrap">{{ $index + 1 }}</td>
                             @foreach($header as $h)
                                 <td class="px-5 py-3 sm:px-6 text-theme-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                                    {{ $row[$h] ?? '-' }}
+                                    @php $cell = $row[$loop->index] ?? $row[$h] ?? null; @endphp
+                                    @if(filled($cell) && in_array(Str::snake(Str::studly(trim($h))), ['product_key', 'license_key', 'activation_key', 'license_windows', 'license_office', 'windows_license', 'office_license', 'windows_license_key', 'office_license_key']))
+                                        <x-product-key :value="$cell" />
+                                    @else
+                                        {{ $cell ?? '-' }}
+                                    @endif
                                 </td>
                             @endforeach
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="{{ count($header) }}" class="px-6 py-12 text-center">
-                                <div class="flex flex-col items-center justify-center space-y-2">
-                                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                        <i data-lucide="file-text" class="w-6 h-6"></i>
-                                    </div>
-                                    <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">No rows found to preview</p>
-                                    <p class="text-xs text-gray-400 dark:text-gray-500">Please upload a valid CSV file with data rows.</p>
-                                </div>
-                            </td>
-                        </tr>
+                        <x-empty-state :columns="max(1, count($header))" :filterable="false" title="No rows to preview"
+                            description="Choose a CSV file with a header and at least one data row."
+                            action-label="Choose Another File" :action-href="route('import.index')" />
                     @endforelse
                 </tbody>
             </table>

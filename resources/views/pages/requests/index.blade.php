@@ -164,17 +164,9 @@
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="{{ $isStaff ? 5 : 4 }}" class="px-4 py-8 text-center">
-                                <div class="flex flex-col items-center justify-center space-y-1.5">
-                                    <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                        <i data-lucide="inbox" class="w-5 h-5"></i>
-                                    </div>
-                                    <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">No asset requests found</p>
-                                    <p class="text-[11px] text-gray-400 dark:text-gray-500">{{ $isStaff ? 'Requests submitted by users will appear here.' : 'Browse the catalog to submit your first request.' }}</p>
-                                </div>
-                            </td>
-                        </tr>
+                        <x-empty-state :columns="$isStaff ? 5 : 4" variant="activity" title="No asset requests"
+                            description="Submitted requests and their approval status will appear here."
+                            action-label="Request an Item" :action-href="route('requestable-assets.catalog')" />
                     @endforelse
                 </tbody>
             </table>

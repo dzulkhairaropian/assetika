@@ -186,17 +186,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="5" class="px-4 py-8 text-center">
-                                    <div class="flex flex-col items-center justify-center space-y-1.5">
-                                        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                            <i data-lucide="briefcase" class="w-5 h-5"></i>
-                                        </div>
-                                        <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">No positions found</p>
-                                        <p class="text-[11px] text-gray-400 dark:text-gray-500">Add a position title to assign to your organization users.</p>
-                                    </div>
-                                </td>
-                            </tr>
+                            <x-empty-state columns="5" variant="people" title="No positions yet"
+                                description="Define job titles for your organization."
+                                action-label="Add Position" :action-href="route('positions.create')" />
                         @endforelse
                     </tbody>
                 </table>

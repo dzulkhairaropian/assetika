@@ -51,8 +51,7 @@
 
                 <div class="lg:col-span-2">
                     <label for="product_key" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Product Key / Serial</label>
-                    <input id="product_key" type="text" name="product_key" value="{{ old('product_key', $license->product_key) }}" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
-                        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs font-mono text-gray-800 placeholder:font-sans focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                    <x-product-key :editable="true" :value="old('product_key', $license->product_key)" />
                 </div>
 
                 @unless($editing)

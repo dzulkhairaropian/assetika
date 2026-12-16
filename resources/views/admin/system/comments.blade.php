@@ -1,4 +1,6 @@
-<x-app-layout title="System Comments">
+@extends('layouts.app', ['title' => 'System Comments'])
+
+@section('content')
     <div class="space-y-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <h2 class="text-title-sm font-bold text-gray-800 dark:text-white/90">Comments</h2>
@@ -22,7 +24,8 @@
                             <td class="py-3.5 pr-4 text-theme-sm text-gray-500 dark:text-gray-400">{{ $comment->created_at }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="py-12 text-center text-gray-500 dark:text-gray-400">No comments.</td></tr>
+                        <x-empty-state columns="5" variant="activity" title="No comments yet"
+                            description="Comments added to records will appear here." />
                     @endforelse
                     </tbody>
                 </table>
@@ -30,4 +33,4 @@
             <div class="mt-4">{{ $comments->links() }}</div>
         </div>
     </div>
-</x-app-layout>
+@endsection

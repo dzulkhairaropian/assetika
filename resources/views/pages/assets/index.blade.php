@@ -742,17 +742,10 @@
 
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="9" class="px-4 py-8 text-center">
-                                    <div class="flex flex-col items-center justify-center space-y-1.5">
-                                        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                            <i data-lucide="monitor" class="w-5 h-5"></i>
-                                        </div>
-                                        <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">No assets found</p>
-                                        <p class="text-[11px] text-gray-400 dark:text-gray-500">Try adjusting your search or add a new asset to get started.</p>
-                                    </div>
-                                </td>
-                            </tr>
+                            <x-empty-state columns="9" title="No assets yet"
+                                description="Add your first IT asset or import inventory from a CSV file."
+                                action-label="Add Asset" :action-href="auth()->user()->hasAnyRole(['super_admin', 'group_admin', 'it_admin']) ? route('assets.create') : null"
+                                secondary-label="Import CSV" :secondary-href="route('import.index')" />
                         @endforelse
                     </tbody>
                 </table>

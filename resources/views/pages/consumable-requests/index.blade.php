@@ -174,17 +174,9 @@
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="{{ $isStaff ? 6 : 5 }}" class="px-6 py-12 text-center">
-                                <div class="flex flex-col items-center justify-center space-y-2">
-                                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                        <i data-lucide="package" class="w-6 h-6"></i>
-                                    </div>
-                                    <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">No consumable requests found</p>
-                                    <p class="text-xs text-gray-400 dark:text-gray-500">{{ $isStaff ? 'New stock requests will appear here.' : 'Your stock requests will appear here.' }}</p>
-                                </div>
-                            </td>
-                        </tr>
+                        <x-empty-state :columns="$isStaff ? 6 : 5" variant="activity" title="No consumable requests"
+                            description="Stock requests will appear here when submitted."
+                            action-label="Request an Item" :action-href="route('requestable-assets.catalog')" />
                     @endforelse
                 </tbody>
             </table>

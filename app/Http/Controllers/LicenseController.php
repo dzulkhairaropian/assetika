@@ -7,6 +7,7 @@ use App\Models\Brand;
 use App\Models\Company;
 use App\Models\License;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -138,6 +139,13 @@ class LicenseController extends Controller
         }
 
         return redirect()->route('licenses.show', $license)->with('success', 'License created successfully.');
+    }
+
+    public function productKey(License $license): JsonResponse
+    {
+        abort_if(blank($license->product_key), 404);
+
+        return response()->json(['product_key' => $license->product_key])->header('Cache-Control', 'private, no-store');
     }
 
     public function show(License $license)

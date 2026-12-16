@@ -190,17 +190,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="5" class="px-4 py-12 text-center">
-                                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-                                        <i data-lucide="activity" class="h-6 w-6"></i>
-                                    </div>
-                                    <h4 class="mt-3 text-sm font-semibold text-gray-900 dark:text-white">No Statuses Found</h4>
-                                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto">
-                                        No status labels configured for this master category.
-                                    </p>
-                                </td>
-                            </tr>
+                            <x-empty-state columns="5" title="No statuses yet"
+                                description="Define labels for the stages of an asset's lifecycle."
+                                action-label="Add Status" :action-href="route('statuses.create')" />
                         @endforelse
                     </tbody>
                 </table>

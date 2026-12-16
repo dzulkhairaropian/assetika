@@ -186,17 +186,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="5" class="px-4 py-8 text-center">
-                                    <div class="flex flex-col items-center justify-center space-y-1.5">
-                                        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                            <i data-lucide="cpu" class="w-5 h-5"></i>
-                                        </div>
-                                        <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">No operating systems found</p>
-                                        <p class="text-[11px] text-gray-400 dark:text-gray-500">Add operating systems to assign to laptop/desktop assets.</p>
-                                    </div>
-                                </td>
-                            </tr>
+                            <x-empty-state columns="5" title="No operating systems"
+                                description="Add an operating system to assign to devices."
+                                action-label="Add OS" :action-href="route('operating-systems.create')" />
                         @endforelse
                     </tbody>
                 </table>

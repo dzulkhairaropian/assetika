@@ -662,17 +662,8 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="10" class="px-4 py-12 text-center">
-                                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-                                        <i data-lucide="check-circle" class="h-6 w-6"></i>
-                                    </div>
-                                    <h4 class="mt-3 text-sm font-semibold text-gray-900 dark:text-white">{{ $tab === 'due_soon' ? 'No upcoming replacements' : 'No matching assets' }}</h4>
-                                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto">
-                                        {{ $tab === 'due_soon' ? 'No active assets match the selected filters and notice period.' : 'No assets have triggered replacement eligibility criteria for this filter.' }}
-                                    </p>
-                                </td>
-                            </tr>
+                            <x-empty-state columns="10" variant="activity" :title="$tab === 'due_soon' ? 'No upcoming replacements' : 'No replacements due'"
+                                description="Assets will appear here when they reach the configured replacement window." />
                         @endforelse
                     </tbody>
                 </table>

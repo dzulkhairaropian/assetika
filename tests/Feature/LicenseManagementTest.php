@@ -3,6 +3,7 @@
 use App\Models\Company;
 use App\Models\License;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -147,4 +148,28 @@ test('expired licenses cannot be requested through a direct submission', functio
         'requestable_id' => $license->id,
         'qty' => 1,
     ])->assertSessionHasErrors('requestable_id');
+});
+
+test('license keys are disclosed individually to authorized staff and stay hidden on forms', function () {
+    $license = License::create(['name' => 'Test Suite', 'seats' => 1, 'product_key' => 'SAMPLE-PRIVATE-0001']);
+    $other = License::create(['name' => 'Other Suite', 'seats' => 1, 'product_key' => 'SAMPLE-PRIVATE-0002']);
+    $url = route('licenses.product-key', $license);
+
+    foreach ([route('licenses.index'), route('licenses.show', $license)] as $page) {
+        $this->get($page)->assertOk()->assertSee($url)->assertSee('Show product key')
+            ->assertDontSee($license->product_key)->assertDontSee($other->product_key);
+    }
+    foreach ([route('licenses.create'), route('licenses.edit', $license)] as $page) {
+        $this->get($page)->assertOk()->assertSee('id="product_key" type="password"', false);
+    }
+    $this->getJson($url)->assertOk()->assertExactJson(['product_key' => $license->product_key])
+        ->assertHeader('Cache-Control', 'no-store, private');
+    $this->actingAs(User::factory()->create())->getJson($url)->assertForbidden();
+});
+
+test('CSV license previews mask key columns independently and keep normal fields readable', function () {
+    $file = UploadedFile::fake()->createWithContent('license.csv', "License Name,License Key,product_key\nTest software,ABC-123,XYZ-456\n");
+    $response = $this->post(route('import.preview'), ['type' => 'licenses', 'file' => $file])
+        ->assertOk()->assertSee('Test software')->assertSee('Show product key');
+    expect(substr_count($response->getContent(), 'aria-label="Hidden product key"'))->toBe(2);
 });

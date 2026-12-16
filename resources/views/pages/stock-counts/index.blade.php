@@ -112,7 +112,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="p-10 text-center text-gray-500 dark:text-gray-400">No audits found.</td></tr>
+                            <x-empty-state columns="8" title="No audits yet"
+                                description="Create an audit to compare inventory with physical stock."
+                                action-label="Create Audit" :action-href="route('stock-counts.create')" />
                         @endforelse
                     </tbody>
                 </table>

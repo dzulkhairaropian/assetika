@@ -119,7 +119,13 @@
                         </div>
                         <div class="border-t border-gray-100 pt-2.5 dark:border-gray-800">
                             <dt class="text-gray-500">Product Key / Serial</dt>
-                            <dd class="mt-1 break-all font-mono text-gray-800 dark:text-gray-200">{{ $license->product_key ?: '—' }}</dd>
+                            <dd class="mt-1">
+                                @if(filled($license->product_key))
+                                    <x-product-key :source="route('licenses.product-key', $license)" />
+                                @else
+                                    &mdash;
+                                @endif
+                            </dd>
                         </div>
                     </dl>
                 </div>

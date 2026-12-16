@@ -169,3 +169,37 @@ test('ticket list only offers bulk deletion to staff and detail surfaces SLA sta
         ->assertSee('Delete Selected')
         ->assertSee('Select all tickets');
 });
+
+test('ticket replies isolate internal notes and navigation and track public responses', function () {
+    $staff = User::factory()->create();
+    $staff->assignRole(Role::firstOrCreate(['name' => 'it_admin']));
+    $requester = User::factory()->create();
+    $status = TicketStatus::firstOrCreate(['name' => 'New', 'code' => 'NEW'], ['is_closed' => false]);
+    $create = fn ($id, $user) => Ticket::create([
+        'request_id' => $id, 'subject' => 'Monitor issue',
+        'problem_description' => 'Screen flickers', 'status_id' => $status->id,
+        'requester_user_id' => $user->id, 'requester_name' => $user->name,
+    ]);
+
+    $ticket = $create('TEST-A', $requester);
+    $private = $create('TEST-B', $staff);
+    $next = $create('TEST-C', $requester);
+    $show = route('tickets.show', $ticket);
+    $reply = route('tickets.comment', $ticket);
+
+    $this->actingAs($staff)->post($reply, ['comment' => 'Internal diagnosis', 'is_internal' => 1])
+        ->assertRedirect($show.'#reply');
+    expect($ticket->refresh()->first_responded_at)->toBeNull();
+    $this->get($show)->assertOk()->assertSee('Ticket Reply')->assertSee('Internal diagnosis')
+        ->assertSee(route('tickets.show', $private));
+    $this->post($reply, ['comment' => 'Try a new cable'])->assertRedirect($show.'#reply');
+    expect($ticket->refresh()->first_responded_at)->not->toBeNull();
+    $this->actingAs($requester)->get($show)->assertOk()
+        ->assertSeeInOrder(['Screen flickers', 'Try a new cable', 'Your reply'])
+        ->assertDontSee('Internal diagnosis')->assertDontSee('Internal note added.')
+        ->assertDontSee('name="is_internal"', false)
+        ->assertSee(route('tickets.show', $next))->assertDontSee(route('tickets.show', $private));
+    $this->post($reply, ['comment' => 'Private', 'is_internal' => 1])->assertSessionHasErrors('is_internal');
+    $this->post($reply, ['comment' => 'Thanks'])->assertRedirect($show.'#reply');
+    $this->post(route('tickets.comment', $private), ['comment' => 'Test'])->assertForbidden();
+});

@@ -17,6 +17,7 @@ use App\Models\Vendor;
 use App\Services\AssetService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -455,6 +456,17 @@ class AssetController extends Controller
         }
 
         return redirect()->route('assets.index')->with('success', $isDraft ? 'Asset saved as draft successfully.' : 'Asset created successfully.');
+    }
+
+    public function productKey(Asset $asset, string $product): JsonResponse
+    {
+        $key = match ($product) {
+            'windows' => $asset->license_windows,
+            'office' => $asset->license_office,
+        };
+        abort_if(blank($key), 404);
+
+        return response()->json(['product_key' => $key])->header('Cache-Control', 'private, no-store');
     }
 
     public function show(Asset $asset)

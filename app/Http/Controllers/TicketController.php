@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Notifications\SystemNotification;
 use App\Services\AssetTicketService;
 use App\Services\NumberingService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -35,12 +36,12 @@ class TicketController extends Controller
         return (new TicketsExport($request->all()))->download('tickets-'.now()->format('Y-m-d').'.xlsx');
     }
 
-    public function index(Request $request): View
+    private function visibleTickets(): Builder
     {
         $user = auth()->user();
         $isStaff = $user?->hasAnyRole(['it_admin', 'super_admin']);
 
-        $query = Ticket::with(['ticketCategory', 'priority', 'status', 'slaStatus', 'assignedTo.department', 'requesterUser.department', 'requesterDepartment']);
+        $query = Ticket::query();
 
         if (! $isStaff && $user) {
             $query->where(function ($q) use ($user) {
@@ -48,6 +49,13 @@ class TicketController extends Controller
                     ->orWhere('created_by_id', $user->id);
             });
         }
+
+        return $query;
+    }
+
+    public function index(Request $request): View
+    {
+        $query = $this->visibleTickets()->with(['ticketCategory', 'priority', 'status', 'slaStatus', 'assignedTo.department', 'requesterUser.department', 'requesterDepartment']);
 
         if ($search = $request->string('search')->trim()->toString()) {
             $query->where(function ($q) use ($search): void {
@@ -450,13 +458,24 @@ class TicketController extends Controller
             'ticketType', 'requesterUser', 'requesterCompany', 'requesterDepartment',
             'ticketCategory', 'priority', 'label', 'source', 'assignedTo', 'createdBy',
             'status', 'slaStatus', 'asset.product.brand', 'asset.assignedToUser', 'asset.currentCheckout.checkedOutToUser', 'asset.department', 'asset.status',
-            'attachments', 'comments.user', 'comments.attachments', 'histories.user',
+            'attachments',
+            'comments' => fn ($query) => $query->with(['user', 'attachments'])
+                ->when(! $isStaff, fn ($q) => $q->where('is_internal', false))
+                ->orderBy('created_at')->orderBy('id'),
+            'histories' => fn ($query) => $query->with('user')
+                ->when(! $isStaff, fn ($q) => $q->where(fn ($events) => $events
+                    ->whereNull('description')->orWhere('description', '!=', 'Internal note added.'))),
         ]);
 
-        $projects = Project::latest()->get();
+        $navigation = $this->visibleTickets()
+            ->selectRaw('COUNT(*) AS total, COUNT(CASE WHEN id > ? THEN 1 END) AS newer', [$ticket->id])
+            ->selectRaw('MIN(CASE WHEN id > ? THEN id END) AS previous_id', [$ticket->id])
+            ->selectRaw('MAX(CASE WHEN id < ? THEN id END) AS next_id', [$ticket->id])
+            ->first();
+        $projects = $isStaff ? Project::latest()->get() : collect();
         $statuses = TicketStatus::orderBy('name')->get();
 
-        return view('pages.tickets.show', compact('ticket', 'projects', 'statuses'));
+        return view('pages.tickets.show', compact('ticket', 'projects', 'statuses', 'isStaff', 'navigation'));
     }
 
     /**
@@ -805,15 +824,16 @@ class TicketController extends Controller
 
         $validated = $request->validate([
             'comment' => 'required|string',
-            'is_internal' => 'nullable|boolean',
+            'is_internal' => $isStaff ? 'nullable|boolean' : 'prohibited',
             'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx,zip,txt|max:10240',
         ]);
 
+        $isInternal = $isStaff && $request->boolean('is_internal');
         $comment = TicketComment::create([
             'ticket_id' => $ticket->id,
             'user_id' => auth()->id(),
             'body' => $validated['comment'],
-            'is_internal' => $isStaff && $request->boolean('is_internal'),
+            'is_internal' => $isInternal,
         ]);
 
         if ($request->hasFile('attachment')) {
@@ -830,7 +850,7 @@ class TicketController extends Controller
 
         // Compute First Response Time Metrics (public replies only, excluding the requester)
         if (is_null($ticket->response_time_minutes)
-            && ! $request->boolean('is_internal')
+            && ! $isInternal
             && auth()->id() !== $ticket->requester_user_id) {
             $now = now();
             $responseMins = (int) round($ticket->created_at->diffInMinutes($now));
@@ -844,11 +864,11 @@ class TicketController extends Controller
             'ticket_id' => $ticket->id,
             'user_id' => auth()->id(),
             'action' => 'Comment Added',
-            'description' => ($request->boolean('is_internal') ? 'Internal note' : 'Public comment').' added.',
+            'description' => ($isInternal ? 'Internal note' : 'Public comment').' added.',
         ]);
 
         // Notify relevant user
-        if (! $request->boolean('is_internal')) {
+        if (! $isInternal) {
             $recipient = auth()->id() === $ticket->requester_user_id ? $ticket->assignedTo : $ticket->requesterUser;
             if ($recipient) {
                 $recipient->notify(new SystemNotification(
@@ -861,7 +881,8 @@ class TicketController extends Controller
             }
         }
 
-        return redirect()->back()->with('success', 'Comment added.');
+        return redirect()->to(route('tickets.show', $ticket).'#reply')
+            ->with('success', $isInternal ? 'Internal note saved.' : 'Reply sent.');
     }
 
     /**

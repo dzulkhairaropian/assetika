@@ -147,7 +147,10 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="p-10 text-center text-gray-500 dark:text-gray-400">No matching components found.</td></tr>
+                            <x-empty-state columns="7" title="No components yet"
+                                description="Track individual parts and the assets where they are installed."
+                                action-label="Add Component" :action-href="route('components.create')"
+                                secondary-label="Import CSV" :secondary-href="route('import.index')" />
                         @endforelse
                     </tbody>
                 </table>

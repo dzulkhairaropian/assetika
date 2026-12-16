@@ -49,7 +49,8 @@
                                     <td>{{ Str::headline(\App\Models\StockCountItem::expectedStatus($asset)) }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="p-10 text-center text-gray-500 dark:text-gray-400">No eligible assets found. Assets already in the audit are excluded.</td></tr>
+                                <x-empty-state columns="6" title="No eligible assets"
+                                    description="Assets already included in this audit are excluded." />
                             @endforelse
                         </tbody>
                     </table>

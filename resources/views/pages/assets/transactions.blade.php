@@ -275,11 +275,8 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="7" class="px-4 py-8 text-center text-gray-400">
-                                    No transactions found.
-                                </td>
-                            </tr>
+                            <x-empty-state columns="7" variant="activity" title="No transactions yet"
+                                description="Checkouts and returns will appear here." />
                         @endforelse
                     </tbody>
                 </table>

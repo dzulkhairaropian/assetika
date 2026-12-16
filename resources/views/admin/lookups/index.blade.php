@@ -220,17 +220,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="7" class="px-4 py-8 text-center">
-                                    <div class="flex flex-col items-center justify-center space-y-1.5">
-                                        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                            <i data-lucide="inbox" class="w-5 h-5"></i>
-                                        </div>
-                                        <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">No {{ $title }}s found</p>
-                                        <p class="text-[11px] text-gray-400 dark:text-gray-500">Try adjusting your search or add a new {{ $title }}.</p>
-                                    </div>
-                                </td>
-                            </tr>
+                            <x-empty-state columns="7" title="No {{ Str::plural($title) }} yet"
+                                description="Add an entry to make it available in related forms."
+                                action-label="Add {{ $title }}" :action-href="route($viewName.'.create')" />
                         @endforelse
                     </tbody>
                 </table>

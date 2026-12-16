@@ -293,17 +293,10 @@
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="9" class="px-4 py-8 text-center">
-                                <div class="flex flex-col items-center justify-center space-y-1.5">
-                                    <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                        <i data-lucide="inbox" class="w-5 h-5"></i>
-                                    </div>
-                                    <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">No projects found</p>
-                                    <p class="text-[11px] text-gray-400 dark:text-gray-500">Try adjusting your search or create a new project.</p>
-                                </div>
-                            </td>
-                        </tr>
+                        <x-empty-state columns="9" title="No projects yet"
+                            description="Create a project to organize tasks and track your team's progress.">
+                            <button type="button" class="empty-primary" @click="openCreateModal = true"><i data-lucide="plus" class="size-4" aria-hidden="true"></i>Create Project</button>
+                        </x-empty-state>
                     @endforelse
                 </tbody>
             </table>

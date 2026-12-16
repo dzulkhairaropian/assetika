@@ -278,17 +278,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="6" class="px-4 py-12 text-center">
-                                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-                                        <i data-lucide="users" class="h-6 w-6"></i>
-                                    </div>
-                                    <h4 class="mt-3 text-sm font-semibold text-gray-900 dark:text-white">No Users Found</h4>
-                                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto">
-                                        No employee or administrator accounts match current filter criteria.
-                                    </p>
-                                </td>
-                            </tr>
+                            <x-empty-state columns="6" variant="people" title="No users yet"
+                                description="Add a user to grant access to your organization."
+                                action-label="Add User" :action-href="route('users.create')" />
                         @endforelse
                     </tbody>
                 </table>

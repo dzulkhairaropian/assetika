@@ -122,11 +122,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="4" class="px-4 py-8 text-center text-xs text-gray-400">
-                                    No GA asset subcategories found.
-                                </td>
-                            </tr>
+                            <x-empty-state columns="4" title="No GA subcategories yet"
+                                description="Group similar assets within a GA category."
+                                action-label="Add Subcategory" :action-href="route('ga-subcategories.create')" />
                         @endforelse
                     </tbody>
                 </table>

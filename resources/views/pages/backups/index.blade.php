@@ -104,17 +104,8 @@
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr>
-                                        <td colspan="4" class="px-6 py-12 text-center">
-                                            <div class="flex flex-col items-center justify-center space-y-2">
-                                                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                                    <i data-lucide="archive" class="w-6 h-6"></i>
-                                                </div>
-                                                <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">No Backups Found</p>
-                                                <p class="text-xs text-gray-400 dark:text-gray-500">Trigger a manual backup or wait for the automated schedule.</p>
-                                            </div>
-                                        </td>
-                                    </tr>
+                                    <x-empty-state columns="4" variant="activity" title="No backups yet"
+                                        description="Run a backup above or wait for the next scheduled backup." />
                                 @endforelse
                             </tbody>
                         </table>

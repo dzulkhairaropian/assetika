@@ -83,11 +83,8 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr>
-                                    <td colspan="3" class="px-4 py-6 text-center text-xs text-gray-400">
-                                        No hardware categories available
-                                    </td>
-                                </tr>
+                                <x-empty-state columns="3" :filterable="false" title="No hardware categories"
+                                    description="Requestable hardware categories will appear here." />
                             @endforelse
                         </tbody>
                     </table>
@@ -153,11 +150,8 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr>
-                                    <td colspan="4" class="px-4 py-6 text-center text-xs text-gray-400">
-                                        No consumables available
-                                    </td>
-                                </tr>
+                                <x-empty-state columns="4" :filterable="false" title="No consumables available"
+                                    description="Available supplies will appear here." />
                             @endforelse
                         </tbody>
                     </table>
@@ -217,11 +211,8 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr>
-                                    <td colspan="4" class="px-4 py-6 text-center text-xs text-gray-400">
-                                        No licenses available
-                                    </td>
-                                </tr>
+                                <x-empty-state columns="4" :filterable="false" title="No licenses available"
+                                    description="Available software licenses will appear here." />
                             @endforelse
                         </tbody>
                     </table>
@@ -257,13 +248,8 @@
                             </div>
                         </div>
                     @empty
-                        <div class="flex flex-col items-center justify-center py-6 text-center">
-                            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                <i data-lucide="inbox" class="w-5 h-5"></i>
-                            </div>
-                            <p class="mt-2 text-xs font-semibold text-gray-700 dark:text-gray-300">No requests submitted yet</p>
-                            <p class="mt-0.5 text-[11px] text-gray-400 dark:text-gray-500">Request an item from the catalog to track it here.</p>
-                        </div>
+                        <x-empty-state variant="activity" :filterable="false" title="No requests submitted yet"
+                            description="Request an item from the catalog to track it here." />
                     @endforelse
                 </div>
             </div>

@@ -1,12 +1,12 @@
 <header
-    class="sticky top-0 flex w-full bg-white/85 backdrop-blur-md border-b border-gray-200/80 shadow-xs z-[9990] dark:border-gray-800/80 dark:bg-gray-900/85 transition-colors duration-150">
-    <div class="flex items-center justify-between w-full px-4 xl:px-6 py-2.5 sm:py-3">
+    class="sticky top-0 flex w-full bg-white border-b border-gray-200 z-[9990] dark:border-gray-800 dark:bg-gray-900 transition-colors duration-150">
+    <div class="flex items-center justify-between w-full px-4 xl:px-6 py-2.5 xl:py-4">
 
         <!-- Left: Hamburger + Mobile Logo -->
         <div class="flex items-center gap-3">
             <!-- Desktop Sidebar Toggle -->
             <button
-                class="hidden xl:flex items-center justify-center w-10 h-10 text-gray-500 rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:text-white dark:hover:bg-white/[0.03] transition-colors shrink-0 active:scale-95"
+                class="hidden xl:flex items-center justify-center size-10 xl:size-11 text-gray-500 rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 hover:text-brand-500 hover:bg-gray-50 dark:hover:text-white dark:hover:bg-white/[0.03] transition-colors shrink-0 active:scale-95"
                 :class="{ 'bg-gray-100 dark:bg-white/[0.03]': !$store.sidebar.isExpanded }"
                 @click.stop="$store.sidebar.toggleExpanded()" aria-label="Toggle Sidebar">
                 <i data-lucide="menu" class="w-5 h-5"></i>
@@ -14,7 +14,7 @@
 
             <!-- Mobile Sidebar Toggle -->
             <button
-                class="flex xl:hidden items-center justify-center w-10 h-10 text-gray-500 rounded-xl hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 transition-colors shrink-0"
+                class="flex xl:hidden items-center justify-center size-10 xl:size-11 text-gray-500 rounded-lg hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 transition-colors shrink-0"
                 @click.stop="$store.sidebar.toggleMobileOpen()" aria-label="Toggle Mobile Menu">
                 <i data-lucide="menu" class="w-5 h-5" x-show="!$store.sidebar.isMobileOpen"></i>
                 <i data-lucide="x" class="w-5 h-5" x-show="$store.sidebar.isMobileOpen" style="display: none;"></i>
@@ -22,30 +22,30 @@
 
             <!-- Logo (mobile only) -->
             <a href="/" class="xl:hidden flex items-center">
-                <img class="h-7 w-auto object-contain dark:hidden" src="{{ \App\Helpers\AppSetting::get('logo_light', '/images/assetika.png') }}" alt="{{ \App\Helpers\AppSetting::get('app_name', 'Assetika') }}" />
-                <img class="h-7 w-auto object-contain hidden dark:block" src="{{ \App\Helpers\AppSetting::get('logo_dark', '/images/assetika.png') }}" alt="{{ \App\Helpers\AppSetting::get('app_name', 'Assetika') }}" />
+                <img class="h-7 max-w-24 sm:max-w-40 w-auto object-contain dark:hidden" src="{{ \App\Helpers\AppSetting::get('logo_light', '/images/assetika.png') }}" alt="{{ \App\Helpers\AppSetting::get('app_name', 'Assetika') }}" />
+                <img class="h-7 max-w-24 sm:max-w-40 w-auto object-contain hidden dark:block {{ str_ends_with(\App\Helpers\AppSetting::get('logo_dark', '/images/assetika.png'), '/images/assetika.png') ? 'dark:brightness-0 dark:invert' : '' }}" src="{{ \App\Helpers\AppSetting::get('logo_dark', '/images/assetika.png') }}" alt="{{ \App\Helpers\AppSetting::get('app_name', 'Assetika') }}" />
             </a>
         </div>
 
         <!-- Center: Quick Search Bar on Desktop -->
-        <div class="hidden lg:flex items-center flex-1 max-w-md mx-6">
+        <div class="hidden lg:flex items-center flex-1 max-w-[430px] ml-4 mr-auto pr-3">
             <form action="{{ route('assets.index') }}" method="GET" class="relative w-full">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
                     <i data-lucide="search" class="w-4 h-4"></i>
                 </span>
-                <input type="text" name="search" placeholder="Search assets, serial numbers, tags..."
-                    class="h-9 w-full rounded-xl border border-gray-200 bg-gray-50/70 pl-9 pr-8 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 dark:focus:bg-gray-900 transition-all">
+                <input type="text" name="search" aria-label="Search assets" @keydown.window="if ($el.offsetWidth && ($event.metaKey || $event.ctrlKey) && $event.key.toLowerCase() === 'k') { $event.preventDefault(); $el.focus() }" placeholder="Search assets, serial numbers, tags..."
+                    class="h-11 w-full rounded-lg border border-gray-200 bg-white pl-10 pr-14 text-sm shadow-theme-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 dark:focus:bg-gray-900 transition-all">
                 <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-gray-400 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-700 pointer-events-none">
-                    /
+                    Ctrl K
                 </span>
             </form>
         </div>
 
         <!-- Right: Actions -->
-        <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 sm:gap-3 lg:ml-auto">
             <!-- Theme Toggle -->
             <button
-                class="flex items-center justify-center w-10 h-10 text-gray-500 bg-white border border-gray-200 rounded-full hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white transition-colors active:scale-95 shrink-0"
+                class="flex items-center justify-center size-10 xl:size-11 text-gray-500 bg-white border border-gray-200 rounded-lg hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white transition-colors active:scale-95 shrink-0"
                 @click="$store.theme.toggle()" aria-label="Toggle dark mode">
                 <span class="dark:hidden"><i data-lucide="moon" class="w-4.5 h-4.5"></i></span>
                 <span class="hidden dark:block"><i data-lucide="sun" class="w-4.5 h-4.5 text-amber-400"></i></span>

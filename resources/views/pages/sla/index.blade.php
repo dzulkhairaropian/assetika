@@ -31,7 +31,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                        @foreach($priorities as $index => $priority)
+                        @forelse($priorities as $index => $priority)
                             @php
                                 $policy = $policies[$priority->id] ?? null;
                             @endphp
@@ -51,13 +51,17 @@
                                         class="h-10 w-48 rounded-lg border border-gray-300 bg-white px-4 text-sm text-gray-800 shadow-theme-xs focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <x-empty-state columns="3" :filterable="false" title="No ticket priorities"
+                                description="Set up priorities before configuring response and resolution targets."
+                                action-label="Add Priority" :action-href="route('admin.priorities.create')" />
+                        @endforelse
                     </tbody>
                 </table>
             </div>
 
             <div class="border-t border-gray-100 p-4 dark:border-gray-800 sm:p-5 flex justify-end">
-                <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-600">
+                <button type="submit" @disabled($priorities->isEmpty()) class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-600">
                     <i data-lucide="save" class="w-4 h-4"></i>
                     Save SLA Policies
                 </button>

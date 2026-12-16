@@ -186,17 +186,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="5" class="px-4 py-8 text-center">
-                                    <div class="flex flex-col items-center justify-center space-y-1.5">
-                                        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                            <i data-lucide="layers" class="w-5 h-5"></i>
-                                        </div>
-                                        <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">No master categories found</p>
-                                        <p class="text-[11px] text-gray-400 dark:text-gray-500">Add a master category to group sub-categories.</p>
-                                    </div>
-                                </td>
-                            </tr>
+                            <x-empty-state columns="5" title="No master categories"
+                                description="Create a master category to group related categories."
+                                action-label="Add Master Category" :action-href="route('master-categories.create')" />
                         @endforelse
                     </tbody>
                 </table>

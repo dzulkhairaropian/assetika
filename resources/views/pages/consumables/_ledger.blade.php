@@ -56,7 +56,8 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="{{ $compact ? 6 : 7 }}" class="p-10 text-center text-gray-500 dark:text-gray-400">No stock transactions found.</td></tr>
+                <x-empty-state :columns="$compact ? 6 : 7" variant="activity" :filterable="!$compact" title="No stock transactions"
+                    description="Receipts and issues will appear here when stock moves." />
             @endforelse
         </tbody>
     </table>

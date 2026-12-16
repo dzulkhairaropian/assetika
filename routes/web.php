@@ -148,6 +148,7 @@ Route::middleware('auth')->group(function () {
 
         // License Management
         Route::post('licenses/bulk-delete', [LicenseController::class, 'bulkDestroy'])->name('licenses.bulk-delete');
+        Route::get('licenses/{license}/product-key', [LicenseController::class, 'productKey'])->name('licenses.product-key');
         Route::resource('licenses', LicenseController::class);
         Route::post('licenses/{license}/checkout', [LicenseController::class, 'checkout'])->name('licenses.checkout');
         Route::post('licenses/{license}/checkin/{seat}', [LicenseController::class, 'checkin'])->name('licenses.checkin');
@@ -193,6 +194,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('assets/create', [AssetController::class, 'create'])->name('assets.create');
         Route::post('assets', [AssetController::class, 'store'])->name('assets.store');
+        Route::get('assets/{asset}/product-key/{product}', [AssetController::class, 'productKey'])
+            ->whereIn('product', ['windows', 'office'])->name('assets.product-key');
         Route::get('assets/{asset}/edit', [AssetController::class, 'edit'])->name('assets.edit');
         Route::put('assets/{asset}', [AssetController::class, 'update'])->name('assets.update');
         Route::delete('assets/{asset}', [AssetController::class, 'destroy'])->name('assets.destroy');

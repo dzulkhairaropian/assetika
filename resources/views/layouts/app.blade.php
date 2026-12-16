@@ -38,10 +38,10 @@
                     const body = document.body;
                     if (this.theme === 'dark') {
                         html.classList.add('dark');
-                        body.classList.add('dark', 'bg-gray-900');
+                        body.classList.add('dark');
                     } else {
                         html.classList.remove('dark');
-                        body.classList.remove('dark', 'bg-gray-900');
+                        body.classList.remove('dark');
                     }
                 }
             });
@@ -58,6 +58,7 @@
                 },
 
                 toggleExpanded() {
+                    this.isHovered = false;
                     this.isExpanded = !this.isExpanded;
                     // When toggling desktop sidebar, ensure mobile menu is closed
                     this.isMobileOpen = false;
@@ -98,21 +99,20 @@
             const theme = savedTheme || systemTheme;
             if (theme === 'dark') {
                 document.documentElement.classList.add('dark');
-                document.body.classList.add('dark', 'bg-gray-900');
             } else {
                 document.documentElement.classList.remove('dark');
-                document.body.classList.remove('dark', 'bg-gray-900');
             }
         })();
     </script>
 
 </head>
 
-<body
+<body class="bg-white dark:bg-gray-950"
     x-data="{ 'loaded': true}"
     x-init="let wasMobile = window.innerWidth < 1280;
     const checkMobile = () => {
         const isNowMobile = window.innerWidth < 1280;
+        if (isNowMobile) $store.sidebar.isHovered = false;
         if (isNowMobile && !wasMobile) {
             // Desktop → mobile: close menu
             $store.sidebar.setMobileOpen(false);
@@ -138,7 +138,7 @@
     <x-common.preloader/>
     {{-- preloader end --}}
 
-    <div class="min-h-screen relative overflow-x-hidden">
+    <div class="min-h-screen relative overflow-x-clip">
         @include('layouts.backdrop')
         @include('layouts.sidebar')
 

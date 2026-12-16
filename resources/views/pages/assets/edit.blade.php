@@ -160,20 +160,18 @@
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                            <label for="license_windows" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
                                 Windows License Key
                             </label>
-                            <input type="text" name="license_windows" value="{{ old('license_windows', $asset->license_windows) }}" placeholder="e.g. W269N-WFGWX-YVC9B-4J6C9-T83GX"
-                                class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs font-mono text-gray-800 placeholder:font-sans focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                            <x-product-key :editable="true" name="license_windows" label="Windows license key" :value="old('license_windows', $asset->license_windows)" />
                             @error('license_windows') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                            <label for="license_office" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
                                 Office License Key
                             </label>
-                            <input type="text" name="license_office" value="{{ old('license_office', $asset->license_office) }}" placeholder="Enter Office license / account"
-                                class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs font-mono text-gray-800 placeholder:font-sans focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                            <x-product-key :editable="true" name="license_office" label="Office license key" :value="old('license_office', $asset->license_office)" placeholder="Enter Office license or account" />
                             @error('license_office') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
 

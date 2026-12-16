@@ -263,11 +263,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="6" class="px-4 py-8 text-center text-gray-400">
-                                    No asset transfers recorded.
-                                </td>
-                            </tr>
+                            <x-empty-state columns="6" variant="activity" title="No transfers yet"
+                                description="Start a transfer to move equipment between locations."
+                                action-label="Create Transfer" :action-href="route('asset-transfers.create')" />
                         @endforelse
                     </tbody>
                 </table>

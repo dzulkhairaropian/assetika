@@ -105,7 +105,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="p-10 text-center text-gray-500 dark:text-gray-400">No kits found.</td></tr>
+                            <x-empty-state :columns="4 + count(\App\Models\Kit::GROUPS)" title="No kits yet"
+                                description="Group equipment into a kit for repeatable assignments."
+                                action-label="Add Kit" :action-href="route('kits.create')" />
                         @endforelse
                     </tbody>
                 </table>

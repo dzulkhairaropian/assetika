@@ -1,4 +1,6 @@
-<x-app-layout title="System Attachments">
+@extends('layouts.app', ['title' => 'System Attachments'])
+
+@section('content')
     <div class="space-y-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <h2 class="text-title-sm font-bold text-gray-800 dark:text-white/90">Attachments</h2>
@@ -22,7 +24,8 @@
                             <td class="py-3.5 pr-4 text-theme-sm text-gray-500 dark:text-gray-400">{{ $attachment->created_at }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="py-12 text-center text-gray-500 dark:text-gray-400">No attachments.</td></tr>
+                        <x-empty-state columns="5" variant="activity" title="No attachments yet"
+                            description="Files added to records will appear here." />
                     @endforelse
                     </tbody>
                 </table>
@@ -30,4 +33,4 @@
             <div class="mt-4">{{ $attachments->links() }}</div>
         </div>
     </div>
-</x-app-layout>
+@endsection

@@ -25,6 +25,7 @@
 <div class="relative {{ $class }}" x-data="{
     search: '',
     open: false,
+    required: @js((bool) $required),
     multiple: {{ $multiple ? 'true' : 'false' }},
     options: {{ json_encode($options) }},
     selectedId: {{ $multiple ? json_encode($initialSelected) : json_encode($initialSelected) }},

@@ -9,11 +9,11 @@
 }" @click.away="closeDropdown()">
     <!-- User Button -->
     <button
-        class="flex items-center gap-2 rounded-full p-0.5 sm:p-1 sm:pr-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/60 active:scale-[0.98] transition-colors"
+        class="flex items-center gap-2 rounded-lg sm:pr-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800/60 active:scale-[0.98] transition-colors"
         @click.prevent="toggleDropdown()"
-        type="button"
+        type="button" aria-label="User menu" :aria-expanded="dropdownOpen"
     >
-        <span class="overflow-hidden rounded-full h-9 w-9 shrink-0 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800">
+        <span class="overflow-hidden rounded-lg size-9 xl:size-11 shrink-0 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800">
             <img src="{{ auth()->user()->avatar ?? '/images/avatars/avatar-boy.jpg' }}" alt="User" class="h-full w-full object-cover" />
         </span>
 

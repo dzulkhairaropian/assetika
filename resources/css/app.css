@@ -233,12 +233,34 @@
   }
 }
 
+@layer components {
+  .empty-primary, .empty-secondary {
+    @apply mt-4 inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold shadow-theme-xs transition-colors;
+  }
+  .empty-primary {
+    @apply bg-brand-500 text-on-brand hover:bg-brand-hover;
+  }
+  .empty-secondary {
+    @apply border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800;
+  }
+  /* Wide headers should never move an empty state off screen. */
+  table:has(> tbody > .empty-row) {
+    @apply w-full min-w-0! table-fixed;
+  }
+  table:has(> tbody > .empty-row) > thead {
+    @apply hidden;
+  }
+  #sidebar .menu-item > span:first-child svg {
+    @apply size-5! shrink-0;
+  }
+}
+
 @utility menu-item {
-  @apply relative flex items-center w-full gap-2.5 px-3 py-2 text-xs font-medium rounded-lg;
+  @apply relative flex items-center w-full gap-2 px-3 py-2 text-[13px] font-medium rounded-full text-left;
 }
 
 @utility menu-item-active {
-  @apply bg-brand-50 text-brand-600 font-semibold dark:bg-brand-500/[0.12] dark:text-brand-400;
+  @apply bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-white;
 }
 
 @utility menu-item-inactive {
@@ -250,7 +272,7 @@
 }
 
 @utility menu-item-icon-active {
-  @apply text-brand-500 dark:text-brand-400;
+  @apply text-gray-900 dark:text-white;
 }
 
 @utility menu-item-icon-inactive {
@@ -270,11 +292,11 @@
 }
 
 @utility menu-dropdown-item {
-  @apply relative flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium;
+  @apply relative flex items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-normal;
 }
 
 @utility menu-dropdown-item-active {
-  @apply bg-brand-50 text-brand-600 font-semibold dark:bg-brand-500/[0.12] dark:text-brand-400;
+  @apply text-brand-600 font-semibold dark:text-brand-400 before:absolute before:-left-[9px] before:h-5 before:w-0.5 before:rounded-full before:bg-brand-500;
 }
 
 @utility menu-dropdown-item-inactive {

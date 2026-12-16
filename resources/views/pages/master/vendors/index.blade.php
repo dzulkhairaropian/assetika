@@ -206,17 +206,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="6" class="px-4 py-8 text-center">
-                                    <div class="flex flex-col items-center justify-center space-y-1.5">
-                                        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                            <i data-lucide="briefcase" class="w-5 h-5"></i>
-                                        </div>
-                                        <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">No vendors found</p>
-                                        <p class="text-[11px] text-gray-400 dark:text-gray-500">Add a vendor to track asset procurement sources.</p>
-                                    </div>
-                                </td>
-                            </tr>
+                            <x-empty-state columns="6" title="No vendors yet"
+                                description="Add a supplier to track purchases and services."
+                                action-label="Add Vendor" :action-href="route('vendors.create')" />
                         @endforelse
                     </tbody>
                 </table>

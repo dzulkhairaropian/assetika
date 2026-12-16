@@ -564,6 +564,10 @@
                                             <i data-lucide="eye" class="w-3.5 h-3.5 text-gray-400"></i>
                                             View Details
                                         </a>
+                                        <a href="{{ route('tickets.show', $ticket) }}#reply" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
+                                            <i data-lucide="reply" class="size-3.5 text-gray-400"></i>
+                                            Reply
+                                        </a>
 
                                         @if(auth()->user()?->hasAnyRole(['super_admin', 'it_admin']))
                                             <button type="button" @click="open = false; openStatusModal({{ $ticket->id }}, '{{ $ticket->request_id }}', {{ $ticket->status_id ?? 'null' }}, {{ json_encode($ticket->display_subject) }}, {{ json_encode($ticket->problem_description ?? '') }})" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors">
@@ -606,17 +610,9 @@
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="{{ $isStaff ? 9 : 8 }}" class="px-4 py-8 text-center">
-                                <div class="flex flex-col items-center justify-center space-y-1.5">
-                                    <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 dark:bg-gray-800/50 text-gray-400">
-                                        <i data-lucide="file-text" class="w-5 h-5"></i>
-                                    </div>
-                                    <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">No tickets found</p>
-                                    <p class="text-[11px] text-gray-400 dark:text-gray-500">Start by creating your first support ticket.</p>
-                                </div>
-                            </td>
-                        </tr>
+                        <x-empty-state :columns="$isStaff ? 9 : 8" variant="activity" title="No tickets yet"
+                            description="Create a ticket to report an issue or request support."
+                            action-label="Create Ticket" :action-href="route('tickets.create')" />
                     @endforelse
                 </tbody>
             </table>

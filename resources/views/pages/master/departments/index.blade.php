@@ -205,17 +205,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="6" class="px-4 py-12 text-center">
-                                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-                                        <i data-lucide="building" class="h-6 w-6"></i>
-                                    </div>
-                                    <h4 class="mt-3 text-sm font-semibold text-gray-900 dark:text-white">No Departments Found</h4>
-                                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto">
-                                        No departments configured yet. Add a department to structure user and asset allocations.
-                                    </p>
-                                </td>
-                            </tr>
+                            <x-empty-state columns="6" variant="people" title="No departments yet"
+                                description="Group employees and equipment by department."
+                                action-label="Add Department" :action-href="route('departments.create')" />
                         @endforelse
                     </tbody>
                 </table>

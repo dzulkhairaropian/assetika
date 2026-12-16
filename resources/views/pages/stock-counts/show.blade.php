@@ -148,7 +148,8 @@
                             @endif
                         </tbody>
                     @empty
-                        <tbody><tr><td colspan="{{ $closed ? 5 : 6 }}" class="p-10 text-center text-gray-500 dark:text-gray-400">{{ $stockCount->items_count ? 'No assets match these filters.' : 'No assets in this audit.' }}</td></tr></tbody>
+                        <tbody><x-empty-state :columns="$closed ? 5 : 6" title="No assets in this audit"
+                            description="Assets included in this audit will appear here." /></tbody>
                     @endforelse
                 </table>
             </div>

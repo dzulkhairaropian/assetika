@@ -2,78 +2,12 @@
 
 @section('content')
 @php
-    $isStaff = auth()->user()?->hasAnyRole(['it_admin', 'super_admin']);
+    $requester = $ticket->requester_name ?: ($ticket->requesterUser?->name ?? 'Requester');
     $isSlaOverdue = $ticket->isSlaOverdue();
     $slaBreached = $ticket->slaStatus?->code === 'BREACHED' || $isSlaOverdue;
 @endphp
-<div class="space-y-4" x-data="{ openProjectModal: false, statusModalOpen: false }">
-    <x-common.page-breadcrumb pageTitle="Ticket Detail" :items="[['label' => 'Tickets', 'url' => route('tickets.index')]]" />
-
-    <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-        <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div class="min-w-0 space-y-1.5">
-            <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-lg font-bold font-mono text-gray-900 dark:text-white">
-                    #{{ $ticket->request_id }}
-                </h2>
-                <x-ui.badge :color="$ticket->status?->color ?? 'primary'" variant="light" size="sm" :lucideIcon="$ticket->status?->icon ?: 'circle'">
-                    {{ $ticket->status?->name ?? 'Open' }}
-                </x-ui.badge>
-                @if($ticket->priority)
-                    <x-ui.badge :color="$ticket->priority->color ?? 'secondary'" variant="light" size="sm" lucideIcon="flag">{{ $ticket->priority->name }}</x-ui.badge>
-                @endif
-                @if($ticket->status?->is_closed)
-                    <x-ui.badge :color="$slaBreached ? 'danger' : 'success'" variant="light" size="sm" :lucideIcon="$slaBreached ? 'alert-circle' : 'circle-check'">{{ $slaBreached ? 'SLA Breached' : 'SLA Fulfilled' }}</x-ui.badge>
-                @elseif($ticket->status?->is_paused)
-                    <x-ui.badge color="secondary" variant="light" size="sm" lucideIcon="pause-circle">SLA Paused</x-ui.badge>
-                @else
-                    <x-ui.badge :color="$isSlaOverdue ? 'danger' : 'success'" variant="light" size="sm" :lucideIcon="$isSlaOverdue ? 'alert-circle' : 'clock'">{{ $isSlaOverdue ? 'SLA Overdue' : 'SLA On Track' }}</x-ui.badge>
-                @endif
-            </div>
-            <h1 class="text-base font-semibold leading-snug text-gray-900 dark:text-white">
-                {{ $ticket->display_subject }}
-            </h1>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-                Assigned to <span class="font-medium text-gray-800 dark:text-gray-200">{{ $ticket->assignedTo?->name ?? 'Unassigned' }}</span>
-                <span aria-hidden="true" class="mx-1">·</span>
-                Created {{ $ticket->created_at?->format('d M Y, H:i') ?? '—' }}
-                @if($ticket->sla_due_at && ! $ticket->status?->is_closed)
-                    <span aria-hidden="true" class="mx-1">·</span>
-                    SLA due {{ $ticket->sla_due_at->format('d M Y, H:i') }}
-                @endif
-            </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 xl:shrink-0 xl:border-t-0 xl:pt-0 dark:border-gray-800">
-            @if($isStaff && (!$ticket->assigned_to_id || $ticket->assigned_to_id !== auth()->id()))
-                <form action="{{ route('tickets.take', $ticket) }}" method="POST">
-                    @csrf
-                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-300 transition">
-                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-                        Take Ticket
-                    </button>
-                </form>
-            @endif
-            @if($isStaff && isset($projects) && $projects->count() > 0)
-                <button type="button" @click="openProjectModal = true" class="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3.5 py-1.5 text-xs font-semibold text-purple-700 hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300 transition">
-                    <i data-lucide="layout" class="w-3.5 h-3.5"></i>
-                    Add to Project Task
-                </button>
-            @endif
-            @if($isStaff)
-                <button type="button" @click="statusModalOpen = true" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 transition-colors">
-                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                    Update Status
-                </button>
-            @endif
-            @if($isStaff || ($ticket->requester_user_id === auth()->id() && !$ticket->status?->is_closed))
-                <a href="{{ route('tickets.edit', $ticket) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition-colors">
-                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                    Edit Issue
-                </a>
-            @endif
-        </div>
-        </div>
-    </div>
+<div class="space-y-4" x-data="{ openProjectModal: false, statusModalOpen: @js($errors->hasAny(['status_id', 'completed_date', 'completed_time', 'actual_hours', 'resolution_notes'])) }">
+    <x-common.page-breadcrumb pageTitle="Ticket Reply" :items="[['label' => 'Tickets', 'url' => route('tickets.index')]]" />
 
     @if (session('success'))
         <x-ui.alert variant="success" message="{{ session('success') }}" />
@@ -81,32 +15,60 @@
     @if (session('error'))
         <x-ui.alert variant="error" message="{{ session('error') }}" />
     @endif
-
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <!-- Main Content Area: Problem, Comments, Activity Timeline -->
-        <div class="space-y-4 lg:col-span-8">
-            <!-- Issue Description -->
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-3">
-                <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Problem Description</h3>
-                <div class="whitespace-pre-wrap text-xs text-gray-700 dark:text-gray-300 leading-relaxed bg-gray-50 p-3.5 rounded-lg dark:bg-gray-950">
-                    {{ $ticket->problem_description }}
-                </div>
-
-                @if($ticket->attachments->count() > 0)
-                    <div class="pt-1">
-                        <h4 class="text-[11px] font-semibold uppercase text-gray-400 mb-1.5">Ticket Attachments</h4>
-                        <div class="flex flex-wrap gap-2">
-                            @foreach($ticket->attachments as $attachment)
-                                <a href="{{ Storage::url($attachment->path) }}" target="_blank" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 transition">
-                                    <i data-lucide="file" class="w-3.5 h-3.5 text-brand-500"></i>
-                                    <span>{{ $attachment->filename }}</span>
-                                </a>
-                            @endforeach
+    <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:gap-6 2xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="min-w-0 space-y-4">
+            <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-4 sm:p-5 dark:border-gray-800">
+                    <div class="min-w-0 flex-1 basis-64">
+                        <h1 class="text-base leading-6 font-semibold wrap-anywhere text-gray-900 dark:text-white">
+                            <span class="font-mono text-sm">#{{ $ticket->request_id }}</span> &middot; {{ $ticket->display_subject }}
+                        </h1>
+                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                            <x-ui.badge :color="$ticket->status?->color ?? 'primary'" variant="light" size="sm">{{ $ticket->status?->name ?? 'Open' }}</x-ui.badge>
+                            @if($ticket->priority)
+                                <x-ui.badge :color="$ticket->priority->color ?? 'secondary'" variant="light" size="sm" lucideIcon="flag">{{ $ticket->priority->name }}</x-ui.badge>
+                            @endif
+                            @if($ticket->status?->is_closed)
+                                <x-ui.badge :color="$slaBreached ? 'danger' : 'success'" variant="light" size="sm" :lucideIcon="$slaBreached ? 'alert-circle' : 'circle-check'">{{ $slaBreached ? 'SLA Breached' : 'SLA Fulfilled' }}</x-ui.badge>
+                            @elseif($ticket->status?->is_paused)
+                                <x-ui.badge color="secondary" variant="light" size="sm" lucideIcon="pause-circle">SLA Paused</x-ui.badge>
+                            @else
+                                <x-ui.badge :color="$isSlaOverdue ? 'danger' : 'success'" variant="light" size="sm" :lucideIcon="$isSlaOverdue ? 'alert-circle' : 'clock'">{{ $isSlaOverdue ? 'SLA Overdue' : 'SLA On Track' }}</x-ui.badge>
+                            @endif
                         </div>
                     </div>
-                @endif
-            </div>
-
+                    <nav aria-label="Ticket navigation" class="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
+                        <span class="mr-1 tabular-nums">{{ $navigation->newer + 1 }} of {{ $navigation->total }}</span>
+                        @foreach(['previous_id' => ['Previous ticket', 'chevron-left'], 'next_id' => ['Next ticket', 'chevron-right']] as $field => [$label, $icon])
+                            @if($navigation->$field)
+                                <a href="{{ route('tickets.show', $navigation->$field) }}" aria-label="{{ $label }}" title="{{ $label }}" class="grid size-8 place-items-center rounded-lg border border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800">
+                                    <i data-lucide="{{ $icon }}" class="size-4"></i>
+                                </a>
+                            @else
+                                <button type="button" aria-label="{{ $label }}" disabled class="grid size-8 place-items-center rounded-lg border border-gray-200 opacity-40 dark:border-gray-700">
+                                    <i data-lucide="{{ $icon }}" class="size-4"></i>
+                                </button>
+                            @endif
+                        @endforeach
+                    </nav>
+                </div>
+                <div class="divide-y divide-gray-100 dark:divide-gray-800">
+                    @include('pages.tickets._message', [
+                        'sender' => $ticket->requesterUser, 'name' => $requester, 'role' => 'Requester',
+                        'internal' => false, 'date' => $ticket->created_at, 'body' => $ticket->problem_description,
+                        'attachments' => $ticket->attachments,
+                    ])
+                    @foreach($ticket->comments as $comment)
+                        @include('pages.tickets._message', [
+                            'sender' => $comment->user, 'name' => $comment->user?->name ?? 'Former user',
+                            'role' => $comment->user_id === $ticket->requester_user_id ? 'Requester' : 'Support',
+                            'internal' => $comment->is_internal, 'date' => $comment->created_at,
+                            'body' => $comment->body, 'attachments' => $comment->attachments,
+                        ])
+                    @endforeach
+                    @include('pages.tickets._reply')
+                </div>
+            </section>
             <!-- Resolution & Internal Notes / Lessons Learned (LL) -->
             @if($ticket->resolution_notes || ($isStaff && $ticket->internal_notes))
                 <div class="rounded-xl border border-emerald-200 bg-emerald-50/20 p-4 shadow-sm dark:border-emerald-900/30 dark:bg-emerald-950/10 space-y-3">
@@ -136,91 +98,9 @@
                     @endif
                 </div>
             @endif
-
-            <!-- Activity & Discussion (Comments + Audit History Timeline) -->
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-4" x-data="{ activityTab: 'comments' }">
-                <div class="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                        <i data-lucide="activity" class="w-4 h-4 text-brand-500"></i>
-                        Activity Stream
-                    </h3>
-                    <div class="flex items-center gap-1 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800 text-xs">
-                        <button type="button" @click="activityTab = 'comments'"
-                            :class="activityTab === 'comments' ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-900 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-                            class="rounded-md px-2.5 py-1 transition-colors">
-                            Discussion ({{ $ticket->comments->count() }})
-                        </button>
-                        <button type="button" @click="activityTab = 'history'"
-                            :class="activityTab === 'history' ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-900 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-                            class="rounded-md px-2.5 py-1 transition-colors">
-                            Audit Timeline ({{ $ticket->histories->count() }})
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Discussion & Comments Tab -->
-                <div x-show="activityTab === 'comments'" class="space-y-4">
-                    <!-- Add Comment Form -->
-                    <form action="{{ route('tickets.comment', $ticket) }}" method="POST" enctype="multipart/form-data" class="space-y-2.5">
-                        @csrf
-                        <div>
-                            <textarea name="comment" rows="3" required placeholder="Add a response or update..." class="w-full rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white"></textarea>
-                        </div>
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-                                @if($isStaff)
-                                    <label class="inline-flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
-                                        <input type="checkbox" name="is_internal" value="1" class="rounded border-gray-300 text-brand-500 focus:ring-brand-500">
-                                        Internal note (visible to staff only)
-                                    </label>
-                                @endif
-                                <input type="file" name="attachment" class="text-xs text-gray-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 dark:file:bg-gray-800 dark:file:text-gray-300"/>
-                            </div>
-                            <button type="submit" class="rounded-lg bg-brand-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-600 transition">
-                                Add Comment
-                            </button>
-                        </div>
-                    </form>
-
-                    <hr class="border-gray-100 dark:border-gray-800" />
-
-                    <!-- Comment Feed -->
-                    <div class="space-y-3">
-                        @forelse($ticket->comments as $comment)
-                            @if($comment->is_internal && ! $isStaff)
-                                @continue
-                            @endif
-                            <div class="rounded-lg border border-gray-100 p-3 dark:border-gray-800 {{ $comment->is_internal ? 'bg-orange-50/30 dark:bg-orange-950/20' : 'bg-gray-50/50 dark:bg-gray-950' }}">
-                                <div class="flex items-center justify-between mb-1.5">
-                                    <span class="font-semibold text-xs text-gray-900 dark:text-white">
-                                        {{ $comment->user?->name ?? 'System' }}
-                                        @if($comment->is_internal)
-                                            <span class="ml-1.5 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-500/10 dark:text-orange-400">Internal</span>
-                                        @endif
-                                    </span>
-                                    <span class="text-[11px] text-gray-400">{{ $comment->created_at->diffForHumans() }}</span>
-                                </div>
-                                <p class="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{{ $comment->body ?? $comment->comment }}</p>
-
-                                @if($comment->attachments->count() > 0)
-                                    <div class="mt-2 pt-1.5 border-t border-gray-100 dark:border-gray-800 flex flex-wrap gap-2">
-                                        @foreach($comment->attachments as $attachment)
-                                            <a href="{{ Storage::url($attachment->path) }}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-medium text-brand-600 hover:underline">
-                                                <i data-lucide="paperclip" class="w-3 h-3"></i>
-                                                {{ $attachment->filename }}
-                                            </a>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                        @empty
-                            <p class="text-center text-xs text-gray-400 py-3">No comments yet.</p>
-                        @endforelse
-                    </div>
-                </div>
-
-                <!-- Audit History / Timeline Tab -->
-                <div x-show="activityTab === 'history'" x-cloak class="space-y-3">
+            <details class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+                <summary class="cursor-pointer text-sm font-semibold text-gray-800 dark:text-gray-200">Audit Timeline ({{ $ticket->histories->count() }})</summary>
+                <div class="mt-4">
                     <div class="relative pl-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-gray-200 dark:before:bg-gray-800 space-y-3">
                         @forelse($ticket->histories->sortByDesc('id') as $history)
                             @php
@@ -253,54 +133,72 @@
                         @endforelse
                     </div>
                 </div>
-            </div>
+            </details>
         </div>
 
-        <!-- Sidebar Details / ITSM Metadata -->
-        <div class="space-y-4 lg:col-span-4">
-            <!-- Ticket Info -->
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-3 text-xs">
-                <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Ticket Meta</h3>
-                <div class="space-y-2">
-                    <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
-                        <span class="text-gray-500">Category</span>
-                        <span class="font-semibold text-gray-800 dark:text-gray-200">
-                            {{ $ticket->ticketCategory?->name ?? '-' }}
-                        </span>
+        <aside class="min-w-0 space-y-4">
+            <section class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <h2 class="border-b border-gray-100 p-4 text-base font-semibold text-gray-900 dark:border-gray-800 dark:text-white">Ticket Details</h2>
+                <dl class="divide-y divide-gray-100 px-4 py-1 text-xs dark:divide-gray-800">
+                    @foreach([
+                        'Requester' => $requester,
+                        'Email' => $ticket->requester_email ?: $ticket->requesterUser?->email,
+                        'Company' => $ticket->requesterCompany?->name,
+                        'Department' => $ticket->requesterDepartment?->name,
+                        'Ticket ID' => $ticket->request_id,
+                        'Category' => $ticket->ticketCategory?->name,
+                        'Created' => $ticket->created_at?->format('d M Y, H:i'),
+                        'Assigned to' => $ticket->assignedTo?->name ?? 'Unassigned',
+                        'SLA due' => $ticket->status?->is_closed ? null : $ticket->sla_due_at?->format('d M Y, H:i'),
+                        'First response' => $ticket->response_time_minutes !== null ? $ticket->response_time_minutes.' min' : 'Pending',
+                        'Resolution time' => $ticket->resolution_time_hours !== null ? $ticket->resolution_time_hours.' hrs' : 'In progress',
+                        'Estimated hours' => $ticket->estimated_hours,
+                        'Actual hours' => $ticket->actual_hours,
+                    ] as $label => $value)
+                        @if(filled($value))
+                            <div class="flex justify-between gap-3 py-2.5">
+                                <dt class="shrink-0 text-gray-600 dark:text-gray-400">{{ $label }}</dt>
+                                <dd @class(['text-right font-medium wrap-anywhere text-gray-900 dark:text-gray-200', 'font-mono' => $label === 'Ticket ID'])>{{ $value }}</dd>
+                            </div>
+                        @endif
+                    @endforeach
+                    <div class="flex items-center justify-between gap-3 py-2.5">
+                        <dt class="text-gray-600 dark:text-gray-400">Status</dt>
+                        <dd><x-ui.badge :color="$ticket->status?->color ?? 'primary'" variant="light" size="sm">{{ $ticket->status?->name ?? 'Open' }}</x-ui.badge></dd>
                     </div>
-                    <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
-                        <span class="text-gray-500">First Response</span>
-                        <span class="font-semibold text-gray-800 dark:text-gray-200">
-                            {{ $ticket->response_time_minutes !== null ? $ticket->response_time_minutes . ' mins' : 'Pending' }}
-                        </span>
+                </dl>
+                @if($isStaff || ($ticket->requester_user_id === auth()->id() && !$ticket->status?->is_closed))
+                    <div class="flex flex-wrap gap-2 border-t border-gray-100 p-4 dark:border-gray-800">
+                        @if($isStaff && (!$ticket->assigned_to_id || $ticket->assigned_to_id !== auth()->id()))
+                            <form action="{{ route('tickets.take', $ticket) }}" method="POST">
+                                @csrf
+                                <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-300 transition">
+                                    <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                                    Take Ticket
+                                </button>
+                            </form>
+                        @endif
+                        @if($isStaff && isset($projects) && $projects->count() > 0)
+                            <button type="button" @click="openProjectModal = true" class="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3.5 py-1.5 text-xs font-semibold text-purple-700 hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300 transition">
+                                <i data-lucide="layout" class="w-3.5 h-3.5"></i>
+                                Add to Project Task
+                            </button>
+                        @endif
+                        @if($isStaff)
+                            <button type="button" @click="statusModalOpen = true" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 transition-colors">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                Update Status
+                            </button>
+                        @endif
+                        @if($isStaff || ($ticket->requester_user_id === auth()->id() && !$ticket->status?->is_closed))
+                            <a href="{{ route('tickets.edit', $ticket) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition-colors">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                Edit Issue
+                            </a>
+                        @endif
                     </div>
-                    <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
-                        <span class="text-gray-500">Resolution Time</span>
-                        <span class="font-semibold text-gray-800 dark:text-gray-200">
-                            {{ $ticket->resolution_time_hours !== null ? $ticket->resolution_time_hours . ' hrs' : 'In Progress' }}
-                        </span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
-                        <span class="text-gray-500">Estimated Hours</span>
-                        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $ticket->estimated_hours ?? '0' }} hrs</span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
-                        <span class="text-gray-500">Actual Hours</span>
-                        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $ticket->actual_hours ?? '0' }} hrs</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Requester Information -->
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-2 text-xs">
-                <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Requester Details</h3>
-                <div class="space-y-1">
-                    <p class="font-semibold text-xs text-gray-900 dark:text-white">{{ $ticket->requester_name ?? '-' }}</p>
-                    <p class="text-gray-500">{{ $ticket->requester_email ?? '-' }}</p>
-                    <p class="text-gray-500">{{ $ticket->requesterDepartment?->name ?? '-' }} / {{ $ticket->requesterCompany?->name ?? '-' }}</p>
-                </div>
-            </div>
-
+                @endif
+            </section>
             <!-- Assetika ITAM Integration -->
             @if($ticket->asset)
                 @php
@@ -331,12 +229,13 @@
                     </div>
                 </div>
             @endif
-        </div>
+        </aside>
     </div>
 
+    @if($isStaff)
     <!-- Modal: Quick Update Ticket Status -->
     <div x-show="statusModalOpen" x-cloak
-        class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
+        class="fixed inset-0 z-[100000] flex items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
         <div @click.away="statusModalOpen = false"
             x-data="{
                 closedIds: {{ json_encode($statuses->where('is_closed')->pluck('id')->map(fn ($id) => (int) $id)->values()) }},
@@ -448,6 +347,8 @@
             </form>
         </div>
     </div>
+
+    @endif
 
     <!-- Modal Link to Project -->
     @if(isset($projects) && $projects->count() > 0)

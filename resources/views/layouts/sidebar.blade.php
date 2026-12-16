@@ -3,32 +3,33 @@
     use App\Helpers\MenuHelper;
     $menuGroups = MenuHelper::getMenuGroups();
 
-    // Get current path
-    $currentPath = request()->path();
+    // Use the most specific visible menu entry for detail and edit routes.
+    $activePath = collect($menuGroups)->pluck('items')->collapse()
+        ->flatMap(fn ($item) => $item['subItems'] ?? [$item])
+        ->pluck('path')->filter(fn ($path) => $path && (request()->is(ltrim($path, '/') ?: '/')
+            || ($path !== '/' && request()->is(ltrim($path, '/').'/*'))))
+        ->sortByDesc(fn ($path) => strlen($path))->first();
 @endphp
 
 <aside id="sidebar"
-    class="fixed flex flex-col mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-[99999] border-r border-gray-200"
+    class="fixed flex flex-col mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-dvh max-w-[92vw] transition-all duration-300 ease-in-out z-[99999] border-r border-gray-200"
     x-data="{
         openSubmenus: {},
         init() {
-            // Auto-open Dashboard menu on page load
             this.initializeActiveMenus();
         },
         initializeActiveMenus() {
-            const currentPath = '{{ $currentPath }}';
-
             @foreach ($menuGroups as $groupIndex => $menuGroup)
                 @foreach ($menuGroup['items'] as $itemIndex => $item)
                     @if (isset($item['subItems']))
                         // Check if any submenu item matches current path
                         @foreach ($item['subItems'] as $subItem)
-                            if (currentPath === '{{ ltrim($subItem['path'], '/') }}' ||
-                                window.location.pathname === '{{ $subItem['path'] }}') {
+                            if (this.isActive('{{ $subItem['path'] }}')) {
                                 this.openSubmenus['{{ $groupIndex }}-{{ $itemIndex }}'] = true;
-                            } @endforeach
-            @endif
-            @endforeach
+                            }
+                        @endforeach
+                    @endif
+                @endforeach
             @endforeach
         },
         toggleSubmenu(groupIndex, itemIndex) {
@@ -47,40 +48,44 @@
             return this.openSubmenus[key] || false;
         },
         isActive(path) {
-            return window.location.pathname === path || '{{ $currentPath }}' === path.replace(/^\//, '');
+            return path === @js($activePath);
         }
     }"
     :class="{
         'w-[290px]': $store.sidebar.isExpanded || $store.sidebar.isMobileOpen || $store.sidebar.isHovered,
-        'w-[90px]': !$store.sidebar.isExpanded && !$store.sidebar.isHovered,
+        'w-[90px]': !$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen,
         'translate-x-0': $store.sidebar.isMobileOpen,
         '-translate-x-full xl:translate-x-0': !$store.sidebar.isMobileOpen
     }"
+    @keydown.escape.window="$store.sidebar.setMobileOpen(false)"
     @mouseenter="if (!$store.sidebar.isExpanded) $store.sidebar.setHovered(true)"
     @mouseleave="$store.sidebar.setHovered(false)">
     <!-- Logo Section -->
-    <div class="flex items-center gap-2 pt-8 pb-7"
+    <div class="flex items-center gap-2 h-[76px] shrink-0"
         :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ?
         'xl:justify-center' :
         'justify-between'">
         <a href="/">
             <span class="logo" :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ? 'xl:hidden' : ''">
                 <img class="dark:hidden max-h-10 w-auto object-contain" src="{{ \App\Helpers\AppSetting::get('logo_light', '/images/assetika.png') }}" alt="{{ \App\Helpers\AppSetting::get('app_name', 'Assetika') }}" width="150" height="40" />
-                <img class="hidden dark:block max-h-10 w-auto object-contain" src="{{ \App\Helpers\AppSetting::get('logo_dark', '/images/assetika.png') }}" alt="{{ \App\Helpers\AppSetting::get('app_name', 'Assetika') }}" width="150" height="40" />
+                <img class="hidden dark:block {{ str_ends_with(\App\Helpers\AppSetting::get('logo_dark', '/images/assetika.png'), '/images/assetika.png') ? 'dark:brightness-0 dark:invert' : '' }} max-h-10 w-auto object-contain" src="{{ \App\Helpers\AppSetting::get('logo_dark', '/images/assetika.png') }}" alt="{{ \App\Helpers\AppSetting::get('app_name', 'Assetika') }}" width="150" height="40" />
             </span>
 
             <img class="logo-icon max-h-8 w-8 object-contain" :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ? 'xl:block' : 'hidden'" src="{{ \App\Helpers\AppSetting::get('favicon', '/images/favicon_assetika.png') }}" alt="{{ \App\Helpers\AppSetting::get('app_name', 'Assetika') }}" width="32" height="32" />
         </a>
+        <button type="button" aria-label="Close menu" @click="$store.sidebar.setMobileOpen(false)" class="grid size-9 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 xl:hidden dark:hover:bg-gray-800">
+            <i data-lucide="x" class="size-5"></i>
+        </button>
     </div>
 
     <!-- Navigation Menu -->
     <div class="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar flex-grow">
-        <nav class="mb-6">
+        <nav aria-label="Main navigation" class="mt-1 mb-6">
             <div class="flex flex-col gap-6">
                 @foreach ($menuGroups as $groupIndex => $menuGroup)
                     <div>
                         <!-- Menu Group Title -->
-                        <h2 class="mb-3 text-[11px] font-semibold uppercase tracking-wider flex leading-[18px] text-gray-400"
+                        <h2 class="mb-3 px-3 text-xs font-medium flex leading-[18px] text-gray-600 dark:text-gray-400"
                             :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ?
                             'lg:justify-center' : 'justify-start'">
                             <template
@@ -101,7 +106,8 @@
                                     @if (isset($item['subItems']))
                                         <!-- Menu Item with Submenu -->
                                         <button @click="toggleSubmenu({{ $groupIndex }}, {{ $itemIndex }})"
-                                            class="menu-item group w-full"
+                                            class="menu-item group w-full" aria-label="{{ $item['name'] }}"
+                                            :aria-expanded="isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }})"
                                             :class="[
                                                 isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) ?
                                                 'menu-item-active' : 'menu-item-inactive',
@@ -132,9 +138,9 @@
 
                                             <!-- Chevron Down Icon -->
                                             <svg x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                                                class="ml-auto w-5 h-5 transition-transform duration-200"
+                                                class="ml-auto size-4 transition-transform duration-200"
                                                 :class="{
-                                                    'rotate-180 text-brand-500': isSubmenuOpen({{ $groupIndex }},
+                                                    'rotate-180 text-gray-800 dark:text-gray-200': isSubmenuOpen({{ $groupIndex }},
                                                         {{ $itemIndex }})
                                                 }"
                                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -143,11 +149,11 @@
                                         </button>
 
                                         <!-- Submenu -->
-                                        <div x-show="isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) && ($store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen)">
-                                            <ul class="mt-2 space-y-1 ml-9">
+                                        <div x-cloak x-show="isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) && ($store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen)">
+                                            <ul class="my-2 ml-9 border-l border-gray-200 pl-2 dark:border-gray-700">
                                                 @foreach ($item['subItems'] as $subItem)
                                                     <li>
-                                                        <a href="{{ $subItem['path'] }}" class="menu-dropdown-item"
+                                                        <a href="{{ $subItem['path'] }}" class="menu-dropdown-item" @if($activePath === $subItem['path']) aria-current="page" @endif
                                                             :class="isActive('{{ $subItem['path'] }}') ?
                                                                 'menu-dropdown-item-active' :
                                                                 'menu-dropdown-item-inactive'">
@@ -177,7 +183,7 @@
                                         </div>
                                     @else
                                         <!-- Simple Menu Item -->
-                                        <a href="{{ $item['path'] }}" class="menu-item group"
+                                        <a href="{{ $item['path'] }}" class="menu-item group" aria-label="{{ $item['name'] }}" @if($activePath === $item['path']) aria-current="page" @endif
                                             :class="[
                                                 isActive('{{ $item['path'] }}') ? 'menu-item-active' :
                                                 'menu-item-inactive',
@@ -216,10 +222,4 @@
         </nav>
     </div>
 
-    <!-- User panel at the bottom -->
-    <x-common.sidebar-user-panel />
 </aside>
-
-<!-- Mobile Overlay -->
-<div x-show="$store.sidebar.isMobileOpen" @click="$store.sidebar.setMobileOpen(false)"
-    class="fixed z-50 h-screen w-full bg-gray-900/50"></div>

@@ -393,3 +393,28 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     $bastReturnResponse->assertHeader('content-type', 'application/pdf');
     expect($bastReturnResponse->getContent())->toMatch('/\/Type\s*\/Pages\b[\s\S]*?\/Count\s+1\b/');
 });
+
+test('asset Windows and Office keys can be revealed independently by asset editors', function () {
+    $asset = Asset::create([
+        'asset_tag' => 'ACM/NB/260101/099', 'product_id' => $this->product->id,
+        'department_id' => $this->dept->id, 'status_id' => $this->statusReady->id,
+        'license_windows' => 'SAMPLE-WINDOWS', 'license_office' => 'SAMPLE-OFFICE',
+    ]);
+    $this->get(route('assets.show', $asset))->assertOk()
+        ->assertSee('Show Windows license key')->assertSee('Show Office license key')
+        ->assertDontSee('SAMPLE-WINDOWS')->assertDontSee('SAMPLE-OFFICE');
+    foreach (['windows' => 'SAMPLE-WINDOWS', 'office' => 'SAMPLE-OFFICE'] as $product => $key) {
+        $this->getJson(route('assets.product-key', [$asset, $product]))->assertOk()
+            ->assertExactJson(['product_key' => $key])->assertHeader('Cache-Control', 'no-store, private');
+    }
+    foreach ([route('assets.create'), route('assets.create', ['clone_from' => $asset->id]), route('assets.edit', $asset)] as $url) {
+        $this->get($url)->assertOk()->assertSee('id="license_windows" type="password"', false)
+            ->assertSee('id="license_office" type="password"', false);
+    }
+    $this->getJson(route('assets.product-key', [$asset, 'other']))->assertNotFound();
+    $viewer = User::factory()->create(['company_id' => $this->company->id, 'department_id' => $this->dept->id]);
+    $this->actingAs($viewer)->get(route('assets.show', $asset))->assertOk()
+        ->assertDontSee('Show Windows license key')->assertDontSee('SAMPLE-OFFICE');
+    $this->getJson(route('assets.product-key', [$asset, 'office']))->assertForbidden();
+    $this->actingAs(User::factory()->create())->getJson(route('assets.product-key', [$asset, 'office']))->assertNotFound();
+});
