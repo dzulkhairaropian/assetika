@@ -14,11 +14,13 @@ class Category extends Model
         'master_category_id',
         'device_type',
         'useful_life_years',
+        'replacement_notice_months',
         'description',
     ];
 
     protected $casts = [
         'useful_life_years' => 'integer',
+        'replacement_notice_months' => 'integer',
     ];
 
     public function getDeviceTypeLabelAttribute(): string

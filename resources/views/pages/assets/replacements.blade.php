@@ -2,7 +2,7 @@
 
 @section('content')
     @php
-        $tabFilters = array_filter(request()->except(['page', 'tab']));
+        $tabFilters = array_filter(request()->except(['page', 'tab', 'priority']));
         $brokenStatusId = $statuses->first(fn ($s) => strtolower($s->name) === 'broken')?->id;
         $repairStatusId = $statuses->first(fn ($s) => in_array(strtolower($s->name), ['in repair', 'service', 'service & repair'], true))?->id;
         $retiredStatusId = $statuses->first(fn ($s) => strtolower($s->name) === 'retired')?->id;
@@ -37,7 +37,7 @@
             this.replaceAsset = assetData;
             this.replaceForm.replacement_asset_id = '';
             this.replaceForm.replacement_mode = 'permanent';
-            this.replaceForm.checkin_status_id = assetData.default_checkin_status_id || '{{ $defaultCheckinStatusId }}';
+            this.replaceForm.checkin_status_id = assetData.default_checkin_status_id ?? '{{ $defaultCheckinStatusId }}';
             this.replaceForm.condition_report = assetData.reasons && assetData.reasons.length
                 ? 'Replacement triggered: ' + assetData.reasons.join(', ')
                 : 'Returned for hardware replacement';
@@ -115,7 +115,16 @@
             <i data-lucide="package-check" class="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
             <span><strong class="tabular-nums text-gray-900 dark:text-white">{{ number_format($replacementStockOptions->count()) }}</strong> ready replacement units</span>
             <span class="text-gray-300 dark:text-gray-700" aria-hidden="true">·</span>
-            <span>Select a priority tab to review candidates.</span>
+            @if($replacementSummary['due_soon'])
+                <a href="{{ route('assets.replacements', array_merge($tabFilters, ['tab' => 'due_soon'])) }}"
+                   class="inline-flex items-center gap-1 font-semibold text-amber-800 hover:underline dark:text-amber-300">
+                    <i data-lucide="bell" class="size-3.5" aria-hidden="true"></i>
+                    {{ number_format($replacementSummary['due_soon']) }} {{ Str::plural('asset', $replacementSummary['due_soon']) }} approaching replacement
+                    <i data-lucide="arrow-right" class="size-3.5" aria-hidden="true"></i>
+                </a>
+            @else
+                <span>No upcoming age alerts for this selection.</span>
+            @endif
         </div>
         {{-- Floating Bulk Action Bar --}}
         <div x-show="selectedAssets.length > 0"
@@ -151,12 +160,14 @@
         {{-- Main Table Container --}}
         <div class="overflow-hidden xl:overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             {{-- Card Header: Device Tabs + Filters Toolbar --}}
-            <div class="space-y-3 border-b border-gray-100 p-4 dark:border-gray-800 sm:p-4">
+            <div class="space-y-3 border-b border-gray-100 p-4 dark:border-gray-800 sm:p-4"
+                 x-data="{ alertsOpen: @js($errors->hasAny(['category_id', 'useful_life_years', 'replacement_notice_months'])) }"
+                 @keydown.escape="if (alertsOpen) { alertsOpen = false; $refs.alertToggle.focus() }">
                 @php
-                    $currentTab = request('tab');
-                    $tabFilters = array_filter(request()->except(['page', 'tab']));
+                    $currentTab = $tab;
                     $tabs = [
                         ['key' => null,         'label' => 'All Eligible',       'count' => $replacementSummary['total'],      'icon' => 'layers',        'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
+                        ['key' => 'due_soon',   'label' => 'Due Soon',           'count' => $replacementSummary['due_soon'],   'icon' => 'bell',          'badge' => 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'],
                         ['key' => 'user_needs', 'label' => 'User Needs Swap',    'count' => $replacementSummary['user_needs'], 'icon' => 'user-check',    'badge' => 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'],
                         ['key' => 'troubled',   'label' => 'Troubled / Broken',  'count' => $replacementSummary['troubled'],   'icon' => 'wrench',        'badge' => 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400'],
                         ['key' => 'critical',   'label' => 'Critical',           'count' => $replacementSummary['critical'],   'icon' => 'alert-circle',  'badge' => 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500'],
@@ -173,6 +184,7 @@
                             $tabUrl = route('assets.replacements', $t['key'] ? array_merge($tabFilters, ['tab' => $t['key']]) : $tabFilters);
                         @endphp
                         <a href="{{ $tabUrl }}"
+                           @if($isActive) aria-current="page" @endif
                            class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 {{ $isActive ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white font-semibold' : 'bg-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200' }}">
                             <i data-lucide="{{ $t['icon'] }}" class="w-3.5 h-3.5"></i>
                             {{ $t['label'] }}
@@ -273,12 +285,19 @@
                     </form>
 
                     <div class="flex items-center gap-2">
+                        <button type="button" x-ref="alertToggle" @click="alertsOpen = !alertsOpen"
+                                aria-controls="replacement-alerts" :aria-expanded="alertsOpen"
+                                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-800">
+                            <i data-lucide="bell" class="size-3.5" aria-hidden="true"></i>
+                            Age Alerts
+                        </button>
                         <a href="{{ route('assets.replacements.export', request()->query()) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 active:scale-[0.98] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition-all">
                             <i data-lucide="download" class="w-3.5 h-3.5 text-gray-500"></i>
                             Export Excel
                         </a>
                     </div>
                 </div>
+                @include('pages.assets.partials.replacement-alerts')
             </div>
 
             {{-- Table --}}
@@ -334,7 +353,12 @@
                                 $reasons = $eval['reasons'];
                                 $isCritical = $tier === 'Critical';
                                 $isHigh = $tier === 'High';
-                                $acquisitionDate = $asset->release_date ?? $asset->purchase_date;
+                                $acquisitionDate = $asset->lifecycle_start;
+                                $dueSoon = $asset->isReplacementDueSoon();
+                                $dueDate = $asset->replacement_due_date;
+                                if ($dueSoon) {
+                                    $reasons[] = 'Due soon';
+                                }
                                 $holderUser = $asset->currentCheckout?->checkedOutToUser ?? $asset->assignedToUser;
                                 $isCheckedOut = $asset->isCurrentlyCheckedOut();
 
@@ -344,8 +368,10 @@
                                     $suggestedCheckinId = $brokenStatusId;
                                 } elseif (in_array($statusSlug, ['in repair', 'service', 'service & repair', 'maintenance'], true) && $repairStatusId) {
                                     $suggestedCheckinId = $repairStatusId;
-                                } elseif (($ageYears >= ($asset->useful_life_years ?? 4)) && $retiredStatusId) {
+                                } elseif ($asset->isDueForReplacement() && $retiredStatusId) {
                                     $suggestedCheckinId = $retiredStatusId;
+                                } elseif ($dueSoon) {
+                                    $suggestedCheckinId = '';
                                 }
 
                                 if ($isCritical) {
@@ -458,12 +484,19 @@
                                 <td class="px-4 py-2.5 whitespace-nowrap">
                                     <div class="flex flex-col">
                                         <span class="font-semibold text-gray-900 dark:text-white tabular-nums">
-                                            {{ $asset->age_years !== null ? $asset->age_years . ' Years' : '—' }}
+                                            {{ $acquisitionDate ? $acquisitionDate->diff(today())->format('%yy %mm') : '—' }}
                                             <span class="text-[11px] font-normal text-gray-400">(Tgt: {{ $asset->useful_life_years ?? 4 }}y)</span>
                                         </span>
-                                        <span class="text-[10px] text-gray-400 tabular-nums">
-                                            {{ $acquisitionDate ? $acquisitionDate->format('M Y') : 'Unknown Date' }}
-                                        </span>
+                                        @if($dueSoon)
+                                            @php $daysLeft = (int) today()->diffInDays($dueDate); @endphp
+                                            <span class="text-[11px] font-medium tabular-nums text-amber-800 dark:text-amber-300">
+                                                Due {{ $dueDate->format('d M Y') }} · {{ $daysLeft }} {{ Str::plural('day', $daysLeft) }} left
+                                            </span>
+                                        @else
+                                            <span class="text-[10px] text-gray-400 tabular-nums">
+                                                {{ $acquisitionDate ? $acquisitionDate->format('M Y') : 'Unknown Date' }}
+                                            </span>
+                                        @endif
                                     </div>
                                 </td>
 
@@ -634,9 +667,9 @@
                                     <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
                                         <i data-lucide="check-circle" class="h-6 w-6"></i>
                                     </div>
-                                    <h4 class="mt-3 text-sm font-semibold text-gray-900 dark:text-white">All Fleets are Healthy</h4>
+                                    <h4 class="mt-3 text-sm font-semibold text-gray-900 dark:text-white">{{ $tab === 'due_soon' ? 'No upcoming replacements' : 'No matching assets' }}</h4>
                                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto">
-                                        No assets have triggered replacement eligibility criteria for this filter.
+                                        {{ $tab === 'due_soon' ? 'No active assets match the selected filters and notice period.' : 'No assets have triggered replacement eligibility criteria for this filter.' }}
                                     </p>
                                 </td>
                             </tr>
@@ -805,6 +838,7 @@
                             </label>
                             <select name="checkin_status_id" x-model="replaceForm.checkin_status_id" required
                                 class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white">
+                                <option value="" disabled>Select return status</option>
                                 @foreach($statuses as $st)
                                     <option value="{{ $st->id }}">{{ $st->name }}</option>
                                 @endforeach

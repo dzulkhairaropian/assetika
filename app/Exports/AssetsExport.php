@@ -96,7 +96,7 @@ class AssetsExport implements FromQuery, ShouldAutoSize, WithChunkReading, WithH
 
     public function map($asset): array
     {
-        $date = $asset->release_date ?? $asset->purchase_date;
+        $date = $asset->lifecycle_start;
         $aging = '-';
         if ($date) {
             $years = (int) $date->diffInYears(now());
@@ -128,8 +128,10 @@ class AssetsExport implements FromQuery, ShouldAutoSize, WithChunkReading, WithH
             $eval = $asset->replacement_evaluation;
             if ($eval['is_eligible']) {
                 $replacement = 'ELIGIBLE ('.implode(', ', $eval['reasons']).')';
-            } elseif (($asset->age_years ?? 0) >= 3.0) {
-                $replacement = 'Approaching Lifecycle (≥3y)';
+            }
+            if ($asset->isReplacementDueSoon()) {
+                $replacement = 'Due soon ('.$asset->replacement_due_date->toDateString().')'
+                    .($eval['is_eligible'] ? ' - '.$replacement : '');
             }
         }
 

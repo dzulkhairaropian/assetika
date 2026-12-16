@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Services\AssetService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -33,7 +34,30 @@ class AssetController extends Controller
         return (new AssetsExport($request->all()))->download('assets-'.now()->format('Y-m-d').'.xlsx');
     }
 
-    public function replacements(Request $request)
+    private function replacementCategories(): Builder
+    {
+        return Category::whereHas('masterCategory', fn ($q) => $q->where('name', 'IT Asset'));
+    }
+
+    public function updateReplacementAlerts(Request $request)
+    {
+        $settings = $request->validate([
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'useful_life_years' => ['required', 'integer', 'between:1,30'],
+            'replacement_notice_months' => ['required', 'integer', 'between:1,12'],
+        ]);
+
+        $category = $this->replacementCategories()->findOrFail($settings['category_id']);
+        $category->update([
+            'useful_life_years' => $settings['useful_life_years'],
+            'replacement_notice_months' => $settings['replacement_notice_months'],
+        ]);
+
+        return to_route('assets.replacements', ['tab' => 'due_soon', 'category_id' => $category->id])
+            ->with('success', "Age alerts saved for {$category->name}.");
+    }
+
+    private function replacementPlan(Request $request): array
     {
         $deviceType = $request->input('type');
         $tab = $request->input('tab', $request->input('priority'));
@@ -47,8 +71,7 @@ class AssetController extends Controller
             'assignedToUser',
         ])
             ->withCount(['maintenances', 'tickets'])
-            ->withSum('maintenances', 'cost')
-            ->eligibleForReplacement($deviceType);
+            ->withSum('maintenances', 'cost');
 
         if ($request->filled('category_id')) {
             $query->whereHas('product', fn ($q) => $q->where('category_id', $request->category_id));
@@ -77,56 +100,58 @@ class AssetController extends Controller
             });
         }
 
+        $upcoming = (clone $query)->replacementDueSoon($deviceType);
+        $query->eligibleForReplacement($deviceType);
         $allEligible = (clone $query)->get();
-        $troubledStatuses = ['broken', 'service', 'service & repair', 'in repair', 'maintenance'];
-
-        $replacementSummary = [
-            'total' => $allEligible->count(),
-            'user_needs' => $allEligible->filter(fn ($a) => $a->isCurrentlyCheckedOut())->count(),
-            'troubled' => $allEligible->filter(function ($a) use ($troubledStatuses) {
-                $statusSlug = strtolower(optional($a->status)->name ?? '');
-                $eval = $a->replacement_evaluation;
-
-                return in_array($statusSlug, $troubledStatuses, true) || $eval['maint_count'] >= 2 || $eval['ticket_count'] >= 3;
-            })->count(),
-            'critical' => $allEligible->filter(fn ($a) => $a->replacement_evaluation['tier'] === 'Critical')->count(),
-            'high' => $allEligible->filter(fn ($a) => $a->replacement_evaluation['tier'] === 'High')->count(),
-            'deployed' => $allEligible->filter(fn ($a) => strtolower(optional($a->status)->name ?? '') === 'deployed')->count(),
-            'broken' => $allEligible->filter(fn ($a) => strtolower(optional($a->status)->name ?? '') === 'broken')->count(),
-            'ready' => $allEligible->filter(fn ($a) => in_array(strtolower(optional($a->status)->name ?? ''), ['ready to deploy', 'ready'], true))->count(),
-            'service' => $allEligible->filter(fn ($a) => in_array(strtolower(optional($a->status)->name ?? ''), ['service', 'service & repair', 'in repair', 'maintenance'], true))->count(),
-            'retired' => $allEligible->filter(fn ($a) => in_array(strtolower(optional($a->status)->name ?? ''), ['retired', 'disposal', 'disposed'], true))->count(),
+        $statusGroups = [
+            'deployed' => ['deployed'],
+            'broken' => ['broken'],
+            'ready' => ['ready to deploy', 'ready'],
+            'service' => ['service', 'service & repair', 'in repair', 'maintenance'],
+            'retired' => ['retired', 'disposal', 'disposed'],
         ];
+        $groups = array_fill_keys(['user_needs', 'troubled', 'critical', 'high', 'medium', 'low', ...array_keys($statusGroups)], []);
+        $rank = [];
+        foreach ($allEligible as $asset) {
+            $status = strtolower($asset->status?->name ?? '');
+            $evaluation = $asset->replacement_evaluation;
+            $groups[strtolower($evaluation['tier'])][] = $asset->id;
+            $rank[$asset->id] = ($evaluation['score'] * 100) + min(99, (int) round(($asset->age_years ?? 0) * 10));
 
-        if ($tab === 'user_needs') {
-            $userNeedsIds = $allEligible->filter(fn ($a) => $a->isCurrentlyCheckedOut())->pluck('id')->toArray();
-            $query->whereIn('assets.id', $userNeedsIds ?: [0]);
-        } elseif ($tab === 'troubled') {
-            $troubledIds = $allEligible->filter(function ($a) use ($troubledStatuses) {
-                $statusSlug = strtolower(optional($a->status)->name ?? '');
-                $eval = $a->replacement_evaluation;
-
-                return in_array($statusSlug, $troubledStatuses, true) || $eval['maint_count'] >= 2 || $eval['ticket_count'] >= 3;
-            })->pluck('id')->toArray();
-            $query->whereIn('assets.id', $troubledIds ?: [0]);
-        } elseif ($tab === 'critical') {
-            $criticalIds = $allEligible->filter(fn ($a) => $a->replacement_evaluation['tier'] === 'Critical')->pluck('id')->toArray();
-            $query->whereIn('assets.id', $criticalIds ?: [0]);
-        } elseif ($tab === 'high') {
-            $highIds = $allEligible->filter(fn ($a) => $a->replacement_evaluation['tier'] === 'High')->pluck('id')->toArray();
-            $query->whereIn('assets.id', $highIds ?: [0]);
-        } elseif ($tab === 'deployed') {
-            $query->whereHas('status', fn ($q) => $q->where('name', 'Deployed'));
-        } elseif ($tab === 'broken') {
-            $query->whereHas('status', fn ($q) => $q->where('name', 'Broken'));
-        } elseif ($tab === 'ready') {
-            $query->whereHas('status', fn ($q) => $q->whereIn('name', ['Ready to Deploy', 'Ready']));
-        } elseif ($tab === 'service') {
-            $query->whereHas('status', fn ($q) => $q->whereIn('name', ['Service & Repair', 'In Repair', 'Service', 'Maintenance']));
-        } elseif ($tab === 'retired') {
-            $query->whereHas('status', fn ($q) => $q->whereIn('name', ['Retired', 'Disposed', 'Disposal']));
+            if ($asset->isCurrentlyCheckedOut()) {
+                $groups['user_needs'][] = $asset->id;
+            }
+            if ($status === 'broken' || in_array($status, $statusGroups['service'], true)
+                || $evaluation['maint_count'] >= 2 || $evaluation['ticket_count'] >= 3) {
+                $groups['troubled'][] = $asset->id;
+            }
+            foreach ($statusGroups as $name => $statuses) {
+                if (in_array($status, $statuses, true)) {
+                    $groups[$name][] = $asset->id;
+                }
+            }
         }
 
+        $summary = [
+            'total' => $allEligible->count(),
+            'due_soon' => (clone $upcoming)->count(),
+            ...array_map('count', $groups),
+        ];
+
+        if ($tab === 'due_soon') {
+            $query = $upcoming;
+        } elseif (isset($groups[$tab])) {
+            $query->whereKey($groups[$tab]);
+        }
+
+        return [$query, $summary, $rank];
+    }
+
+    public function replacements(Request $request)
+    {
+        [$query, $replacementSummary, $rank] = $this->replacementPlan($request);
+        $deviceType = $request->input('type');
+        $tab = $request->input('tab', $request->input('priority'));
         $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100]) ? (int) $request->input('per_page') : 25;
         $sortBy = $request->input('sort_by');
         $sortDir = strtolower((string) $request->input('sort_dir')) === 'asc' ? 'asc' : 'desc';
@@ -134,7 +159,7 @@ class AssetController extends Controller
         if ($sortBy === 'asset_tag') {
             $query->orderBy('assets.asset_tag', $sortDir);
         } elseif ($sortBy === 'age' || $sortBy === 'release_date') {
-            $query->orderBy('assets.release_date', $sortDir);
+            $query->orderByRaw("COALESCE(assets.release_date, assets.purchase_date, assets.created_at) $sortDir");
         } elseif ($sortBy === 'purchase_cost' || $sortBy === 'cost') {
             $query->orderBy('assets.purchase_cost', $sortDir);
         } elseif ($sortBy === 'notes' || $sortBy === 'note') {
@@ -149,11 +174,9 @@ class AssetController extends Controller
                 $sortDir
             );
         } else {
-            $orderedIds = $allEligible->sortByDesc(function ($a) {
-                $eval = $a->replacement_evaluation;
-
-                return ($eval['score'] * 100) + min(99, (int) round(($a->age_years ?? 0) * 10));
-            })->pluck('id')->values();
+            $orderedIds = $tab === 'due_soon'
+                ? (clone $query)->get()->sortBy('replacement_due_date')->pluck('id')->values()
+                : collect($rank)->sortDesc()->keys();
 
             if ($orderedIds->isNotEmpty()) {
                 $cases = $orderedIds->map(fn ($id, $idx) => "WHEN {$id} THEN {$idx}")->implode(' ');
@@ -166,7 +189,7 @@ class AssetController extends Controller
 
         $companies = Company::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
-        $categories = Category::whereHas('masterCategory', fn ($q) => $q->where('name', 'IT Asset'))->get();
+        $categories = $this->replacementCategories()->orderBy('name')->get();
         $statuses = Status::whereHas('masterCategory', fn ($q) => $q->where('name', 'IT Asset'))->get();
 
         $replacementStockOptions = Asset::with(['product.brand', 'product.category', 'status'])
@@ -203,42 +226,11 @@ class AssetController extends Controller
 
     public function exportReplacements(Request $request)
     {
-        $deviceType = $request->input('type', 'laptop');
-        $priorityFilter = $request->input('priority');
+        [$query] = $this->replacementPlan($request);
+        $assetIds = $query->pluck('assets.id')->all();
 
-        $query = Asset::with([
-            'product.brand',
-            'product.category',
-            'status',
-            'assignedToUser',
-            'department.company',
-            'location',
-            'vendor',
-            'depreciation',
-            'currentCheckout.checkedOutToUser.department',
-        ])
-            ->withCount(['maintenances', 'tickets'])
-            ->withSum('maintenances', 'cost')
-            ->eligibleForReplacement($deviceType);
-
-        if ($request->filled('company_id')) {
-            $query->whereHas('department', fn ($q) => $q->where('company_id', $request->company_id));
-        }
-        if ($request->filled('department_id')) {
-            $query->where('department_id', $request->department_id);
-        }
-        if ($request->filled('category_id')) {
-            $query->whereHas('product', fn ($q) => $q->where('category_id', $request->category_id));
-        }
-
-        $matchingAssets = $query->get();
-        if ($priorityFilter) {
-            $matchingAssets = $matchingAssets->filter(fn ($a) => strtolower($a->replacement_evaluation['tier']) === strtolower($priorityFilter));
-        }
-
-        $assetIds = $matchingAssets->pluck('id')->toArray();
-
-        return (new AssetsExport(['ids' => $assetIds]))->download('hardware-replacement-plan-'.now()->format('Y-m-d').'.xlsx');
+        // An empty ID filter in the general inventory export means "all assets".
+        return (new AssetsExport(['ids' => $assetIds ?: [0]]))->download('hardware-replacement-plan-'.now()->format('Y-m-d').'.xlsx');
     }
 
     public function index(Request $request)

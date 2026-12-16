@@ -1,5 +1,6 @@
 <?php
 
+use App\Exports\AssetsExport;
 use App\Models\Asset;
 use App\Models\AssetMaintenance;
 use App\Models\Brand;
@@ -14,9 +15,109 @@ use App\Models\User;
 use App\Services\AssetService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Maatwebsite\Excel\Facades\Excel;
 use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
+
+describe('replacement age alerts', function () {
+    beforeEach(function () {
+        $this->travelTo(Carbon::parse('2026-02-28 10:00:00'));
+        $company = Company::create(['name' => 'Acme Corp', 'code' => 'ACM']);
+        $user = User::factory()->create(['company_id' => $company->id]);
+        $user->assignRole(Role::firstOrCreate(['name' => 'it_admin']));
+        $this->actingAs($user);
+
+        $department = Department::create(['company_id' => $company->id, 'name' => 'Engineering', 'code' => 'ENG']);
+        $master = MasterCategory::firstOrCreate(['name' => 'IT Asset']);
+        $this->category = Category::create(['master_category_id' => $master->id, 'name' => 'Notebook', 'code' => 'NB', 'device_type' => 'laptop']);
+        $product = Product::create([
+            'master_category_id' => $master->id,
+            'category_id' => $this->category->id,
+            'brand_id' => Brand::create(['name' => 'Lenovo'])->id,
+            'name' => 'ThinkPad',
+            'model' => 'X1',
+        ]);
+        $status = Status::create(['master_category_id' => $master->id, 'name' => 'Ready', 'type' => 'deployable']);
+        $this->makeAsset = fn ($tag, $date, $other = []) => Asset::create($other + [
+            'product_id' => $product->id,
+            'department_id' => $department->id,
+            'status_id' => $status->id,
+            'asset_tag' => $tag,
+            'release_date' => $date,
+        ]);
+    });
+
+    test('alerts include the first notice day through the day before the exact target', function () {
+        $first = ($this->makeAsset)('FIRST', '2022-05-31');
+        $last = ($this->makeAsset)('LAST', null, ['purchase_date' => '2022-03-01']);
+        $due = ($this->makeAsset)('DUE', '2022-02-28');
+        ($this->makeAsset)('EARLY', '2022-06-01', ['purchase_date' => '2022-03-01']);
+        ($this->makeAsset)('RETIRED', '2022-04-01', ['retired_at' => today()]);
+        ($this->makeAsset)('SOLD', '2022-04-01', ['sale_date' => today()]);
+
+        expect($first->isReplacementDueSoon())->toBeTrue()
+            ->and($last->isReplacementDueSoon())->toBeTrue()
+            ->and($last->isDueForReplacement())->toBeFalse()
+            ->and($last->replacement_evaluation['is_eligible'])->toBeFalse()
+            ->and($due->isDueForReplacement())->toBeTrue()
+            ->and($due->isReplacementDueSoon())->toBeFalse()
+            ->and(Asset::dueForReplacement()->pluck('id')->all())->toBe([$due->id]);
+
+        $this->get(route('assets.replacements', ['tab' => 'due_soon', 'type' => 'laptop']))
+            ->assertOk()->assertSee('Age Alerts')->assertSee('Due 01 Mar 2026')->assertSee('1 day left')
+            ->assertViewHas('replacementSummary', fn ($summary) => $summary['due_soon'] === 2 && $summary['total'] === 1)
+            ->assertViewHas('assets', fn ($assets) => $assets->pluck('id')->all() === [$last->id, $first->id]);
+
+        $this->travelTo(Carbon::parse('2026-03-01 00:00:00'));
+        expect($last->isDueForReplacement())->toBeTrue()
+            ->and(Asset::replacementDueSoon()->whereKey($last)->exists())->toBeFalse()
+            ->and(Asset::dueForReplacement()->whereKey($last)->exists())->toBeTrue();
+    });
+
+    test('a category rule persists and immediately changes the planner and export', function () {
+        $asset = ($this->makeAsset)('MATCH', '2021-08-28');
+        ($this->makeAsset)('OTHER', '2021-08-27');
+        $filters = ['tab' => 'due_soon', 'category_id' => $this->category->id];
+        $this->patch(route('assets.replacements.alerts'), [
+            'category_id' => $this->category->id,
+            'useful_life_years' => 5,
+            'replacement_notice_months' => 6,
+        ])->assertRedirect(route('assets.replacements', $filters));
+        $this->get(route('assets.replacements', $filters))->assertOk()->assertSee('Due 28 Aug 2026')
+            ->assertViewHas('assets', fn ($assets) => $assets->total() === 2);
+
+        Excel::fake();
+        $this->get(route('assets.replacements.export', $filters + ['search' => 'MATCH']))->assertOk();
+        Excel::assertDownloaded('hardware-replacement-plan-2026-02-28.xlsx', function (AssetsExport $export) use ($asset) {
+            $matches = $export->query()->get();
+
+            return $matches->pluck('id')->all() === [$asset->id]
+                && in_array('Due soon (2026-08-28)', $export->map($matches->first()), true);
+        });
+    });
+
+    test('empty alert exports contain no inventory', function () {
+        ($this->makeAsset)('NEW', '2026-01-01');
+        Excel::fake();
+        $this->get(route('assets.replacements.export', ['tab' => 'due_soon']))->assertOk();
+        Excel::assertDownloaded('hardware-replacement-plan-2026-02-28.xlsx', fn (AssetsExport $export) => $export->query()->count() === 0);
+    });
+
+    test('only planner managers can save valid IT category settings', function () {
+        $route = route('assets.replacements.alerts');
+        $settings = ['category_id' => $this->category->id, 'useful_life_years' => 5, 'replacement_notice_months' => 6];
+        foreach ([[0, 0], [31, 13]] as [$years, $months]) {
+            $this->patch($route, ['useful_life_years' => $years, 'replacement_notice_months' => $months] + $settings)
+                ->assertSessionHasErrors(['useful_life_years', 'replacement_notice_months']);
+        }
+        $other = Category::create(['master_category_id' => MasterCategory::create(['name' => 'Consumable'])->id, 'name' => 'Mouse', 'code' => 'MSE']);
+        $this->patch($route, ['category_id' => $other->id] + $settings)->assertNotFound();
+        $this->actingAs(User::factory()->create())->patch($route, $settings)->assertForbidden();
+        expect($this->category->refresh()->useful_life_years)->toBe(4)
+            ->and($this->category->replacement_notice_months)->toBe(3);
+    });
+});
 
 test('asset_replacement_helpers_and_scopes_identify_aged_laptops', function () {
     $company = Company::create(['name' => 'Acme Corp', 'code' => 'ACM']);

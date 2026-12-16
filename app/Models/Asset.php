@@ -18,6 +18,12 @@ class Asset extends Model
 {
     use HasDataScope, LogsActivity, SoftDeletes;
 
+    private const INACTIVE_REPLACEMENT_STATUSES = ['retired', 'disposed', 'disposal', 'sold', 'for sale'];
+
+    private const AGE_SCORE_DUE = 25;
+
+    private const AGE_SCORE_OVERDUE = 35;
+
     protected $table = 'assets';
 
     protected $fillable = [
@@ -428,40 +434,71 @@ class Asset extends Model
         return $this->product?->category?->device_type ?: 'other';
     }
 
+    public function getLifecycleStartAttribute(): ?Carbon
+    {
+        return $this->release_date ?? $this->purchase_date ?? $this->created_at;
+    }
+
     public function getAgeYearsAttribute(): ?float
     {
-        $date = $this->release_date ?? $this->purchase_date ?? $this->created_at;
-        if (! $date) {
-            return null;
-        }
+        $date = $this->lifecycle_start;
 
-        return round($date->diffInDays(now()) / 365.25, 1);
+        return $date ? round($date->diffInDays(now()) / 365.25, 1) : null;
+    }
+
+    public function getReplacementDueDateAttribute(): ?Carbon
+    {
+        return $this->lifecycle_start?->copy()->startOfDay()->addYearsNoOverflow($this->useful_life_years);
     }
 
     public function isDueForReplacement(): bool
     {
-        $age = $this->age_years;
+        return $this->replacement_due_date?->lte(today()) ?? false;
+    }
 
-        return $age !== null && $age >= (float) $this->useful_life_years;
+    public function isReplacementDueSoon(): bool
+    {
+        $due = $this->replacement_due_date;
+        $notice = $this->product?->category?->replacement_notice_months ?? 3;
+
+        return $due && $due->gt(today()) && $due->copy()->subMonthsNoOverflow($notice)->lte(today())
+            && ! $this->retired_at && ! $this->sale_date
+            && ! in_array(strtolower($this->status?->name ?? ''), self::INACTIVE_REPLACEMENT_STATUSES, true);
+    }
+
+    private function replacementAgeScore(): int
+    {
+        $due = $this->replacement_due_date;
+        if (! $due) {
+            return 0;
+        }
+
+        $today = today();
+
+        return match (true) {
+            $due->copy()->addYearNoOverflow()->lte($today) => self::AGE_SCORE_OVERDUE,
+            $due->lte($today) => self::AGE_SCORE_DUE,
+            $due->copy()->subYearNoOverflow()->lte($today) => 10,
+            default => 0,
+        };
     }
 
     public function getReplacementPriorityAttribute(): ?string
     {
-        $age = $this->age_years;
-        $threshold = (float) $this->useful_life_years;
+        $ageScore = $this->replacementAgeScore();
 
-        if ($age === null || $age < ($threshold - 1.0)) {
+        if (! $ageScore) {
             return 'Normal';
         }
 
         $statusName = strtolower($this->status->name ?? '');
         $isTroubled = in_array($statusName, ['broken', 'service', 'maintenance', 'in repair']);
 
-        if ($age >= ($threshold + 1.0) || ($age >= $threshold && $isTroubled)) {
+        if ($ageScore === self::AGE_SCORE_OVERDUE || ($ageScore === self::AGE_SCORE_DUE && $isTroubled)) {
             return 'Critical';
         }
 
-        if ($age >= $threshold) {
+        if ($ageScore === self::AGE_SCORE_DUE) {
             return 'High';
         }
 
@@ -470,8 +507,7 @@ class Asset extends Model
 
     public function getReplacementEvaluationAttribute(): array
     {
-        $age = $this->age_years;
-        $threshold = (float) $this->useful_life_years;
+        $ageScore = $this->replacementAgeScore();
         $statusName = strtolower(optional($this->status)->name ?? '');
         $isBroken = $statusName === 'broken';
         $isInService = in_array($statusName, ['in repair', 'service', 'service & repair', 'maintenance'], true);
@@ -482,7 +518,7 @@ class Asset extends Model
                 ? $this->maintenances->count()
                 : ($this->exists ? $this->maintenances()->count() : 0));
 
-        $maintCost = $this->getAttribute('maintenances_sum_cost') !== null
+        $maintCost = array_key_exists('maintenances_sum_cost', $this->attributes)
             ? (float) $this->getAttribute('maintenances_sum_cost')
             : ($this->relationLoaded('maintenances')
                 ? (float) $this->maintenances->sum('cost')
@@ -508,16 +544,9 @@ class Asset extends Model
             $reasons[] = 'In Repair';
         }
 
-        if ($age !== null) {
-            if ($age >= ($threshold + 1.0)) {
-                $score += 35;
-                $reasons[] = "Aged {$age}y";
-            } elseif ($age >= $threshold) {
-                $score += 25;
-                $reasons[] = "Aged {$age}y";
-            } elseif ($age >= ($threshold - 1.0)) {
-                $score += 10;
-            }
+        $score += $ageScore;
+        if ($ageScore >= self::AGE_SCORE_DUE) {
+            $reasons[] = "Aged {$this->age_years}y";
         }
 
         if ($maintCount >= 3) {
@@ -548,9 +577,9 @@ class Asset extends Model
         $score = min(100, $score);
         $isDeployed = $this->isCurrentlyCheckedOut();
 
-        if ($score >= 60 || ($isBroken && $isDeployed) || ($age !== null && $age >= ($threshold + 1.0))) {
+        if ($score >= 60 || ($isBroken && $isDeployed) || $ageScore === self::AGE_SCORE_OVERDUE) {
             $tier = 'Critical';
-        } elseif ($score >= 30 || ($age !== null && $age >= $threshold) || $isBroken || $isInService || $maintCount >= 2 || $ticketCount >= 3) {
+        } elseif ($score >= 30 || $ageScore >= self::AGE_SCORE_DUE || $isBroken || $isInService || $maintCount >= 2 || $ticketCount >= 3) {
             $tier = 'High';
         } elseif ($score >= 15) {
             $tier = 'Medium';
@@ -619,44 +648,54 @@ class Asset extends Model
         });
     }
 
-    protected function applyAgeThresholdFilter($query, ?string $deviceType)
+    public function scopeReplacementDueSoon($query, string|bool|null $deviceType = null)
     {
-        $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+        $query->whereNull('assets.retired_at')
+            ->whereNull('assets.sale_date')
+            ->whereDoesntHave('status', fn ($status) => $status->whereIn(DB::raw('LOWER(name)'), self::INACTIVE_REPLACEMENT_STATUSES));
 
-        $query->where(function ($q) use ($isSqlite, $deviceType) {
-            $q->whereHas('product.category', function ($catQuery) use ($isSqlite, $deviceType) {
+        return $this->applyAgeThresholdFilter($query, $this->normalizeDeviceType($deviceType), true);
+    }
+
+    protected function applyAgeThresholdFilter($query, ?string $deviceType, bool $upcoming = false)
+    {
+        return $query->where(function ($q) use ($deviceType, $upcoming) {
+            $q->whereHas('product.category', function ($category) use ($deviceType, $upcoming) {
                 if ($deviceType) {
-                    $this->applyDeviceTypeConstraint($catQuery, $deviceType);
+                    $this->applyDeviceTypeConstraint($category, $deviceType);
                 }
 
-                if ($isSqlite) {
-                    $catQuery->whereRaw("(julianday('now') - julianday(COALESCE(assets.release_date, assets.purchase_date, assets.created_at))) >= (COALESCE(categories.useful_life_years, 4) * 365.25)");
-                } else {
-                    $catQuery->whereRaw('TIMESTAMPDIFF(MONTH, COALESCE(assets.release_date, assets.purchase_date, assets.created_at), NOW()) >= (COALESCE(categories.useful_life_years, 4) * 12)');
-                }
+                $this->filterReplacementDates($category, $upcoming, 'COALESCE(categories.useful_life_years, 4)', 'categories.replacement_notice_months');
             });
 
             if (! $deviceType) {
-                $now4 = Carbon::now()->subYears(4);
-                $q->orWhere(function ($fallback) use ($now4) {
-                    $fallback->whereDoesntHave('product.category')
-                        ->where(function ($sub) use ($now4) {
-                            $sub->where('assets.release_date', '<=', $now4)
-                                ->orWhere(function ($s2) use ($now4) {
-                                    $s2->whereNull('assets.release_date')
-                                        ->where('assets.purchase_date', '<=', $now4);
-                                })
-                                ->orWhere(function ($s2) use ($now4) {
-                                    $s2->whereNull('assets.release_date')
-                                        ->whereNull('assets.purchase_date')
-                                        ->where('assets.created_at', '<=', $now4);
-                                });
-                        });
+                $q->orWhere(function ($fallback) use ($upcoming) {
+                    $fallback->whereDoesntHave('product.category');
+                    $this->filterReplacementDates($fallback, $upcoming, '4', '3');
                 });
             }
         });
+    }
 
-        return $query;
+    private function filterReplacementDates($query, bool $upcoming, string $years, string $months): void
+    {
+        $start = 'DATE(COALESCE(assets.release_date, assets.purchase_date, assets.created_at))';
+        $today = today()->toDateString();
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            // SQLite normally rolls Jan 31 + one month into March. Clamp to the target month.
+            $shift = static fn ($date, $offset) => "min(date($date, $offset), date($date, 'start of month', $offset, '+1 month', '-1 day'))";
+            $due = $shift($start, "($years || ' years')");
+            $alert = $shift($due, "('-' || $months || ' months')");
+        } else {
+            $due = "DATE_ADD($start, INTERVAL $years YEAR)";
+            $alert = "DATE_SUB($due, INTERVAL $months MONTH)";
+        }
+
+        if ($upcoming) {
+            $query->whereRaw("$alert <= ? AND $due > ?", [$today, $today]);
+        } else {
+            $query->whereRaw("$due <= ?", [$today]);
+        }
     }
 
     // Checkout relationships
