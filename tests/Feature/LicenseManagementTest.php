@@ -34,6 +34,19 @@ test('licenses receive searchable unique tags', function () {
     ])->assertSessionHasErrors('license_tag');
 });
 
+test('license forms and inventory expose the appropriate actions for each seat state', function () {
+    $this->get(route('licenses.create'))->assertOk()->assertSee('Save & Add Another', false);
+    $license = License::create(['name' => 'Suite', 'seats' => 1, 'license_email' => 'suite@example.org', 'manufacturer' => 'Acme']);
+    $this->get(route('licenses.edit', $license))->assertOk()->assertSee($license->license_tag)->assertDontSee('name="create_another"', false);
+
+    $url = route('licenses.index', ['manufacturer' => 'Acme', 'search' => 'suite@example.org']);
+    $detail = route('licenses.show', $license);
+    $this->get($url)->assertOk()->assertSee($detail.'#assign-seat')->assertDontSee($detail.'#active-seats');
+    $this->post(route('licenses.checkout', $license), ['assigned_to_type' => 'user', 'assigned_to_id' => auth()->id()])
+        ->assertSessionHas('success');
+    $this->get($url)->assertOk()->assertDontSee($detail.'#assign-seat')->assertSee($detail.'#active-seats')->assertSee($detail.'#history');
+});
+
 test('changing the owning company regenerates an automatic license tag', function () {
     $license = License::create([
         'name' => 'Office Suite',

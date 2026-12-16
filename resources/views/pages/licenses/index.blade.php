@@ -24,7 +24,7 @@
         <x-common.page-breadcrumb pageTitle="Software Licenses" />
 
         <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
-            Manage software licenses, subscription keys, seat allocations, and validity periods.
+            Track software licenses, seat assignments and renewals.
         </p>
 
         @if(session('success'))
@@ -63,7 +63,7 @@
         </div>
 
         {{-- Main Table Container (Exact Asset Index Layout) --}}
-        <div class="overflow-hidden xl:overflow-visible rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div class="overflow-hidden xl:overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             {{-- Card Header: Tabs + Toolbar --}}
             <div class="space-y-3 border-b border-gray-100 p-4 dark:border-gray-800 sm:p-4">
                 @php
@@ -100,11 +100,23 @@
                             <span class="absolute left-2.5 text-gray-400 pointer-events-none">
                                 <i data-lucide="search" class="w-3.5 h-3.5"></i>
                             </span>
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search tag, software, key..." aria-label="Search licenses"
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search tag, software, account…" aria-label="Search licenses"
                                 class="h-9 w-60 sm:w-64 rounded-lg border border-gray-200 bg-gray-50/70 pl-8 pr-3 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 dark:focus:bg-gray-900 transition-all">
                         </div>
 
-                        @if(request()->filled('search'))
+                        @foreach(['sort_by', 'sort_dir'] as $field)
+                            @if(request()->filled($field))
+                                <input type="hidden" name="{{ $field }}" value="{{ request($field) }}">
+                            @endif
+                        @endforeach
+                        <select name="manufacturer" aria-label="Manufacturer" class="h-9 max-w-full rounded-lg border border-gray-200 bg-white px-3 text-xs dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200">
+                            <option value="">All manufacturers</option>
+                            @foreach($manufacturers as $manufacturer)
+                                <option @selected(request('manufacturer') === $manufacturer)>{{ $manufacturer }}</option>
+                            @endforeach
+                        </select>
+                        <button class="h-9 rounded-lg border border-gray-200 px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Apply</button>
+                        @if(request()->anyFilled(['search', 'manufacturer']))
                             <a href="{{ route('licenses.index', request('tab') ? ['tab' => request('tab')] : []) }}" class="text-xs font-medium text-gray-500 hover:text-brand-600 dark:text-gray-400 transition">
                                 Clear
                             </a>
@@ -128,22 +140,15 @@
                             <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">
                                 <label class="flex cursor-pointer items-center select-none">
                                     <div class="relative">
-                                        <input type="checkbox" :checked="selectAll" @click="toggleAll()" class="sr-only">
-                                        <div :class="selectAll ? 'border-brand-500 bg-brand-500' : 'bg-transparent border-gray-300 dark:border-gray-700'"
-                                            class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition">
-                                            <span :class="selectAll ? '' : 'opacity-0'">
-                                                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                </svg>
-                                            </span>
-                                        </div>
+                                        <input type="checkbox" aria-label="Select all licenses on this page" :checked="selectAll" @click="toggleAll()" class="accent-brand-500 h-4 w-4">
+
                                     </div>
                                 </label>
                             </th>
                             <th class="px-4 py-3 text-start">
-                                <x-common.sortable-header column="name" label="Software / License Tag" />
+                                <x-common.sortable-header column="license_tag" label="License Tag / Company" />
                             </th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Account</th>
+                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400"><x-common.sortable-header column="name" label="Software / Account" /></th>
                             <th class="px-4 py-3 text-start">
                                 <x-common.sortable-header column="seats" label="Seat Allocation" />
                             </th>
@@ -166,32 +171,27 @@
                                 <td class="px-4 py-2.5">
                                     <label class="flex cursor-pointer items-center select-none">
                                         <div class="relative">
-                                            <input type="checkbox" value="{{ $license->id }}" class="row-checkbox sr-only"
+                                            <input type="checkbox" aria-label="Select {{ $license->license_tag }}" value="{{ $license->id }}" class="row-checkbox accent-brand-500 h-4 w-4"
                                                 :checked="selectedItems.includes({{ $license->id }})" @click="toggleItem({{ $license->id }})">
-                                            <div :class="selectedItems.includes({{ $license->id }}) ? 'border-brand-500 bg-brand-500' : 'bg-transparent border-gray-300 dark:border-gray-700'"
-                                                class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition">
-                                                <span :class="selectedItems.includes({{ $license->id }}) ? '' : 'opacity-0'">
-                                                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                        <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                    </svg>
-                                                </span>
-                                            </div>
+
                                         </div>
                                     </label>
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap">
                                     <div class="flex flex-col">
-                                        <a href="{{ route('licenses.show', $license) }}" class="font-bold text-gray-900 hover:text-brand-600 dark:text-white dark:hover:text-brand-400">
-                                            {{ $license->name }}
+                                        <a href="{{ route('licenses.show', $license) }}" class="font-mono font-semibold tracking-tight text-brand-600 hover:underline dark:text-brand-400">
+                                            {{ $license->license_tag }}
                                         </a>
-                                        <span class="font-mono text-[11px] text-brand-600 dark:text-brand-400">{{ $license->license_tag }}</span>
-                                        @if(! $license->company_id)
+                                        @if($license->company)
+                                            <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $license->company->name }}</span>
+                                        @else
                                             <span class="text-[10px] font-medium text-amber-700 dark:text-amber-400">Set company</span>
                                         @endif
                                     </div>
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap">
-                                    <span class="text-gray-700 dark:text-gray-300">{{ $license->license_email ?: '—' }}</span>
+                                    <a href="{{ route('licenses.show', $license) }}" class="block font-semibold text-gray-900 hover:text-brand-600 dark:text-white">{{ $license->name }}</a>
+                                    <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $license->license_email ?: '—' }}</span>
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap">
                                     <div class="flex items-center gap-2">
@@ -209,7 +209,9 @@
                                         <span class="{{ $isExpired ? 'text-rose-600 font-bold' : 'text-gray-700 dark:text-gray-300' }}">
                                             {{ $license->expiration_date->format('d/m/Y') }}
                                         </span>
-                                        @if(! $isExpired && $license->expiration_date->isBefore(now()->addDays(30)))
+                                        @if($isExpired)
+                                            <span class="ml-1 font-sans text-[11px] font-semibold text-rose-600 dark:text-rose-400">Expired</span>
+                                        @elseif($license->expiration_date->lte(today()->addDays(30)))
                                             <span class="ml-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400">Soon</span>
                                         @endif
                                     @else
@@ -217,18 +219,7 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-2.5 text-end whitespace-nowrap">
-                                    <div class="flex items-center justify-end gap-1.5">
-                                        <a href="{{ route('licenses.show', $license) }}"
-                                           class="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-100 dark:border-brand-900 dark:bg-brand-950/30 dark:text-brand-400 transition"
-                                           aria-label="View details and seat assignments for {{ $license->name }}">
-                                            Details
-                                        </a>
-                                        <a href="{{ route('licenses.edit', $license) }}"
-                                           class="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-gray-200 bg-white text-gray-500 shadow-xs hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400 transition"
-                                           title="Edit License">
-                                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                                        </a>
-                                    </div>
+                                    @include('pages.licenses._actions')
                                 </td>
                             </tr>
                         @empty

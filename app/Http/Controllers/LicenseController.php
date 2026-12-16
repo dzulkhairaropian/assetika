@@ -46,6 +46,7 @@ class LicenseController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%$search%")
                     ->orWhere('license_tag', 'like', "%$search%")
+                    ->orWhere('license_email', 'like', "%$search%")
                     ->orWhere('product_key', 'like', "%$search%")
                     ->orWhere('manufacturer', 'like', "%$search%");
             });
@@ -82,7 +83,7 @@ class LicenseController extends Controller
             $query->latest()->orderByDesc('id');
         }
 
-        $licenses = $query->withCount('activeSeats')->paginate($perPage)->withQueryString();
+        $licenses = $query->with('company')->withCount('activeSeats')->paginate($perPage)->withQueryString();
         $manufacturers = License::whereNotNull('manufacturer')->select('manufacturer')->distinct()->pluck('manufacturer');
 
         return view('pages.licenses.index', compact('licenses', 'summary', 'manufacturers'));
