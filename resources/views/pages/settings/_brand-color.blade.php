@@ -3,8 +3,8 @@
     $initial = old('brand_color', $settings['brand_color']);
     $initial = is_string($initial) ? strtoupper($initial) : strtoupper($settings['brand_color']);
     $presets = [
-        $default => 'Assetika Orange',
-        '#465fff' => 'Original Indigo',
+        $default => 'TailAdmin Indigo (default)',
+        '#f96300' => 'Assetika Orange',
         '#2563eb' => 'Royal Blue',
         '#0f766e' => 'Deep Teal',
         '#059669' => 'Emerald',
@@ -42,7 +42,7 @@
             <input type="text" id="brand-color" name="brand_color" value="{{ $initial }}" :value="hex"
                    @input="hex = $event.target.value.trim().replace(/^([0-9a-f]{6})$/i, '#$1').toUpperCase()"
                    aria-describedby="brand-help brand-error" :aria-invalid="!valid" required pattern="#[0-9a-fA-F]{6}"
-                   title="Use # followed by six hexadecimal digits." placeholder="#F96300" spellcheck="false" autocomplete="off"
+                   title="Use # followed by six hexadecimal digits." placeholder="{{ strtoupper($default) }}" spellcheck="false" autocomplete="off"
                    class="w-24 border-0 bg-transparent p-0 font-mono text-sm uppercase text-gray-900 focus:outline-none focus:ring-0 dark:text-white">
         </div>
         <div role="group" aria-label="Color presets" class="flex flex-wrap items-center gap-1">
@@ -63,6 +63,6 @@
         Pick a color or enter a HEX code. Save to update buttons, navigation and charts for all users.
     </p>
     <p id="brand-error" role="alert" x-show="!valid" x-cloak class="text-xs text-red-700 dark:text-red-400">
-        {{ $errors->first('brand_color') ?: 'Enter a six-digit HEX color such as #F96300.' }}
+        {{ $errors->first('brand_color') ?: 'Enter a six-digit HEX color such as '.strtoupper($default).'.' }}
     </p>
 </div>

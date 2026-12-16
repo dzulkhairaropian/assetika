@@ -16,7 +16,7 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     // Default for new installations and the reset control in System Settings.
-    'brand_color' => '#f96300',
+    'brand_color' => '#465fff',
 
     /*
     |--------------------------------------------------------------------------

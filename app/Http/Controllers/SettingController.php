@@ -49,7 +49,7 @@ class SettingController extends Controller
             'logo_dark' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'favicon' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp,ico|max:1024',
         ], [
-            'brand_color.regex' => 'Enter a six-digit HEX color such as #F96300.',
+            'brand_color.regex' => 'Enter a six-digit HEX color such as '.strtoupper(config('app.brand_color')).'.',
         ]);
 
         $settings = [];

@@ -23,7 +23,7 @@ test('the dashboard palette matches the theme and primary labels meet AA contras
     };
 
     $palettes = [$colors];
-    foreach (['#ffffff', '#000000', '#777777', '#ffeb00', '#465fff', '#0f766e', '#008800'] as $hex) {
+    foreach (['#ffffff', '#000000', '#777777', '#ffeb00', '#f96300', '#0f766e', '#008800'] as $hex) {
         $custom = BrandPalette::variables($hex);
         expect($custom['brand-500'])->toBe($hex);
         $palettes[] = $custom + $colors;
@@ -73,17 +73,20 @@ describe('system brand color', function () {
     });
 
     test('old settings, invalid colors and reset keep a safe palette', function () {
-        expect(AppSetting::get('brand_color'))->toBe(config('app.brand_color'));
-        AppSetting::set(['brand_color' => '#465fff']);
+        expect(AppSetting::get('brand_color'))->toBe('#465fff');
+        $this->get(route('settings.index'))->assertOk()->assertSee('TailAdmin Indigo (default)')
+            ->assertSee('value="#465FFF"', false)->assertSee('Assetika Orange');
+        AppSetting::set(['brand_color' => '#f96300']);
+        $this->get(route('settings.index'))->assertOk()->assertSee('--color-brand-500: #f96300;');
         $this->post(route('settings.update'), ['app_name' => 'Assetika'])->assertSessionHasNoErrors();
         foreach (['#abc', 'invalid', '#ffffff; color: red', '', ['#ffffff']] as $color) {
             $this->post(route('settings.update'), ['app_name' => 'Assetika', 'brand_color' => $color])
                 ->assertSessionHasErrors('brand_color');
         }
-        expect(AppSetting::get('brand_color'))->toBe('#465fff');
+        expect(AppSetting::get('brand_color'))->toBe('#f96300');
         $this->post(route('settings.update'), ['app_name' => 'Assetika', 'brand_color' => config('app.brand_color')])
             ->assertSessionHasNoErrors();
-        $this->get(route('settings.index'))->assertOk()->assertDontSee('--color-brand-500: #465fff;');
+        $this->get(route('settings.index'))->assertOk()->assertSee('value="#465FFF"', false)->assertDontSee('--color-brand-500:');
         AppSetting::set(['brand_color' => '#000000; color: red']);
         expect(AppSetting::get('brand_color'))->toBe(config('app.brand_color'));
     });
