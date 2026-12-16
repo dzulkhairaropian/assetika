@@ -1,44 +1,66 @@
 @extends('layouts.app')
+
 @section('content')
-<div class="space-y-4">
-    <x-common.page-breadcrumb pageTitle="Add Assets to Stock Count" :items="[['label' => 'Stock Audits', 'url' => route('stock-counts.index')]]" />
-
-    <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
-        Select assets to include in audit session {{ $stockCount->name }}.
-    </p>
-
-    @if(session('success')) <x-ui.alert variant="success" message="{{ session('success') }}" /> @endif
-
-    <div class="rounded-xl border border-gray-200 bg-white p-4 sm:p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-        <form action="{{ route('stock-counts.process-add-assets', $stockCount) }}" method="POST">
-            @csrf
-            <h4 class="text-xs font-semibold text-gray-900 dark:text-white mb-2">Select Assets to Audit</h4>
-            @php $allAssets = \App\Models\Asset::orderBy('asset_tag')->get(); @endphp
-            <div class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800 max-h-96 overflow-y-auto mb-4">
-                <table class="w-full text-xs">
-                    <thead class="bg-gray-50/50 dark:bg-gray-950 sticky top-0 border-b border-gray-100 dark:border-gray-800">
-                        <tr>
-                            <th class="px-3 py-2 text-start font-medium text-gray-500 w-12">Select</th>
-                            <th class="px-3 py-2 text-start font-medium text-gray-500">Tag</th>
-                            <th class="px-3 py-2 text-start font-medium text-gray-500">Name</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                        @foreach($allAssets as $asset)
-                        <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02]">
-                            <td class="px-3 py-1.5"><input type="checkbox" name="asset_ids[]" value="{{ $asset->id }}" class="rounded text-brand-500"></td>
-                            <td class="px-3 py-1.5 font-mono font-medium text-gray-900 dark:text-white">{{ $asset->asset_tag }}</td>
-                            <td class="px-3 py-1.5 text-gray-800 dark:text-gray-200">{{ $asset->name }}</td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+    @php $selectable = $assets->getCollection()->modelKeys(); @endphp
+    <div class="space-y-4" x-data="{ ids: @js($selectable), selected: [] }">
+        <x-common.page-breadcrumb pageTitle="Add Assets" :items="[['label' => 'Stock Audit', 'url' => route('stock-counts.index')], ['label' => $stockCount->name, 'url' => route('stock-counts.show', $stockCount)]]" />
+        <div class="-mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-gray-600 dark:text-gray-400"><strong>{{ $stockCount->name }}</strong> · {{ $stockCount->location?->name ?? 'All Locations' }} · {{ number_format($assets->total()) }} eligible</p>
+            <a href="{{ route('stock-counts.show', $stockCount) }}" class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"><i data-lucide="arrow-left" class="size-3.5"></i>Back to Audit</a>
+        </div>
+        @include('pages.stock-counts._feedback')
+        <section class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+            <div class="flex flex-wrap items-center justify-between gap-3 p-4">
+                @include('pages.stock-counts._search', ['url' => route('stock-counts.add-assets', $stockCount)])
+                <p class="text-xs text-gray-500 dark:text-gray-400">Add your selection before changing pages or filters.</p>
             </div>
-            <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-gray-100 dark:border-gray-800">
-                <a href="{{ route('stock-counts.show', $stockCount) }}" class="inline-flex justify-center rounded-lg border border-gray-200 bg-white px-3.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 transition">Cancel</a>
-                <button type="submit" class="inline-flex justify-center rounded-lg bg-brand-500 px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-600 transition">Add Selected</button>
-            </div>
-        </form>
+            <form action="{{ route('stock-counts.process-add-assets', $stockCount) }}" method="POST">
+                @csrf
+                <div class="overflow-x-auto">
+                    <table class="w-full whitespace-nowrap text-left text-xs text-gray-800 dark:text-gray-200">
+                        <thead class="border-y border-gray-100 bg-gray-50 text-left text-xs font-medium text-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
+                            <tr class="[&>th]:px-4 [&>th]:py-3 [&>th]:font-medium">
+                                <th class="w-10">
+                                    <input type="checkbox" aria-label="Select all assets on this page" class="size-4 cursor-pointer rounded accent-brand-600"
+                                        :disabled="!ids.length" :checked="ids.length > 0 && selected.length === ids.length"
+                                        x-effect="$el.indeterminate = selected.length > 0 && selected.length < ids.length"
+                                        @change="selected = $el.checked ? ids.map(String) : []">
+                                </th>
+                                <th>Asset</th>
+                                <th>Serial Number</th>
+                                <th>Location</th>
+                                <th>Assigned To</th>
+                                <th>Expected Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                            @forelse($assets as $asset)
+                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 [&>td]:px-4 [&>td]:py-2.5">
+                                    <td><input type="checkbox" id="asset-{{ $asset->id }}" name="asset_ids[]" value="{{ $asset->id }}" x-model="selected" class="size-4 cursor-pointer rounded accent-brand-600"></td>
+                                    <td>
+                                        <label for="asset-{{ $asset->id }}" class="block cursor-pointer">
+                                            <span class="font-mono font-semibold text-brand-600 dark:text-brand-400">{{ $asset->asset_tag }}</span>
+                                            <span class="mt-0.5 block text-gray-600 dark:text-gray-400">{{ $asset->name }}</span>
+                                        </label>
+                                    </td>
+                                    <td class="font-mono">{{ $asset->serial_number ?: '—' }}</td>
+                                    <td>{{ $asset->location?->name ?? '—' }}</td>
+                                    <td>{{ $asset->assignedToUser?->name ?? $asset->user_name ?: '—' }}</td>
+                                    <td>{{ Str::headline(\App\Models\StockCountItem::expectedStatus($asset)) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="p-10 text-center text-gray-500 dark:text-gray-400">No eligible assets found. Assets already in the audit are excluded.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <div class="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 bg-white px-4 py-3 text-xs dark:border-gray-800 dark:bg-gray-900">
+                    <span class="mr-auto text-gray-600 dark:text-gray-300" aria-live="polite"><strong x-text="selected.length">0</strong> selected on this page</span>
+                    <button type="button" @click="selected = []" x-show="selected.length" x-cloak class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800">Clear</button>
+                    <button type="submit" :disabled="!selected.length" class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"><i data-lucide="plus" class="size-3.5"></i>Add Selected</button>
+                </div>
+            </form>
+            <x-common.table-pagination :paginator="$assets" />
+        </section>
     </div>
-</div>
 @endsection
