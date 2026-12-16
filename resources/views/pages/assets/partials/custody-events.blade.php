@@ -14,12 +14,16 @@
                     <time datetime="{{ $event->occurred_at->toIso8601String() }}" class="text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{{ $event->occurred_at->format('d M Y, H:i') }}</time>
                 </div>
                 <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">
-                    @if($event->component && ($showComponent ?? false))
+                    @if(($showComponent ?? false) && $event->component)
                         <a class="font-semibold text-brand-600 hover:underline dark:text-brand-400" href="{{ route('components.show', $event->component) }}">{{ $event->component->component_tag }}</a>
                         <span aria-hidden="true"> · </span>
                     @endif
                     @if($showAsset ?? false)
-                        <a class="font-semibold text-brand-600 hover:underline dark:text-brand-400" href="{{ route('assets.show', $event->asset) }}">{{ $event->asset?->asset_tag ?? 'Deleted asset' }}</a>
+                        @if($event->asset)
+                            <a class="font-semibold text-brand-600 hover:underline dark:text-brand-400" href="{{ route('assets.show', $event->asset) }}">{{ $event->asset->asset_tag }}</a>
+                        @else
+                            Unavailable asset
+                        @endif
                         <span aria-hidden="true"> · </span>
                     @endif
                     @if($event->transfer)

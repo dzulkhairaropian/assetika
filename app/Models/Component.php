@@ -14,6 +14,13 @@ class Component extends Model
 {
     use LogsActivity;
 
+    public const STATUS_GROUPS = [
+        'ready' => ['Ready', 'Ready to Deploy', 'Available', 'In Stock'],
+        'installed' => ['Installed', 'Deployed'],
+        'service' => ['In Repair', 'Service', 'Maintenance'],
+        'scrapped' => ['Scrapped', 'Broken', 'Retired'],
+    ];
+
     protected $fillable = [
         'component_tag',
         'name',
@@ -83,6 +90,53 @@ class Component extends Model
     public function status(): BelongsTo
     {
         return $this->belongsTo(Status::class);
+    }
+
+    public function inventoryStatus(): string
+    {
+        // Legacy rows store a text status in a column with the same name as the relation.
+        if ($this->assigned_asset_id) {
+            return 'Installed';
+        }
+
+        return $this->getRelationValue('status')?->name ?? $this->status ?? 'Ready';
+    }
+
+    public function canInstall(): bool
+    {
+        return $this->qty > 0 && in_array($this->inventoryStatus(), self::STATUS_GROUPS['ready'], true);
+    }
+
+    public function scopeInventoryTab($query, ?string $tab)
+    {
+        if ($tab === 'today') {
+            return $query->whereDate('components.created_at', today());
+        }
+
+        $names = self::STATUS_GROUPS[$tab] ?? null;
+        if (! $names) {
+            return $query;
+        }
+
+        return $query->where(function ($group) use ($tab, $names) {
+            if ($tab === 'installed') {
+                $group->whereNotNull('assigned_asset_id')->orWhere(function ($q) use ($names) {
+                    $this->filterStatus($q, $names);
+                });
+            } else {
+                $group->whereNull('assigned_asset_id');
+                if ($tab === 'ready') {
+                    $group->where('qty', '>', 0);
+                }
+                $this->filterStatus($group, $names);
+            }
+        });
+    }
+
+    private function filterStatus($query, array $names): void
+    {
+        $query->where(fn ($q) => $q->whereHas('status', fn ($status) => $status->whereIn('name', $names))
+            ->orWhere(fn ($legacy) => $legacy->whereNull('status_id')->whereIn('components.status', $names)));
     }
 
     public function assignedAsset(): BelongsTo
