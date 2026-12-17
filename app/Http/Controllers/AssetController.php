@@ -422,7 +422,11 @@ class AssetController extends Controller
         $locations = Location::all();
         $depreciations = Depreciation::all();
 
-        $productOpts = $products->map(fn ($p) => ['id' => $p->id, 'text' => ($p->brand->name ?? '').' - '.$p->model.' ('.($p->category->name ?? '').')'])->toArray();
+        $productOpts = $products->map(fn ($product) => [
+            'id' => $product->id,
+            'text' => trim($product->brand?->name.' '.$product->name)
+                .($product->category ? ' ('.$product->category->name.')' : ''),
+        ])->toArray();
         $statusOpts = $statuses->map(fn ($s) => ['id' => $s->id, 'text' => $s->name])->toArray();
         $vendorOpts = $vendors->map(fn ($v) => ['id' => $v->id, 'text' => $v->name])->toArray();
         $deptOpts = $departments->map(fn ($d) => ['id' => $d->id, 'text' => $d->name.($d->company ? ' - '.$d->company->name : '')])->toArray();

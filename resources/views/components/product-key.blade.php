@@ -1,4 +1,8 @@
-@props(['source' => null, 'value' => null, 'editable' => false, 'name' => 'product_key', 'label' => 'product key', 'placeholder' => 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX'])
+@props([
+    'source' => null, 'value' => null, 'editable' => false, 'name' => 'product_key',
+    'label' => 'product key', 'placeholder' => 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX',
+    'inputClass' => 'h-9 w-full rounded-lg border border-gray-200 bg-gray-50 pl-3 font-mono text-xs text-gray-800 placeholder:font-sans focus:border-brand-500 focus:bg-white dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200',
+])
 <div class="flex min-w-0 items-center gap-1 {{ $editable ? 'relative' : 'max-w-72' }}"
      x-data="{
         visible: false, busy: false, failed: false, key: '',
@@ -27,7 +31,7 @@
     @if($editable)
         <input id="{{ $name }}" type="password" :type="visible ? 'text' : 'password'" name="{{ $name }}"
                value="{{ $value }}" placeholder="{{ $placeholder }}" autocomplete="new-password" spellcheck="false" maxlength="255"
-               class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 pl-3 pr-10 font-mono text-xs text-gray-800 placeholder:font-sans focus:border-brand-500 focus:bg-white dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200">
+               class="{{ $inputClass }} pr-10">
     @else
         <span x-show="!visible" aria-label="Hidden {{ $label }}" class="font-mono text-xs tracking-wider text-gray-500 dark:text-gray-400">••••••••••</span>
         <span x-cloak x-show="visible" @if($source) x-text="key" @endif class="select-all font-mono text-xs break-all whitespace-normal text-gray-800 dark:text-gray-200 print:hidden">{{ $value }}</span>

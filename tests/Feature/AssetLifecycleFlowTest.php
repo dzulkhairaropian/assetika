@@ -97,6 +97,36 @@ test('asset forms preserve save options and display hardware context before conf
     }
 });
 
+test('asset entry retains the component state, warranty and sale details after validation fails', function () {
+    $entry = [
+        'product_id' => $this->product->id,
+        'department_id' => $this->dept->id,
+        'status_id' => $this->statusReady->id,
+        'release_date' => '2025-01-15',
+        'warranty_expiry_date' => '2028-01-15',
+        'is_components_stripped' => '1',
+        'accessories' => 'Laptop bag',
+        'sale_price' => '0',
+        'sale_date' => '2026-04-09',
+    ];
+
+    $this->from(route('assets.create'))->post(route('assets.store'), $entry)
+        ->assertRedirect(route('assets.create'))->assertSessionHasErrors('serial_number');
+
+    $response = $this->get(route('assets.create'))->assertOk()
+        ->assertSee('Asset summary')->assertSee('Laptop bag')
+        ->assertSee('2028-01-15')->assertSee('2026-04-09');
+    expect($response->getContent())
+        ->toMatch('/<details\b[^>]*\bopen\b/')
+        ->toMatch('/name="is_components_stripped" value="1"[^>]*\bchecked\b/');
+
+    $this->post(route('assets.store'), $entry + ['serial_number' => 'SN-RETRY', 'create_another' => '1'])
+        ->assertRedirect(route('assets.create'))->assertSessionHasNoErrors();
+    $asset = Asset::where('serial_number', 'SN-RETRY')->sole();
+    expect($asset->is_components_stripped)->toBeTrue()
+        ->and($asset->warranty_expiry_date->toDateString())->toBe('2028-01-15');
+});
+
 test('asset lifecycle flow handles ready -> broken -> maintenance -> successful completion and blocks checkout while broken or in service', function () {
     $asset = Asset::create([
         'asset_tag' => 'ACM/NB/260101/001',
