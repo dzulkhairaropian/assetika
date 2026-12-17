@@ -11,8 +11,11 @@
     )->count();
 @endphp
 <div class="space-y-3 p-4">
-    <div class="min-w-0">
-        <nav class="asset-tabs w-fit sm:flex-wrap sm:gap-0.5 sm:[&>a]:gap-1 sm:[&>a]:px-2" aria-label="Filter records"
+    <div @class(['min-w-0', 'flex flex-wrap items-center justify-between gap-3' => isset($headerActions)])>
+        <nav @class([
+                'asset-tabs w-fit sm:flex-wrap sm:gap-0.5 sm:[&>a]:gap-1 sm:[&>a]:px-2',
+                'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>a]:justify-between max-sm:[&>a]:px-1.5' => isset($headerActions),
+            ]) aria-label="Filter records"
              x-data x-init="$nextTick(() => { const item = $el.querySelector('[aria-current]'); if (item) $el.scrollLeft = item.offsetLeft - 12 })">
             @foreach($tabs as $item)
                 <a href="{{ url()->query(request()->url(), $item['key'] ? $params + [$parameter => $item['key']] : $params) }}"
@@ -22,6 +25,9 @@
                 </a>
             @endforeach
         </nav>
+        @isset($headerActions)
+            <div class="flex flex-wrap items-center gap-2">{{ $headerActions }}</div>
+        @endisset
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
@@ -66,7 +72,9 @@
                 </section>
             @endif
         </form>
-        <div class="flex flex-wrap items-center gap-1.5 max-sm:[&>*]:gap-1 max-sm:[&>*]:px-2 sm:ml-auto sm:gap-2">{{ $actions }}</div>
+        @isset($actions)
+            <div class="flex flex-wrap items-center gap-1.5 max-sm:[&>*]:gap-1 max-sm:[&>*]:px-2 sm:ml-auto sm:gap-2">{{ $actions }}</div>
+        @endisset
     </div>
     @if($selectable || $sorts)
         <div class="flex flex-wrap items-center justify-between gap-2 lg:hidden lg:mt-0">

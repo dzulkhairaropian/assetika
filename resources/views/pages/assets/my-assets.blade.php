@@ -3,144 +3,140 @@
 @section('content')
     <div class="space-y-4">
         <x-assets.page-header heading="My Assigned Assets"
-            description="View your assigned devices, check specifications and download handover documents." />
+            :description="!$canDownloadHandover && $summary['bast_count']
+                ? 'Review your equipment and report hardware issues. Need a handover PDF? Contact IT for a copy.'
+                : 'Check the equipment assigned to you, view handover records and report hardware issues.'" />
 
-        <div class="asset-surface">
+        <section class="asset-surface overflow-hidden" aria-label="Assigned equipment">
             @php
                 $tabs = [
-                    ['key' => null,      'label' => 'All My Assets',   'count' => $summary['total'] ?? 0,      'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
-                    ['key' => 'laptops', 'label' => 'Computers & PC',  'count' => $summary['laptops'] ?? 0,    'badge' => 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'],
-                    ['key' => 'other',   'label' => 'Peripherals',     'count' => $summary['other'] ?? 0,      'badge' => 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'],
-                    ['key' => 'bast',    'label' => 'Handover Documents',  'count' => $summary['bast_count'] ?? 0, 'badge' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'],
+                    ['key' => null, 'label' => 'All My Assets', 'count' => $summary['total'], 'badge' => 'bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300'],
+                    ['key' => 'laptops', 'label' => 'Computers', 'count' => $summary['laptops'], 'badge' => 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'],
+                    ['key' => 'other', 'label' => 'Peripherals', 'count' => $summary['other'], 'badge' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'],
+                    ['key' => 'bast', 'label' => 'Handovers', 'count' => $summary['bast_count'], 'badge' => 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'],
                 ];
             @endphp
-            <x-assets.list-toolbar :tabs="$tabs" :current="request('tab')"
-                placeholder="Search tag, serial, product...">
-                <x-slot:actions>
-                    <a href="{{ route('tickets.create') }}"
-                       class="asset-primary">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <x-assets.list-toolbar :tabs="$tabs" :current="$tab" placeholder="Tag, serial or name">
+                <x-slot:headerActions>
+                    <a href="{{ route('tickets.create') }}" class="asset-primary">
+                        <i data-lucide="plus" class="size-4" aria-hidden="true"></i>
                         Report Hardware Issue
                     </a>
-                </x-slot:actions>
-                <x-slot:summary>Showing <strong class="text-gray-900 dark:text-white">{{ $assets->firstItem() ?? 0 }}-{{ $assets->lastItem() ?? 0 }}</strong> of <strong class="text-gray-900 dark:text-white">{{ $assets->total() }}</strong> units</x-slot:summary>
+                </x-slot:headerActions>
+                @if($assets->isNotEmpty())
+                    <x-slot:summary>
+                        <span class="hidden tabular-nums sm:inline">Showing {{ number_format($assets->firstItem()) }}–{{ number_format($assets->lastItem()) }} of {{ number_format($assets->total()) }} {{ Str::plural('asset', $assets->total()) }}</span>
+                    </x-slot:summary>
+                @endif
             </x-assets.list-toolbar>
-            <div class="lg:overflow-x-auto">
-                <table class="asset-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">Asset Tag & Device</th>
-                            <th scope="col">Hardware & Model</th>
-                            <th scope="col">Serial & Specifications</th>
-                            <th scope="col">Status</th>
-                            <th scope="col">Assigned Date</th>
-                            <th scope="col">Location</th>
-                            <th scope="col" class="asset-controls">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($assets as $asset)
-                            @php
-                                $statusName = optional($asset->status)->name ?? 'Deployed';
-                                $color = optional($asset->status)->color ?? 'brand';
-                                $icon = optional($asset->status)->icon ?? 'monitor';
-                            @endphp
-                            <tr class="hover:bg-gray-50/80 dark:hover:bg-white/[0.02] transition-colors duration-150">
-                                {{-- Asset Tag & Device --}}
-                                <td class="asset-identity lg:whitespace-nowrap">
-                                    <div class="flex flex-col">
-                                        <a href="{{ route('assets.show', $asset) }}" class="font-bold font-mono text-brand-600 hover:text-brand-700 hover:underline dark:text-brand-400">
-                                            {{ $asset->asset_tag }}
-                                        </a>
-                                        <span class="text-[11px] font-medium text-gray-800 dark:text-gray-200">
-                                            {{ $asset->device_name ?: 'Unnamed Device' }}
-                                        </span>
+
+            <table class="asset-grid lg:table-fixed lg:[&_th]:px-3 lg:[&_td]:px-3 lg:[&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-4 lg:[&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-4 lg:[&_td]:py-3">
+                <caption class="sr-only">Your devices, specifications, assignments and handover documents</caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="w-[16%]">Asset / Status</th>
+                        <th scope="col" class="w-[16%]">Hardware</th>
+                        <th scope="col" class="w-[20%]">Serial / Specifications</th>
+                        <th scope="col" class="w-[13%]">Assignment</th>
+                        <th scope="col">Handover</th>
+                        <th scope="col" class="w-36 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($assets as $asset)
+                        @php
+                            $checkout = $asset->currentCheckout;
+                            $assigned = $checkout?->checked_out_at ?? $asset->release_date;
+                            $model = trim($asset->product?->brand?->name.' '.$asset->product?->name);
+                            $specification = trim((string) $asset->specification);
+                        @endphp
+                        <tr class="wrap-anywhere transition-colors lg:align-middle">
+                            <td class="asset-identity">
+                                <div class="flex flex-wrap items-start justify-between gap-2 lg:flex-col lg:gap-1">
+                                    <div>
+                                        <a class="asset-link" href="{{ route('assets.show', $asset) }}">{{ $asset->asset_tag }}</a>
+                                        <p class="mt-1 text-gray-600 dark:text-gray-400">{{ $asset->device_name ?: 'Unnamed device' }}</p>
                                     </div>
-                                </td>
-
-                                {{-- Hardware Model --}}
-                                <td class="lg:whitespace-nowrap" data-label="Hardware &amp; model">
-                                    <div class="flex flex-col">
-                                        <span class="font-medium text-gray-900 dark:text-white">
-                                            {{ optional($asset->product->brand)->name ?? '' }} {{ optional($asset->product)->model ?? $asset->product?->name ?? 'Unknown Model' }}
-                                        </span>
-                                        <span class="text-[11px] text-gray-400 uppercase tracking-wider">
-                                            {{ optional(optional($asset->product)->category)->name ?? 'Hardware' }}
-                                        </span>
-                                    </div>
-                                </td>
-
-                                {{-- Serial & Spec --}}
-                                <td class="lg:max-w-xs" data-label="Serial &amp; specifications">
-                                    <div class="flex flex-col font-mono text-xs">
-                                        <span class="font-medium text-gray-800 dark:text-gray-200">
-                                            S/N: {{ $asset->serial_number ?? '—' }}
-                                        </span>
-                                        @if($asset->specification)
-                                            <span class="text-[11px] text-gray-400 font-sans truncate" title="{{ $asset->specification }}">
-                                                {{ $asset->specification }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                </td>
-
-                                {{-- Status Badge --}}
-                                <td class="lg:whitespace-nowrap" data-label="Status">
-                                    <x-ui.badge :color="$color" variant="light" size="sm" :featherIcon="$icon">{{ $statusName }}</x-ui.badge>
-                                </td>
-
-                                {{-- Assigned Date --}}
-                                <td class="lg:whitespace-nowrap" data-label="Assigned date">
-                                    @if($asset->currentCheckout?->checked_out_at)
-                                        {{ $asset->currentCheckout->checked_out_at->format('d/m/Y') }}
-                                    @elseif($asset->release_date)
-                                        {{ $asset->release_date->format('d/m/Y') }}
-                                    @else
-                                        —
+                                    <x-ui.badge :color="$asset->status?->color ?? 'primary'" variant="light" size="md">
+                                        {{ $asset->status?->name ?? 'Deployed' }}
+                                    </x-ui.badge>
+                                </div>
+                            </td>
+                            <td data-label="Hardware">
+                                <p class="font-medium text-gray-900 dark:text-white">{{ $model ?: 'Unknown model' }}</p>
+                                <p class="mt-1 text-gray-600 dark:text-gray-400">{{ $asset->product?->category?->name ?? 'Hardware' }}</p>
+                            </td>
+                            <td class="asset-wide max-lg:row-start-3" data-label="Serial and specifications">
+                                <p class="font-medium text-gray-900 dark:text-white">
+                                    <span class="sr-only">Serial number</span>{{ $asset->serial_number ?: 'No serial number' }}
+                                </p>
+                                @if(Str::length($specification) > 42 || Str::contains($specification, "\n"))
+                                    <details class="group mt-1 text-gray-600 dark:text-gray-400">
+                                        <summary class="flex cursor-pointer list-none items-start gap-1 rounded-sm hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:text-brand-300">
+                                            <span class="group-open:hidden">{{ Str::limit(Str::squish($specification), 42, '…') }}<span class="sr-only"> Show full specifications</span></span>
+                                            <span class="hidden font-medium group-open:inline">Hide specifications</span>
+                                            <i data-lucide="chevron-down" aria-hidden="true" class="size-4 shrink-0 group-open:rotate-180"></i>
+                                        </summary>
+                                        <p class="mt-1 whitespace-pre-line">{{ $specification }}</p>
+                                    </details>
+                                @elseif($specification !== '')
+                                    <p class="mt-1 text-gray-600 dark:text-gray-400">{{ $specification }}</p>
+                                @endif
+                            </td>
+                            <td data-label="Assignment">
+                                @if($assigned)
+                                    <time datetime="{{ $assigned->toDateString() }}" class="tabular-nums">
+                                        <span class="sr-only">{{ $checkout?->checked_out_at ? 'Assigned on' : 'Released on' }}</span>
+                                        {{ $assigned->format('d M Y') }}
+                                    </time>
+                                @else
+                                    <span>No date recorded</span>
+                                @endif
+                                <p class="mt-1 text-gray-600 dark:text-gray-400">
+                                    <span class="sr-only">Location</span>
+                                    {{ $asset->location?->name ?? $checkout?->location?->name ?? 'No location' }}
+                                </p>
+                            </td>
+                            <td class="asset-wide" data-label="Handover">
+                                @if($checkout && $canDownloadHandover)
+                                    @php($filename = \App\Services\BastService::bastUrlSlug($asset, $checkout))
+                                    <a class="asset-link inline-flex min-h-10 items-center gap-1.5"
+                                       href="{{ route('assets.bast', [$asset, $checkout, $filename]) }}" download="{{ $filename }}"
+                                       aria-label="Download handover PDF for {{ $asset->asset_tag }}">
+                                        <i data-lucide="download" class="size-4 shrink-0" aria-hidden="true"></i>
+                                        Handover PDF
+                                    </a>
+                                    @if($checkout->handover_number)
+                                        <p class="text-gray-600 dark:text-gray-400">{{ $checkout->handover_number }}</p>
                                     @endif
-                                </td>
+                                @elseif($checkout)
+                                    <p class="font-medium">{{ $checkout->handover_number ?: 'Handover recorded' }}</p>
+                                @else
+                                    <span class="text-gray-600 dark:text-gray-400">No handover</span>
+                                @endif
+                            </td>
+                            <td class="asset-wide text-right">
+                                <div class="flex flex-wrap items-center justify-end gap-3 max-lg:border-t max-lg:border-gray-100 max-lg:pt-2 lg:gap-2 dark:max-lg:border-gray-800">
+                                    <a href="{{ route('tickets.create', ['asset_id' => $asset->id]) }}" class="asset-action whitespace-nowrap lg:w-10 lg:px-0" title="Report issue"
+                                       aria-label="Report issue for {{ $asset->asset_tag }}">
+                                        <i data-lucide="alert-circle" class="size-4" aria-hidden="true"></i><span class="lg:hidden">Report issue</span>
+                                    </a>
+                                    <a href="{{ route('assets.show', $asset) }}" class="asset-link inline-flex min-h-10 items-center gap-1"
+                                       aria-label="Details for {{ $asset->asset_tag }}">
+                                        Details <i data-lucide="chevron-right" class="size-4" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <x-empty-state columns="6" variant="activity" title="No assigned assets"
+                            description="Equipment checked out to you will appear here."
+                            action-label="Request an Item" :action-href="route('requestable-assets.catalog')" />
+                    @endforelse
+                </tbody>
+            </table>
 
-                                {{-- Location --}}
-                                <td class="lg:whitespace-nowrap" data-label="Location">
-                                    {{ optional($asset->location)->name ?? optional(optional($asset->currentCheckout)->location)->name ?? '—' }}
-                                </td>
-
-                                {{-- Actions --}}
-                                <td class="asset-controls lg:whitespace-nowrap">
-                                    <div class="flex items-center justify-end gap-1.5">
-                                        @if($asset->currentCheckout)
-                                            <a href="{{ route('assets.bast', [$asset->id, $asset->currentCheckout->id, \App\Services\BastService::bastUrlSlug($asset, $asset->currentCheckout)]) }}" download="{{ \App\Services\BastService::bastUrlSlug($asset, $asset->currentCheckout) }}"
-                                               class="asset-action px-2.5"
-                                               title="Download Handover PDF">
-                                                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                                                <span>Handover</span>
-                                            </a>
-                                        @endif
-                                        <a href="{{ route('tickets.create', ['asset_id' => $asset->id]) }}"
-                                           class="asset-action px-2.5"
-                                           title="Report Hardware Issue for this Device">
-                                            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
-                                            <span>Report Issue</span>
-                                        </a>
-                                        <a href="{{ route('assets.show', $asset) }}"
-                                           class="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-gray-200 bg-white text-gray-500 shadow-xs hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400 transition"
-                                           title="View Details">
-                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <x-empty-state columns="7" variant="activity" title="No assigned assets"
-                                description="Equipment checked out to you will appear here."
-                                action-label="Request an Item" :action-href="route('requestable-assets.catalog')" />
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            {{-- Pagination Footer --}}
             <x-common.table-pagination :paginator="$assets" />
-        </div>
+        </section>
     </div>
 @endsection

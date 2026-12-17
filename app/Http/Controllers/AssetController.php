@@ -786,24 +786,17 @@ class AssetController extends Controller
 
     public function myAssets(Request $request)
     {
-        $userId = auth()->id();
-        $query = Asset::with([
-            'product.category',
-            'product.brand',
-            'status',
-            'location',
-            'department.company',
-            'currentCheckout.checkedOutToUser',
-        ])
-            ->where(function ($q) use ($userId) {
-                $q->where('assigned_to_user_id', $userId)
-                    ->orWhereHas('currentCheckout', function ($cq) use ($userId) {
-                        $cq->where('checked_out_to_user_id', $userId)
-                            ->whereNull('checked_in_at');
-                    });
-            });
+        $user = $request->user();
+        $canDownloadHandover = $user->hasAnyRole(['super_admin', 'group_admin', 'it_admin']);
+        $activeCheckout = fn ($checkout) => $checkout
+            ->where('checked_out_to_user_id', $user->id)
+            ->whereNull('checked_in_at');
+        $query = Asset::where(fn (Builder $assets) => $assets
+            ->where('assigned_to_user_id', $user->id)
+            ->orWhereHas('currentCheckout', $activeCheckout));
 
-        if ($search = $request->string('search')->trim()->toString()) {
+        $search = $request->string('search')->trim()->toString();
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('asset_tag', 'like', "%{$search}%")
                     ->orWhere('serial_number', 'like', "%{$search}%")
@@ -817,18 +810,37 @@ class AssetController extends Controller
             });
         }
 
-        $allMyAssets = (clone $query)->get();
-
+        $computerCategory = fn (Builder $category) => $category->whereIn(
+            DB::raw('LOWER(name)'), ['notebook', 'laptop', 'desktop', 'pc', 'workstation']
+        );
+        $computers = (clone $query)->whereHas('product.category', $computerCategory);
+        $handovers = (clone $query)->whereHas('currentCheckout', $activeCheckout);
+        $total = $query->count();
+        $computerCount = $computers->count();
         $summary = [
-            'total' => $allMyAssets->count(),
-            'laptops' => $allMyAssets->filter(fn ($a) => in_array(strtolower(optional(optional($a->product)->category)->name), ['notebook', 'laptop', 'desktop', 'pc', 'workstation']))->count(),
-            'other' => $allMyAssets->filter(fn ($a) => ! in_array(strtolower(optional(optional($a->product)->category)->name), ['notebook', 'laptop', 'desktop', 'pc', 'workstation']))->count(),
-            'bast_count' => $allMyAssets->filter(fn ($a) => $a->currentCheckout !== null)->count(),
+            'total' => $total,
+            'laptops' => $computerCount,
+            'other' => $total - $computerCount,
+            'bast_count' => $handovers->count(),
         ];
 
+        $tab = in_array($request->input('tab'), ['laptops', 'other', 'bast'], true) ? $request->input('tab') : null;
+        [$filtered, $filteredTotal] = match ($tab) {
+            'laptops' => [$computers, $summary['laptops']],
+            'other' => [$query->whereDoesntHave('product.category', $computerCategory), $summary['other']],
+            'bast' => [$handovers, $summary['bast_count']],
+            default => [$query, $summary['total']],
+        };
+        if ($canDownloadHandover) {
+            $filtered->with(['department.company', 'currentCheckout.checkedOutToUser']);
+        }
         $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100, 250, 500]) ? (int) $request->input('per_page') : 50;
-        $assets = $query->latest('assets.created_at')->orderByDesc('assets.id')->paginate($perPage)->withQueryString();
+        $assets = $filtered->with([
+            'product.category', 'product.brand', 'status', 'location',
+            'currentCheckout' => $activeCheckout,
+            'currentCheckout.location',
+        ])->latest('assets.created_at')->orderByDesc('assets.id')->paginate($perPage, total: $filteredTotal)->withQueryString();
 
-        return view('pages.assets.my-assets', compact('assets', 'summary'));
+        return view('pages.assets.my-assets', compact('assets', 'summary', 'tab', 'canDownloadHandover'));
     }
 }
