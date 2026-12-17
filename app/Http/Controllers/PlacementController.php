@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\AssetPlacement;
-use App\Models\CustomerSite;
+use App\Models\Category;
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\Department;
 use App\Models\User;
 use App\Services\PlacementService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -21,6 +24,8 @@ class PlacementController extends Controller
         $tabs = ['all' => 'All', 'active' => 'Active', 'due' => 'Due Soon', 'overdue' => 'Overdue', 'returned' => 'Returned'];
         $tab = $request->string('tab', 'all')->toString();
         $query = AssetPlacement::query()
+            ->when($request->filled('purpose'), fn ($q) => $q->where('purpose', $request->string('purpose')->toString()))
+            ->when($request->boolean('unsigned'), fn ($q) => $q->whereNull('signed_path'))
             ->when($request->filled('asset_id'), fn ($q) => $q->where('asset_id', $request->integer('asset_id')))
             ->when($request->filled('site_id'), fn ($q) => $q->where('customer_site_id', $request->integer('site_id')));
         if ($request->filled('search')) {
@@ -28,7 +33,8 @@ class PlacementController extends Controller
             $query->where(fn ($q) => $q->where('handover_number', 'like', $like)
                 ->orWhere('customer_pic', 'like', $like)
                 ->orWhere('return_number', 'like', $like)
-                ->orWhereHas('asset', fn ($a) => $a->where('asset_tag', 'like', $like))
+                ->orWhereHas('asset', fn ($a) => $a->where('asset_tag', 'like', $like)
+                    ->orWhere('device_name', 'like', $like)->orWhere('serial_number', 'like', $like))
                 ->orWhereHas('site', fn ($s) => $s->where('name', 'like', $like))
                 ->orWhereHas('site.customer', fn ($c) => $c->where('name', 'like', $like))
                 ->orWhereHas('internalPic', fn ($p) => $p->where('name', 'like', $like)));
@@ -44,32 +50,52 @@ class PlacementController extends Controller
         return view('pages.placements.index', compact('placements', 'tab', 'tabs', 'counts'));
     }
 
-    private function options(?int $company = null)
+    private function options(int $company)
     {
         return Asset::placeable()->with('department.company')
-            ->when($company, fn ($q) => $q->whereHas('department', fn ($d) => $d->where('company_id', $company)))
+            ->whereHas('department', fn ($d) => $d->where('company_id', $company))
             ->orderBy('asset_tag')->get()->map(fn ($a) => ['id' => $a->id, 'text' => trim($a->asset_tag.' '.$a->device_name.' ('.$a->department->company->code.')')]);
     }
 
     public function create(Request $request)
     {
-        $asset = $request->filled('asset_id') ? Asset::placeable()->findOrFail($request->integer('asset_id')) : null;
-        if (! $asset) {
-            return view('pages.placements.select', ['assets' => $this->options()]);
+        $query = Asset::placeable()->with(['product.brand', 'product.category', 'department.company', 'location']);
+        if (! $request->filled('asset_id')) {
+            $companies = Company::whereIn('id', Department::select('company_id')
+                ->whereIn('id', Asset::placeable()->select('department_id')))->orderBy('name')->get(['id', 'name']);
+            $categories = Category::whereHas('products', fn ($q) => $q->whereIn('id', Asset::placeable()->select('product_id')))
+                ->orderBy('name')->get(['id', 'name']);
+            $size = $request->integer('per_page', 10);
+            $assets = $query->filter($request->only(['search', 'category_id', 'company_id']))
+                ->orderBy('asset_tag')->orderBy('id')
+                ->paginate(in_array($size, [10, 25, 50, 100]) ? $size : 10)->withQueryString();
+
+            return view('pages.placements.select', compact('assets', 'companies', 'categories'));
         }
+
+        $asset = $query->find($request->integer('asset_id'));
+        if (! $asset) {
+            return to_route('placements.create')->with('error', 'This unit is no longer available. Select another asset.');
+        }
+
         $company = $asset->department->company;
-        $sites = CustomerSite::with('customer')->whereHas('customer', fn ($q) => $q->where('company_id', $company->id))
-            ->orderBy('name')->get()->map(fn ($s) => ['id' => $s->id, 'text' => $s->customer->name.' / '.$s->name]);
+        $customers = Customer::where('company_id', $company->id)->orderBy('name')
+            ->with(['sites' => fn ($q) => $q->orderBy('name')])->get();
         $people = User::where('company_id', $company->id)->orderBy('name')->get(['id', 'name as text']);
 
-        return view('pages.placements.create', compact('asset', 'sites', 'people', 'company'));
+        return view('pages.placements.create', compact('asset', 'customers', 'people', 'company'));
     }
 
     public function store(Request $request, PlacementService $service)
     {
         $data = $request->validate([
             'asset_id' => 'required|integer',
-            'customer_site_id' => 'required|integer',
+            'destination' => 'sometimes|in:existing,site,customer',
+            'customer_site_id' => 'exclude_if:destination,site,customer|required|integer',
+            'customer_id' => 'exclude_unless:destination,site|required|integer',
+            'customer_name' => 'exclude_unless:destination,customer|required|string|max:150',
+            'site_name' => 'exclude_unless:destination,site,customer|required|string|max:150',
+            'site_address' => 'exclude_unless:destination,site,customer|required|string|max:300',
             'internal_pic_id' => 'required|integer',
             'customer_pic' => 'required|string|max:100',
             'contact' => 'required|string|max:100',

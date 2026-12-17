@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\Asset;
 use App\Models\AssetPlacement;
+use App\Models\Customer;
 use App\Models\CustomerSite;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -27,6 +29,34 @@ class PlacementService
         return DB::transaction(fn () => $this->open($data), 3);
     }
 
+    private function resolveSite(array $data, int $companyId): ?CustomerSite
+    {
+        $mode = $data['destination'] ?? 'existing';
+        if ($mode === 'existing') {
+            return CustomerSite::whereHas('customer', fn ($q) => $q->where('company_id', $companyId))
+                ->find($data['customer_site_id']);
+        }
+
+        if ($mode === 'customer') {
+            $customer = Customer::firstOrCreate(['company_id' => $companyId, 'name' => $data['customer_name']]);
+            if (! $customer->wasRecentlyCreated) {
+                throw ValidationException::withMessages(['customer_name' => 'This customer already exists. Select a saved site or add a site to that customer.']);
+            }
+        } else {
+            $customer = Customer::where('company_id', $companyId)->find($data['customer_id']);
+            if (! $customer) {
+                throw ValidationException::withMessages(['customer_id' => 'Select a customer from the asset company.']);
+            }
+        }
+
+        $site = $customer->sites()->firstOrCreate(['name' => $data['site_name']], ['address' => $data['site_address']]);
+        if (! $site->wasRecentlyCreated) {
+            throw ValidationException::withMessages(['site_name' => 'This site already exists. Choose it from saved sites.']);
+        }
+
+        return $site;
+    }
+
     private function open(array $data, ?AssetPlacement $previous = null): AssetPlacement
     {
         $asset = Asset::lockForUpdate()->findOrFail($data['asset_id']);
@@ -36,15 +66,15 @@ class PlacementService
         }
 
         $company = $asset->department->company;
-        $site = CustomerSite::whereHas('customer', fn ($q) => $q->where('company_id', $company->id))
-            ->find($data['customer_site_id']);
+        $site = $this->resolveSite($data, $company->id);
         $pic = User::where('company_id', $company->id)->find($data['internal_pic_id']);
         if (! $site || ! $pic) {
             throw ValidationException::withMessages(['customer_site_id' => 'The site and internal contact must belong to the asset company.']);
         }
 
         return AssetPlacement::create([
-            ...$data,
+            ...Arr::except($data, ['destination', 'customer_id', 'customer_name', 'site_name', 'site_address']),
+            'customer_site_id' => $site->id,
             'active' => true,
             'company_id' => $company->id,
             'created_by' => auth()->id(),

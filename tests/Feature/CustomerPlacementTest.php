@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\CustomerSite;
 use App\Models\Department;
 use App\Models\MasterCategory;
 use App\Models\Product;
@@ -30,7 +31,7 @@ beforeEach(function () {
     $category = Category::create(['master_category_id' => $master->id, 'name' => 'Notebook', 'code' => 'NB']);
     $product = Product::create([
         'master_category_id' => $master->id, 'category_id' => $category->id,
-        'brand_id' => Brand::create(['name' => 'Example'])->id, 'name' => 'Notebook', 'model' => 'N1',
+        'brand_id' => Brand::create(['name' => 'Example'])->id, 'name' => 'Notebook N1',
     ]);
     $status = Status::create(['master_category_id' => $master->id, 'name' => 'Ready to Deploy']);
     $this->makeUnit = fn ($tag) => Asset::create([
@@ -51,6 +52,63 @@ beforeEach(function () {
         'placed_at' => '2026-12-10', 'expected_return_date' => '2026-12-24',
     ];
     $this->receipt = ['returned_at' => '2026-12-17', 'return_condition' => 'Good, with charger'];
+});
+
+test('asset selection lists only eligible inventory and preserves the filtered result when switching units', function () {
+    $other = ($this->makeUnit)('OTHER');
+    $other->update(['serial_number' => 'SERIAL-002']);
+    ($this->makeUnit)('RETIRED')->update(['retired_at' => today()]);
+    $this->get(route('placements.create', ['search' => 'N1', 'per_page' => 25]))
+        ->assertOk()->assertSee('SERIAL-002')->assertSee('Replacement due')->assertDontSee('RETIRED')
+        ->assertViewHas('assets', fn ($assets) => $assets->total() === 2 && $assets->perPage() === 25);
+    $this->get(route('placements.create', ['search' => 'SERIAL-002']))
+        ->assertOk()->assertSee('OTHER')->assertDontSee($this->asset->asset_tag);
+    $this->get(route('placements.create', ['asset_id' => $other->id, 'search' => 'SERIAL-002']))
+        ->assertOk()->assertSee(route('placements.create', ['search' => 'SERIAL-002']))
+        ->assertSee('Sample Hospital')->assertSee('West wing')->assertSee('New customer');
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $this->get(route('placements.create', ['asset_id' => $this->asset->id]))
+        ->assertRedirect(route('placements.create'))->assertSessionHas('error');
+    $this->get(route('placements.index', ['unsigned' => 1, 'purpose' => 'temporary']))->assertOk()->assertSee('HANDOVER-CUST');
+    $this->get(route('placements.index', ['purpose' => 'contract']))->assertOk()->assertDontSee('HANDOVER-CUST');
+});
+
+test('the first customer, site and handover are saved together without leaving the form', function () {
+    $this->site->delete();
+    $this->customer->delete();
+    $this->get(route('placements.create', ['asset_id' => $this->asset->id]))->assertOk()
+        ->assertSee('Customer name')->assertSee('Site address')->assertSee('Customer PIC')
+        ->assertSee('Placement date')->assertSee('Place &amp; Create Handover', false);
+    $data = [
+        'destination' => 'customer', 'customer_name' => 'Regional Hospital',
+        'site_name' => 'Lab B', 'site_address' => 'South wing',
+    ] + $this->payload;
+    unset($data['customer_site_id']);
+    $this->post(route('placements.store'), ['site_address' => ''] + $data)->assertSessionHasErrors('site_address');
+    $this->post(route('placements.store'), ['internal_pic_id' => 999999] + $data)->assertSessionHasErrors();
+    expect(Customer::count())->toBe(0)->and(CustomerSite::count())->toBe(0);
+    $this->post(route('placements.store'), $data)->assertSessionHas('success');
+    $placement = AssetPlacement::sole();
+    expect($placement->site->customer->company_id)->toBe($this->company->id)
+        ->and($placement->handover_snapshot['customer'])->toBe('Regional Hospital')
+        ->and($placement->handover_snapshot['address'])->toBe('South wing');
+    $this->get(route('placements.document', [$placement, 'handover']))->assertDownload();
+});
+
+test('adding a site checks the owning company and prevents duplicate names', function () {
+    $company = Company::create(['name' => 'External', 'code' => 'EXT']);
+    $outside = Customer::create(['name' => 'External customer', 'company_id' => $company->id]);
+    $data = [
+        'destination' => 'site', 'customer_id' => $this->customer->id,
+        'site_name' => 'Lab B', 'site_address' => 'South wing',
+    ] + $this->payload;
+    unset($data['customer_site_id']);
+    $this->post(route('placements.store'), ['customer_id' => $outside->id] + $data)->assertSessionHasErrors('customer_id');
+    $this->post(route('placements.store'), ['site_name' => 'Lab'] + $data)->assertSessionHasErrors('site_name');
+    $this->post(route('placements.store'), ['destination' => 'customer', 'customer_name' => 'Sample Hospital'] + $data)
+        ->assertSessionHasErrors('customer_name');
+    $this->post(route('placements.store'), $data)->assertSessionHas('success');
+    expect(AssetPlacement::sole()->site->name)->toBe('Lab B')->and($this->customer->sites()->count())->toBe(2);
 });
 
 test('placement has a stable handover, private signed copy, extension and return', function () {

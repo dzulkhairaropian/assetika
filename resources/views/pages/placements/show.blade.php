@@ -1,12 +1,20 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Placement Details'])
 
 @section('content')
 @php
     $record = $placement->handover_snapshot;
     $today = today()->toDateString();
 @endphp
-<div class="space-y-4">
-    <x-common.page-breadcrumb pageTitle="Placement Details" :items="[['label' => 'Customer Placements', 'url' => route('placements.index')], ['label' => $record['tag']]]" />
+<div class="space-y-4" x-data>
+    <x-common.page-breadcrumb :pageTitle="$record['tag']" :items="[['label' => 'Customer Placements', 'url' => route('placements.index')]]" />
+    <div class="-mt-3 flex flex-wrap items-center justify-between gap-2">
+        <a class="placement-link inline-flex items-center gap-1.5" href="{{ route('placements.index') }}"><i data-lucide="arrow-left" class="size-3.5"></i>Back to Placements</a>
+        @if($placement->active)
+            <button class="placement-action" type="button" aria-controls="placement-return" @click="$refs.receipt.open = true; $refs.receipt.querySelector('summary').focus()">
+                <i data-lucide="arrow-left-right" class="size-4"></i>Return or replace
+            </button>
+        @endif
+    </div>
     @include('pages.placements.feedback')
     <div class="grid gap-4 lg:grid-cols-5">
         <section class="placement-panel lg:col-span-3">
@@ -56,8 +64,11 @@
                 </details>
             @endif
         </section>
-        <section class="placement-panel lg:col-span-2">
+        <section id="documents" class="placement-panel scroll-mt-24 lg:col-span-2">
             <h2 class="font-semibold">Handover &amp; documents</h2>
+            @unless($placement->signed_path)
+                <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">Download the handover PDF and have both parties sign it. Upload the signed copy below.</p>
+            @endunless
             <div class="flex flex-col items-start gap-2">
                 <a class="placement-primary" href="{{ route('placements.document', [$placement, 'handover']) }}"><i data-lucide="download" class="size-4"></i>{{ $placement->handover_number }} &middot; PDF</a>
                 @if($placement->return_number)
@@ -78,7 +89,7 @@
         </section>
     </div>
     @if($placement->active)
-        <details class="placement-panel" @if($errors->hasAny(['returned_at','return_condition','replacement_asset_id'])) open @endif>
+        <details id="placement-return" x-ref="receipt" class="placement-panel" @if($errors->hasAny(['returned_at','return_condition','replacement_asset_id'])) open @endif>
             <summary class="cursor-pointer font-semibold">Return or replace asset</summary>
             <form method="POST" action="{{ route('placements.return', $placement) }}" class="grid gap-4 md:grid-cols-2"
                 onsubmit="return confirm('Record the return and close this placement? A selected replacement will receive a new handover.')">
