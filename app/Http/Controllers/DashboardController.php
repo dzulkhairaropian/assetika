@@ -90,7 +90,7 @@ class DashboardController extends Controller
             ->get();
 
         // Recent Consumable Checkouts
-        $recentConsumableCheckouts = ConsumableTransaction::with(['consumable.product', 'checkedOutToUser'])
+        $recentConsumableCheckouts = ConsumableTransaction::with(['consumable.product', 'checkedOutToUser.department'])
             ->where('type', 'checkout')
             ->latest('transaction_date')
             ->limit(5)
@@ -418,9 +418,9 @@ class DashboardController extends Controller
 
         $consumableTimeframes = [
             '12months' => [
-                'labels' => collect(range(11, 0))->map(fn ($i) => $nowTime->copy()->subMonths($i)->format('M Y'))->toArray(),
+                'labels' => collect(range(11, 0))->map(fn ($i) => $nowTime->copy()->subMonthsNoOverflow($i)->format('M Y'))->toArray(),
                 'data' => collect(range(11, 0))->map(function ($i) use ($consumableTxAll, $nowTime) {
-                    $m = $nowTime->copy()->subMonths($i);
+                    $m = $nowTime->copy()->subMonthsNoOverflow($i);
 
                     return (int) $consumableTxAll->filter(fn ($t) => $t->transaction_date && $t->transaction_date->format('Y-m') === $m->format('Y-m'))->sum('quantity');
                 })->toArray(),
@@ -455,9 +455,9 @@ class DashboardController extends Controller
 
         $purchaseTimeframes = [
             '12months' => [
-                'labels' => collect(range(11, 0))->map(fn ($i) => $nowTime->copy()->subMonths($i)->format('M Y'))->toArray(),
+                'labels' => collect(range(11, 0))->map(fn ($i) => $nowTime->copy()->subMonthsNoOverflow($i)->format('M Y'))->toArray(),
                 'data' => collect(range(11, 0))->map(function ($i) use ($allAssetDates, $nowTime) {
-                    $m = $nowTime->copy()->subMonths($i);
+                    $m = $nowTime->copy()->subMonthsNoOverflow($i);
 
                     return (int) $allAssetDates->filter(function ($a) use ($m) {
                         $date = $a->purchase_date ?? $a->release_date;
@@ -504,14 +504,14 @@ class DashboardController extends Controller
 
         $checkoutCheckinTimeframes = [
             '12months' => [
-                'labels' => collect(range(11, 0))->map(fn ($i) => $nowTime->copy()->subMonths($i)->format('M Y'))->toArray(),
+                'labels' => collect(range(11, 0))->map(fn ($i) => $nowTime->copy()->subMonthsNoOverflow($i)->format('M Y'))->toArray(),
                 'checkouts' => collect(range(11, 0))->map(function ($i) use ($allCheckouts, $nowTime) {
-                    $m = $nowTime->copy()->subMonths($i);
+                    $m = $nowTime->copy()->subMonthsNoOverflow($i);
 
                     return (int) $allCheckouts->filter(fn ($c) => $c->checked_out_at && $c->checked_out_at->format('Y-m') === $m->format('Y-m'))->count();
                 })->toArray(),
                 'checkins' => collect(range(11, 0))->map(function ($i) use ($allCheckouts, $nowTime) {
-                    $m = $nowTime->copy()->subMonths($i);
+                    $m = $nowTime->copy()->subMonthsNoOverflow($i);
 
                     return (int) $allCheckouts->filter(fn ($c) => $c->checked_in_at && $c->checked_in_at->format('Y-m') === $m->format('Y-m'))->count();
                 })->toArray(),
@@ -563,9 +563,9 @@ class DashboardController extends Controller
 
         $maintenanceTimeframes = [
             '12months' => [
-                'labels' => collect(range(11, 0))->map(fn ($i) => $nowTime->copy()->subMonths($i)->format('M Y'))->toArray(),
+                'labels' => collect(range(11, 0))->map(fn ($i) => $nowTime->copy()->subMonthsNoOverflow($i)->format('M Y'))->toArray(),
                 'data' => collect(range(11, 0))->map(function ($i) use ($allMaintenances, $nowTime) {
-                    $m = $nowTime->copy()->subMonths($i);
+                    $m = $nowTime->copy()->subMonthsNoOverflow($i);
 
                     return (int) $allMaintenances->filter(function ($main) use ($m) {
                         $date = $main->start_date ?? $main->created_at;
@@ -747,7 +747,7 @@ class DashboardController extends Controller
             'colors' => ['#12b76a', AppSetting::get('brand_color'), '#f79009', '#ef4444'],
         ];
 
-        $recentComponentInstallations = Component::with(['assignedAsset', 'category', 'product'])
+        $recentComponentInstallations = Component::with(['assignedAsset.product', 'category', 'product'])
             ->whereNotNull('assigned_asset_id')
             ->latest('updated_at')
             ->take(5)

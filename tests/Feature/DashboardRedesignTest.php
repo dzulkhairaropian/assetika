@@ -16,7 +16,7 @@ use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
-test('dashboard_loads_with_bento_fleet_metrics_and_action_center', function () {
+test('the IT dashboard preserves fleet metrics, activity, and follow-up actions', function () {
     $company = Company::create(['name' => 'Tech Corp', 'code' => 'TC']);
     $user = User::factory()->create(['company_id' => $company->id]);
     Role::firstOrCreate(['name' => 'super_admin']);
@@ -63,6 +63,35 @@ test('dashboard_loads_with_bento_fleet_metrics_and_action_center', function () {
     $response->assertSee('IT Fleet Operations', false);
     $response->assertSee('Active Loans');
     $response->assertSee('overdue loan');
-    $response->assertSee('Checkouts & Returns', false);
-    $response->assertSee('Maintenance & Service', false);
+    $response->assertSee('Checkouts & Returns');
+    $response->assertSee('Maintenance & Service');
+    $response->assertSee('Asset Acquisitions')->assertSee('Consumable Distribution')
+        ->assertSee('Status Breakdown')->assertSee('Assets by Department')->assertSee('Top Products')
+        ->assertSee('Recent Asset Checkouts')->assertSee('Aging Assets (4+ Years)')
+        ->assertSee('Installed Component Units')->assertSee('Consumable Checkouts')
+        ->assertSee('Deeper Analytics')->assertSee('Hardware Lifecycle')->assertSee('Top Hardware Vendors')
+        ->assertSee(route('assets.replacements'))->assertSee(route('placements.index', ['tab' => 'active']))
+        ->assertSee(route('asset-transactions.index', ['tab' => 'overdue']))
+        ->assertSee(route('assets.show', $asset))->assertSee('ProLiant DL380')
+        ->assertViewHas('deploymentRate', 100);
+});
+
+test('the IT dashboard keeps both timelines and empty states without any assets', function () {
+    $this->travelTo(now()->setDate(2026, 3, 31));
+    $this->actingAs(User::factory()->create());
+    $response = $this->get(route('dashboard'))->assertOk()
+        ->assertSee('No recent asset checkouts')->assertSee('No aging assets detected')
+        ->assertSee('No components installed yet')->assertSee('No recent consumable checkouts')
+        ->assertDontSee('at customer sites')->assertDontSee('Add IT Asset')
+        ->assertViewHas('deploymentRate', 0);
+
+    foreach (['purchaseTimeframes', 'consumableTimeframes', 'checkoutCheckinTimeframes', 'maintenanceTimeframes'] as $series) {
+        $labels = $response->viewData($series)['12months']['labels'];
+        expect(array_unique($labels))->toHaveCount(12)
+            ->and(array_slice($labels, -2))->toBe(['Feb 2026', 'Mar 2026']);
+    }
+
+    foreach (['12months', '30days', '7days', '24hours'] as $period) {
+        expect(substr_count($response->getContent(), 'data-period="'.$period.'"'))->toBe(2);
+    }
 });
