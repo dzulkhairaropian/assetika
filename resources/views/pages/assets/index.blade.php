@@ -132,6 +132,9 @@
             </dialog>
         @endif
 
+        @error('asset_id')
+            <x-ui.alert variant="error" :message="$message" />
+        @enderror
         <!-- Bulk Action Form -->
         <form id="bulkDeleteForm" action="{{ route('assets.bulk-delete') }}" method="POST" class="hidden">
             @csrf
@@ -349,6 +352,7 @@
                         ['key' => null,       'label' => 'All Assets',      'count' => $inventorySummary['total'],      'icon' => 'layers',       'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
                         ['key' => 'today',    'label' => 'Added Today',     'count' => $inventorySummary['today'],      'icon' => 'calendar',     'badge' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'],
                         ['key' => 'draft',    'label' => 'Draft',           'count' => $inventorySummary['draft'],      'icon' => 'file-text',    'badge' => 'bg-slate-100 text-slate-600 dark:bg-slate-500/15 dark:text-slate-400'],
+                        ['key' => 'placed',   'label' => 'At Customer', 'count' => $inventorySummary['placed'], 'icon' => 'building-2', 'badge' => 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'],
                         ['key' => 'ready',    'label' => 'Ready to Deploy', 'count' => $inventorySummary['ready'],      'icon' => 'circle-check', 'badge' => 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500'],
                         ['key' => 'deployed', 'label' => 'Deployed',        'count' => $inventorySummary['deployed'],   'icon' => 'monitor',      'badge' => 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'],
                         ['key' => 'service',  'label' => 'Service & Repair','count' => $inventorySummary['in_service'], 'icon' => 'wrench',       'badge' => 'bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-500'],
@@ -555,7 +559,7 @@
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @forelse($assets as $asset)
                             @php
-                                $statusName = optional($asset->status)->name ?? 'Unknown';
+                                $statusName = $asset->placementStatus();
                                 $statusColor = optional($asset->status)->color ?? 'gray';
                                 $isAged = $asset->isDueForReplacement();
                                 $ageYears = $asset->age_years;
@@ -637,7 +641,16 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-2.5 whitespace-nowrap">
-                                    @if($asset->isCurrentlyCheckedOut())
+                                    @if($placement = $asset->activePlacement)
+                                        <div class="text-xs">
+                                            @if($canManagePlanner)
+                                                <strong>{{ $placement->site->customer->name }}</strong>
+                                                <div class="text-gray-500 dark:text-gray-400">{{ $placement->site->name }}</div>
+                                            @else
+                                                Customer site
+                                            @endif
+                                        </div>
+                                    @elseif($asset->isCurrentlyCheckedOut())
                                         @php $holderName = $asset->currentCheckout->checkedOutToUser->name ?? '-'; @endphp
                                         <div class="flex items-center gap-2">
                                             <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
@@ -711,7 +724,7 @@
                                             this.open = !this.open;
                                             if (this.open) {
                                                 const rect = e.currentTarget.getBoundingClientRect();
-                                                const menuHeight = 224;
+                                                const menuHeight = 252;
                                                 const spaceBelow = window.innerHeight - rect.bottom;
                                                 const top = spaceBelow < menuHeight ? Math.max(10, rect.top - menuHeight) : (rect.bottom + 4);
                                                 const left = Math.max(10, rect.right - 192);
@@ -744,6 +757,16 @@
                                                 Clone
                                             </a>
 
+                                            @if($placeableIds->has($asset->id))
+                                                <a href="{{ route('placements.create', ['asset_id' => $asset->id]) }}" class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-500/10">
+                                                    <i data-lucide="building-2" class="size-3.5"></i> Place at Customer
+                                                </a>
+                                            @elseif($canManagePlanner && $asset->activePlacement)
+                                                <a href="{{ route('placements.show', $asset->activePlacement) }}" class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-500/10">
+                                                    <i data-lucide="file-signature" class="size-3.5"></i> View Placement
+                                                </a>
+                                            @endif
+
                                             @if($canManagePlanner && $asset->isActiveForReplacement())
                                                 @if($plannerIds->has($asset->id))
                                                     <a href="{{ route('assets.replacements', ['search' => $asset->asset_tag]) }}"
@@ -766,7 +789,7 @@
                                                     <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
                                                     Check-in
                                                 </a>
-                                            @elseif(!in_array($statusSlug, ['broken', 'service', 'in repair', 'service & repair', 'maintenance', 'retired', 'disposed', 'disposal', 'sold']))
+                                            @elseif(!$asset->activePlacement && !in_array($statusSlug, ['broken', 'service', 'in repair', 'service & repair', 'maintenance', 'retired', 'disposed', 'disposal', 'sold']))
                                                 <a href="{{ route('assets.checkout', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors">
                                                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                                                     Check-out

@@ -8,9 +8,9 @@ use Illuminate\Support\Str;
 class NumberingService
 {
     /** Reserve a number for an existing, uniquely indexed business identifier. */
-    public function next(string $target, string $scope, string $table, string $column, string $prefix, ?string $legacyPrefix = null): string
+    public function next(string $target, string $scope, string $table, string $column, string $prefix, ?string $legacyPrefix = null, int $digits = 3): string
     {
-        return DB::transaction(function () use ($target, $scope, $table, $column, $prefix, $legacyPrefix) {
+        return DB::transaction(function () use ($target, $scope, $table, $column, $prefix, $legacyPrefix, $digits) {
             DB::table('numbering_sequences')->insertOrIgnore([
                 'target' => $target,
                 'scope_key' => $scope,
@@ -31,7 +31,7 @@ class NumberingService
             }
 
             do {
-                $candidate = $prefix.str_pad((string) $next, 3, '0', STR_PAD_LEFT);
+                $candidate = $prefix.str_pad((string) $next, $digits, '0', STR_PAD_LEFT);
                 if (! DB::table($table)->where($column, $candidate)->exists()) {
                     break;
                 }

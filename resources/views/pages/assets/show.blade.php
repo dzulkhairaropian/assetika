@@ -33,6 +33,20 @@
             <x-ui.alert variant="error" message="{{ $errors->first() }}" />
         @endif
 
+        @if($canManagePlacement && $asset->placements->isNotEmpty())
+            <details class="placement-panel">
+                <summary class="cursor-pointer text-xs font-semibold">Customer Placement History ({{ $asset->placements->count() }})</summary>
+                @foreach($asset->placements as $record)
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <a class="placement-link" href="{{ route('placements.show', $record) }}">{{ $record->handover_number }}</a>
+                        {{ $record->handover_snapshot['customer'] }} / {{ $record->handover_snapshot['site'] }}
+                        &middot; {{ $record->placed_at->format('d M Y') }} &ndash; {{ $record->returned_at?->format('d M Y') ?? $record->state }}
+                        <a class="placement-link ml-auto" href="{{ route('placements.document', [$record,'handover']) }}">HANDOVER PDF</a>
+                    </div>
+                @endforeach
+            </details>
+        @endif
+
         @if($isAged)
             <div class="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900 shadow-xs dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
                 <div class="flex items-center gap-3">
@@ -64,7 +78,7 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 class="font-mono text-xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ $asset->asset_tag }}</h2>
                             @php
-                                $statusName = optional($asset->status)->name;
+                                $statusName = $asset->placementStatus();
                                 $color = optional($asset->status)->color ?? 'gray';
                             @endphp
                             <x-ui.badge :color="$color" variant="light" size="sm" :lucideIcon="optional($asset->status)->icon">{{ $statusName }}</x-ui.badge>
@@ -116,7 +130,14 @@
                             </a>
                         @endif
                     @else
-                        @if(!$isAssetBroken && !$isAssetInService && !$isAssetRetired)
+                        @if($asset->activePlacement)
+                            @if($canManagePlacement)
+                                <a class="placement-primary" href="{{ route('placements.show', $asset->activePlacement) }}">View Placement</a>
+                            @endif
+                        @elseif(!$isAssetBroken && !$isAssetInService && !$isAssetRetired)
+                            @if($canPlace)
+                                <a class="placement-action" href="{{ route('placements.create', ['asset_id' => $asset->id]) }}">Place at Customer</a>
+                            @endif
                             <a href="{{ route('assets.checkout', $asset) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 active:scale-[0.98] transition-colors duration-150">
                                 <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
                                 Check-out Asset
@@ -159,7 +180,7 @@
                         </button>
                     @endif
 
-                    @if(optional($asset->status)->name !== 'Retired')
+                    @if(!$asset->activePlacement && optional($asset->status)->name !== 'Retired')
                         <button type="button" @click="retireModalOpen = true; $nextTick(() => { if (window.createIcons && window.lucideIcons) { window.createIcons({ icons: window.lucideIcons }); } })" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-400 active:scale-[0.98] transition-colors duration-150" title="Decommission & Retire Asset">
                             <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
                             Retire
@@ -176,7 +197,9 @@
                 <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
                     <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Assignment &amp; Holder</h3>
-                        @if($asset->isCurrentlyCheckedOut())
+                        @if($asset->activePlacement)
+                            <x-ui.badge color="primary" size="sm">Placed at Customer</x-ui.badge>
+                        @elseif($asset->isCurrentlyCheckedOut())
                             <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
                                 <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
                                 In Active Use
@@ -202,7 +225,14 @@
                         @endif
                     </div>
 
-                    @if($asset->isCurrentlyCheckedOut())
+                    @if($placement = $asset->activePlacement)
+                        <div class="mt-4 text-sm text-gray-800 dark:text-gray-200">
+                            @if($canManagePlacement)
+                                <strong>{{ $placement->site->customer->name }}</strong> / {{ $placement->site->name }}
+                            @endif
+                            <p class="mt-1 text-xs">Expected return &middot; {{ $placement->expected_return_date?->format('d M Y') ?? 'Open-ended' }}</p>
+                        </div>
+                    @elseif($asset->isCurrentlyCheckedOut())
                         @php
                             $assignedUser = $asset->currentCheckout->checkedOutToUser;
                             $previousCheckout = $asset->checkoutHistory->firstWhere('id', '!=', $asset->current_checkout_id);

@@ -88,6 +88,7 @@ class MenuHelper
                 'subItems' => [
                     ['name' => 'Inventory', 'path' => '/assets'],
                     ['name' => 'Replacements Planner', 'path' => '/assets/replacements'],
+                    ['name' => 'Customer Placements', 'path' => '/placements'],
                     ['name' => 'Transactions', 'path' => '/asset-transactions'],
                     ['name' => 'Transfers', 'path' => '/asset-transfers'],
                 ],
@@ -173,6 +174,9 @@ class MenuHelper
             $orgSubs[] = ['name' => 'Locations', 'path' => '/locations'];
         }
 
+        if ($isSuperAdmin || $isGroupAdmin || $isItAdmin) {
+            $orgSubs[] = ['name' => 'Customers & Sites', 'path' => '/customers'];
+        }
         if (! empty($orgSubs)) {
             $masterItems[] = [
                 'name' => 'Organization',

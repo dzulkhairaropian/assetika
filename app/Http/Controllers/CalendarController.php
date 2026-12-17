@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\AssetCheckout;
 use App\Models\AssetMaintenance;
+use App\Models\AssetPlacement;
 use App\Models\CalendarEvent;
 use App\Models\GaAssetVehicle;
 use App\Models\License;
@@ -48,6 +49,32 @@ class CalendarController extends Controller
         $rangeEnd = $endParam ? Carbon::parse($endParam)->endOfDay() : now()->endOfMonth()->addMonth();
 
         $events = [];
+
+        if ($isItAdmin) {
+            $placements = AssetPlacement::active()
+                ->where('expected_return_date', '>=', $rangeStart->toDateString())
+                ->where('expected_return_date', '<', $rangeEnd->copy()->addDay()->toDateString())->get();
+            foreach ($placements as $placement) {
+                $record = $placement->handover_snapshot;
+                $events[] = [
+                    'id' => 'placement_due_'.$placement->id,
+                    'title' => 'Customer return: '.$record['tag'].' - '.$record['customer'],
+                    'start' => $placement->expected_return_date->toDateString(),
+                    'allDay' => true,
+                    'extendedProps' => [
+                        'calendar' => $placement->state === 'Overdue' ? 'Danger' : 'Warning',
+                        'category' => 'checkin_due',
+                        'category_label' => 'Customer Return',
+                        'badge' => $placement->state,
+                        'subtitle' => $record['site'],
+                        'date_display' => $placement->expected_return_date->format('d M Y'),
+                        'editable' => false,
+                        'target_url' => route('placements.show', $placement),
+                        'details' => ['Handover' => $placement->handover_number, 'Internal PIC' => $record['internal_pic']],
+                    ],
+                ];
+            }
+        }
 
         // 1. Checked Out Assets (all checkouts by checked_out_at in visible range)
         $checkedOutQuery = AssetCheckout::with([

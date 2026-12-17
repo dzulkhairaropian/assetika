@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 class AssetService
 {
@@ -50,6 +51,10 @@ class AssetService
 
     public function checkoutBlockReason(Asset $asset): ?string
     {
+        if ($asset->activePlacement()->exists()) {
+            return 'This asset is placed at a customer. Record its return first.';
+        }
+
         if ($asset->isCurrentlyCheckedOut()) {
             return 'Asset is already checked out.';
         }
@@ -125,6 +130,9 @@ class AssetService
     {
         return DB::transaction(function () use ($asset, $params, $evidence) {
             $readyStatus = Status::where('name', 'Ready to Deploy')->first();
+            if ($asset->activePlacement()->exists()) {
+                throw ValidationException::withMessages(['asset_id' => 'Use the customer placement return action.']);
+            }
             $checkout = $asset->currentCheckout;
             $fromUser = $asset->assignedToUser;
 
@@ -326,6 +334,9 @@ class AssetService
                 throw new \RuntimeException('Current asset is not assigned to any active user.');
             }
 
+            if ($replacementAsset->activePlacement()->exists()) {
+                throw new \RuntimeException('The selected unit is placed at a customer.');
+            }
             if ($replacementAsset->replacement_requested_at) {
                 throw new \RuntimeException('The selected unit is pending replacement review.');
             }

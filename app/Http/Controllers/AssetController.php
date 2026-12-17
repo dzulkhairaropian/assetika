@@ -106,6 +106,7 @@ class AssetController extends Controller
             'currentCheckout.checkedOutToUser.department',
             'assignedToUser',
             'replacementRequester:id,name',
+            'activePlacement.site.customer',
         ])
             ->withCount(['maintenances', 'tickets'])
             ->withSum('maintenances', 'cost');
@@ -151,7 +152,7 @@ class AssetController extends Controller
         $groups = array_fill_keys(['manual', 'user_needs', 'troubled', 'critical', 'high', 'medium', 'low', ...array_keys($statusGroups)], []);
         $rank = [];
         foreach ($allEligible as $asset) {
-            $status = strtolower($asset->status?->name ?? '');
+            $status = strtolower($asset->placementStatus());
             $evaluation = $asset->replacement_evaluation;
             $groups[strtolower($evaluation['tier'])][] = $asset->id;
             $rank[$asset->id] = ($evaluation['score'] * 100) + min(99, (int) round(($asset->age_years ?? 0) * 10));
@@ -234,7 +235,7 @@ class AssetController extends Controller
         $statuses = Status::whereHas('masterCategory', fn ($q) => $q->where('name', 'IT Asset'))->get();
 
         $replacementStockOptions = Asset::with(['product.brand', 'product.category', 'status'])
-            ->whereNull('current_checkout_id')
+            ->availableForCheckout()
             ->whereNull('replacement_requested_at')
             ->whereHas('status', fn ($q) => $q->whereIn('name', ['Ready to Deploy', 'Ready']))
             ->orderByDesc('release_date')
@@ -282,7 +283,7 @@ class AssetController extends Controller
             'status', 'assignedToUser', 'department.company',
             'location', 'vendor', 'depreciation',
             'currentCheckout.checkedOutToUser',
-            'lastCheckout.checkedOutToUser',
+            'lastCheckout.checkedOutToUser', 'activePlacement.site.customer',
         ])->filter($request->except('tab'));
 
         $now4 = Carbon::now()->subYears(4);
@@ -300,7 +301,8 @@ class AssetController extends Controller
             'total' => (clone $baseQuery)->count(),
             'today' => (clone $baseQuery)->whereDate('assets.created_at', Carbon::today())->count(),
             'draft' => (clone $baseQuery)->whereHas('status', fn ($q) => $q->whereIn('name', ['Draft']))->count(),
-            'ready' => (clone $baseQuery)->whereHas('status', fn ($q) => $q->whereIn('name', ['Ready to Deploy']))->count(),
+            'placed' => (clone $baseQuery)->whereHas('activePlacement')->count(),
+            'ready' => (clone $baseQuery)->availableForCheckout()->whereHas('status', fn ($q) => $q->whereIn('name', ['Ready to Deploy']))->count(),
             'deployed' => (clone $baseQuery)->whereHas('status', fn ($q) => $q->whereIn('name', ['Deployed', 'Borrowed']))->count(),
             'in_service' => (clone $baseQuery)->whereHas('status', fn ($q) => $q->whereIn('name', ['Service', 'Maintenance', 'In Repair']))->count(),
             'broken' => (clone $baseQuery)->whereHas('status', fn ($q) => $q->whereIn('name', ['Broken']))->count(),
@@ -388,7 +390,11 @@ class AssetController extends Controller
             ? Asset::whereKey($assets->getCollection()->modelKeys())->eligibleForReplacement()->pluck('assets.id')->flip()
             : collect();
 
-        return view('pages.assets.index', compact('assets', 'statuses', 'departments', 'companies', 'locations', 'products', 'categories', 'depreciations', 'inventorySummary', 'availableYears', 'canManagePlanner', 'plannerIds'));
+        $placeableIds = $canManagePlanner
+            ? Asset::whereKey($assets->getCollection()->modelKeys())->placeable()->pluck('assets.id')->flip()
+            : collect();
+
+        return view('pages.assets.index', compact('assets', 'statuses', 'departments', 'companies', 'locations', 'products', 'categories', 'depreciations', 'inventorySummary', 'availableYears', 'canManagePlanner', 'plannerIds', 'placeableIds'));
     }
 
     public function clone(Asset $asset)
@@ -523,7 +529,7 @@ class AssetController extends Controller
             'currentCheckout.checkedOutToUser.department', 'currentCheckout.checkedOutByUser', 'currentCheckout.department', 'currentCheckout.location',
             'lastCheckout.checkedOutToUser.department', 'lastCheckout.checkedOutByUser', 'lastCheckout.checkedInByUser', 'lastCheckout.department', 'lastCheckout.location', 'lastCheckout.checkinStatus',
             'checkoutHistory.checkedOutToUser.department', 'checkoutHistory.department', 'checkoutHistory.location', 'checkoutHistory.checkinStatus', 'checkoutHistory.checkedInByUser',
-            'maintenances.maintenanceType',
+            'maintenances.maintenanceType', 'activePlacement.site.customer', 'placements.site.customer',
             'tickets.status', 'tickets.priority', 'tickets.assignedTo',
             'activityLogs.user', 'installedComponents.product', 'installedComponents.vendor',
             'custodyEvents.actor', 'custodyEvents.custodian', 'custodyEvents.component',
@@ -531,7 +537,10 @@ class AssetController extends Controller
             'custodyEvents.transfer.fromLocation', 'custodyEvents.transfer.toLocation',
         ]);
 
-        return view('pages.assets.show', compact('asset'));
+        $canManagePlacement = auth()->user()->hasAnyRole(['super_admin', 'group_admin', 'it_admin']);
+        $canPlace = $canManagePlacement && Asset::whereKey($asset)->placeable()->exists();
+
+        return view('pages.assets.show', compact('asset', 'canManagePlacement', 'canPlace'));
     }
 
     public function edit(Asset $asset)
@@ -653,7 +662,10 @@ class AssetController extends Controller
             'ids.*' => 'exists:assets,id',
         ]);
 
-        $assets = Asset::whereIn('id', $request->ids)->get();
+        $assets = Asset::whereIn('id', $request->ids)->with('activePlacement')->get();
+        if ($assets->contains(fn ($asset) => $asset->activePlacement)) {
+            return back()->with('error', 'Return customer placements before deleting the selected assets.');
+        }
         foreach ($assets as $asset) {
             $asset->delete();
         }
@@ -695,7 +707,7 @@ class AssetController extends Controller
 
         $ids = is_array($rawIds) ? $rawIds : array_filter(explode(',', (string) $rawIds));
         $assets = Asset::whereIn('id', $ids)
-            ->whereNull('current_checkout_id')
+            ->availableForCheckout()
             ->whereHas('status', fn ($q) => $q->where('name', 'Ready to Deploy'))
             ->get();
 
@@ -726,7 +738,7 @@ class AssetController extends Controller
 
         $toUser = User::findOrFail($request->checked_out_to_user_id);
         $assets = Asset::whereIn('id', $request->ids)
-            ->whereNull('current_checkout_id')
+            ->availableForCheckout()
             ->whereHas('status', fn ($q) => $q->where('name', 'Ready to Deploy'))
             ->get();
 

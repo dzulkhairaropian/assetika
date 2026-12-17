@@ -36,6 +36,9 @@
                 <div class="mt-1 flex flex-wrap items-baseline gap-2">
                     <span class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white tabular-nums">{{ number_format($totalAssets) }}</span>
                     <span class="text-xs text-gray-500 dark:text-gray-400">total assets</span>
+                    @hasanyrole('super_admin|group_admin|it_admin')
+                        <a class="placement-link" href="{{ route('placements.index', ['tab' => 'active']) }}">{{ $placedCount }} at customer sites</a>
+                    @endhasanyrole
                     @if($totalBookValue > 0)
                         <span class="ml-auto text-xs font-medium text-gray-500 dark:text-gray-400">
                             Book Value: <strong class="text-gray-900 dark:text-white font-mono tabular-nums">Rp {{ number_format($totalBookValue, 0, ',', '.') }}</strong>
@@ -71,7 +74,7 @@
                     <span class="text-gray-500 dark:text-gray-400">Deployed</span>
                     <strong class="text-gray-900 dark:text-white tabular-nums">{{ $deployed }}</strong>
                 </a>
-                <a href="{{ route('assets.index', ['status_id' => $readyStatusId]) }}" class="group flex items-center gap-1.5 hover:text-emerald-600 transition-colors">
+                <a href="{{ route('assets.index', ['tab' => 'ready']) }}" class="group flex items-center gap-1.5 hover:text-emerald-600 transition-colors">
                     <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
                     <span class="text-gray-500 dark:text-gray-400">Ready</span>
                     <strong class="text-gray-900 dark:text-white tabular-nums">{{ $readyToDeploy }}</strong>
@@ -95,7 +98,7 @@
             :value="$readyToDeploy"
             description="Immediate allocation"
             color="success"
-            :url="route('assets.index', ['status_id' => $readyStatusId])"
+            :url="route('assets.index', ['tab' => 'ready'])"
         />
 
         @php

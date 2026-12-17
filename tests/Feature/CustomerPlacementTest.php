@@ -1,0 +1,156 @@
+<?php
+
+use App\Models\Asset;
+use App\Models\AssetPlacement;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\Department;
+use App\Models\MasterCategory;
+use App\Models\Product;
+use App\Models\Status;
+use App\Models\User;
+use App\Services\AssetService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Role;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->travelTo(now()->setDate(2026, 12, 17)->startOfDay());
+    $this->company = Company::create(['name' => 'Owner', 'code' => 'OWN']);
+    $this->user = User::factory()->create(['company_id' => $this->company->id]);
+    $this->user->assignRole(Role::firstOrCreate(['name' => 'it_admin']));
+    $this->actingAs($this->user);
+    $department = Department::create(['name' => 'IT', 'code' => 'IT', 'company_id' => $this->company->id]);
+    $master = MasterCategory::create(['name' => 'IT Asset']);
+    $category = Category::create(['master_category_id' => $master->id, 'name' => 'Notebook', 'code' => 'NB']);
+    $product = Product::create([
+        'master_category_id' => $master->id, 'category_id' => $category->id,
+        'brand_id' => Brand::create(['name' => 'Example'])->id, 'name' => 'Notebook', 'model' => 'N1',
+    ]);
+    $status = Status::create(['master_category_id' => $master->id, 'name' => 'Ready to Deploy']);
+    $this->makeUnit = fn ($tag) => Asset::create([
+        'product_id' => $product->id, 'department_id' => $department->id,
+        'asset_tag' => $tag, 'status_id' => $status->id, 'release_date' => '2021-01-02',
+    ]);
+    $this->asset = ($this->makeUnit)('OWN/NB/210102/001');
+    $this->post(route('customers.store'), [
+        'company_id' => $this->company->id, 'name' => 'Sample Hospital',
+        'site' => 'Lab', 'address' => 'West wing',
+    ])->assertSessionHas('success');
+    $this->customer = Customer::sole();
+    $this->site = $this->customer->sites()->sole();
+    $this->payload = [
+        'asset_id' => $this->asset->id, 'customer_site_id' => $this->site->id,
+        'internal_pic_id' => $this->user->id, 'customer_pic' => 'Test Contact',
+        'contact' => 'pic@example.com', 'purpose' => 'temporary',
+        'placed_at' => '2026-12-10', 'expected_return_date' => '2026-12-24',
+    ];
+    $this->receipt = ['returned_at' => '2026-12-17', 'return_condition' => 'Good, with charger'];
+});
+
+test('placement has a stable handover, private signed copy, extension and return', function () {
+    Storage::fake('local');
+    $this->get(route('customers.index'))->assertOk()->assertSee('Sample Hospital');
+    $this->get(route('placements.create'))->assertOk();
+    $this->get(route('placements.create', ['asset_id' => $this->asset->id]))->assertOk()->assertSee('Place &amp; Create Handover', false);
+    $this->get(route('assets.index'))->assertOk()->assertSee('Place at Customer');
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $p = AssetPlacement::sole();
+    expect($p->handover_number)->toBe('HANDOVER-CUST/2026/0001')
+        ->and($p->state)->toBe('Due Soon')
+        ->and($this->asset->refresh()->isAvailable())->toBeFalse()
+        ->and($this->asset->assigned_to_user_id)->toBeNull();
+    $this->get(route('placements.show', $p))->assertOk()->assertSee($p->handover_number);
+    $this->get(route('placements.index', ['tab' => 'due', 'search' => 'Hospital']))->assertOk()->assertSee($p->handover_number);
+    $this->get(route('assets.index', ['tab' => 'placed']))->assertOk()->assertSee('View Placement')->assertDontSee('Place at Customer');
+    $this->get(route('assets.show', $this->asset))->assertOk()->assertSee('Sample Hospital')->assertDontSee('Check-out Asset');
+    $this->get(route('api.calendar.events'))->assertOk()->assertJsonFragment(['id' => 'placement_due_'.$p->id]);
+    $this->get(route('placements.document', [$p, 'return']))->assertNotFound();
+    $this->get(route('placements.document', [$p, 'handover']))->assertDownload('HANDOVER-CUST-2026-0001.pdf');
+    $this->post(route('placements.upload', $p), ['signed' => UploadedFile::fake()->create('signed.pdf', 10, 'application/pdf')])->assertSessionHas('success');
+    Storage::disk('local')->assertExists($p->refresh()->signed_path);
+    $this->get(route('placements.signed', $p))->assertDownload();
+    $this->patch(route('placements.extend', $p), ['expected_return_date' => '2026-12-21'])->assertSessionHasErrors('expected_return_date');
+    $this->patch(route('placements.extend', $p), ['expected_return_date' => '2027-03-01'])->assertSessionHas('success');
+    $this->patch(route('customers.update', $this->customer), ['name' => 'New name'])->assertSessionHas('success');
+    expect($p->refresh()->handover_snapshot['customer'])->toBe('Sample Hospital')
+        ->and($p->handover_snapshot['due'])->toBe('2026-12-24')
+        ->and($p->state)->toBe('Active');
+    $this->post(route('placements.return', $p), $this->receipt)->assertSessionHas('success');
+    $this->get(route('placements.document', [$p, 'return']))->assertDownload('RETURN-CUST-2026-0001.pdf');
+    $this->get(route('placements.show', $p))->assertOk()->assertSee('RETURN-CUST');
+    $this->post(route('placements.return', $p), $this->receipt)->assertSessionHasErrors('placement');
+    expect($p->refresh()->state)->toBe('Returned')->and(Asset::placeable()->count())->toBe(1);
+});
+
+test('active placement blocks conflicting custody and stock even when replacement is due', function () {
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $this->post(route('placements.store'), $this->payload)->assertSessionHasErrors('asset_id');
+    expect(Asset::availableForCheckout()->count())->toBe(0)
+        ->and(Asset::eligibleForReplacement()->count())->toBe(1)
+        ->and(fn () => app(AssetService::class)->processCheckout($this->asset, $this->user, []))->toThrow(RuntimeException::class);
+    $this->get(route('assets.replacements'))->assertOk()->assertSee('Sample Hospital')
+        ->assertViewHas('replacementStockOptions', fn ($options) => $options->isEmpty());
+    $this->post(route('asset-transfers.store'), ['asset_id' => $this->asset->id, 'to_company_id' => $this->company->id])
+        ->assertSessionHasErrors('asset_id');
+    $this->delete(route('assets.destroy', $this->asset))->assertSessionHasErrors('asset_id');
+});
+
+test('the 30 day window includes both boundaries and excludes completed returns', function () {
+    $this->payload['expected_return_date'] = today()->addDays(30)->toDateString();
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $placement = AssetPlacement::sole();
+    expect(AssetPlacement::forTab('due')->count())->toBe(1);
+    $this->travel(30)->days();
+    expect($placement->state)->toBe('Due Soon')->and(AssetPlacement::forTab('due')->count())->toBe(1);
+    $this->travel(1)->day();
+    expect($placement->state)->toBe('Overdue')->and(AssetPlacement::forTab('overdue')->count())->toBe(1);
+    $this->post(route('placements.return', $placement), ['returned_at' => today()->toDateString()] + $this->receipt)->assertSessionHas('success');
+    expect(AssetPlacement::forTab('overdue')->count())->toBe(0);
+});
+
+test('instrument and contract swaps issue linked handovers and failed swaps roll back', function () {
+    $this->payload['expected_return_date'] = null;
+    $this->post(route('placements.store'), $this->payload)->assertSessionHasErrors('expected_return_date');
+    $this->payload['purpose'] = 'instrument';
+    $this->post(route('placements.store'), $this->payload)->assertSessionHasErrors('instrument');
+    $this->post(route('placements.store'), $this->payload + ['instrument' => 'Analyzer'])->assertSessionHas('success');
+    $p = AssetPlacement::sole();
+    $spare = ($this->makeUnit)('SPARE');
+    $spare->update(['retired_at' => today()]);
+    $swap = $this->receipt + ['replacement_asset_id' => $spare->id];
+    $this->post(route('placements.return', $p), $swap)->assertSessionHasErrors('asset_id');
+    expect($p->refresh()->active)->toBeTrue()->and($p->return_number)->toBeNull();
+    $spare->update(['retired_at' => null]);
+    $this->post(route('placements.return', $p), $swap)->assertSessionHas('success');
+    $next = AssetPlacement::active()->sole();
+    expect($next->asset_id)->toBe($spare->id)->and($next->replaces_id)->toBe($p->id)
+        ->and($next->handover_number)->toBe('HANDOVER-CUST/2026/0002')
+        ->and($next->instrument)->toBe('Analyzer');
+    $this->payload['purpose'] = 'contract';
+    $this->post(route('placements.store'), $this->payload)->assertSessionHasErrors('asset_id');
+    $this->payload['placed_at'] = today()->toDateString();
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+});
+
+test('managers can only use their company sites, people and documents', function () {
+    $other = Company::create(['name' => 'Other', 'code' => 'OTH']);
+    $person = User::factory()->create(['company_id' => $other->id]);
+    $site = Customer::create(['name' => 'Another', 'company_id' => $other->id])->sites()->create(['name' => 'Remote', 'address' => 'City']);
+    foreach (['internal_pic_id' => $person->id, 'customer_site_id' => $site->id] as $field => $id) {
+        $this->post(route('placements.store'), [$field => $id] + $this->payload)->assertSessionHasErrors('customer_site_id');
+    }
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $p = AssetPlacement::sole();
+    $this->actingAs(User::factory()->create(['company_id' => $this->company->id]))->get(route('placements.show', $p))->assertForbidden();
+    $person->assignRole('it_admin');
+    $this->actingAs($person)->get(route('placements.document', [$p, 'handover']))->assertNotFound();
+    $this->get(route('placements.signed', $p))->assertNotFound();
+    $this->post(route('placements.return', $p), $this->receipt)->assertNotFound();
+    $this->get(route('placements.index'))->assertOk()->assertDontSee($p->handover_number);
+});

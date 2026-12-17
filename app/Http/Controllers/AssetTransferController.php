@@ -90,6 +90,9 @@ class AssetTransferController extends Controller
         ]);
 
         $asset = Asset::with('department.company')->findOrFail($validated['asset_id']);
+        if ($asset->activePlacement()->exists()) {
+            throw ValidationException::withMessages(['asset_id' => 'Return the customer placement before transferring the asset.']);
+        }
 
         if (! $asset->department?->company_id) {
             throw ValidationException::withMessages(['asset_id' => 'Select an asset assigned to a company.']);
@@ -129,7 +132,10 @@ class AssetTransferController extends Controller
                 'transferred_at' => now(),
             ]);
 
-            $asset = $transfer->asset;
+            $asset = Asset::lockForUpdate()->findOrFail($transfer->asset_id);
+            if ($asset->activePlacement()->exists()) {
+                throw ValidationException::withMessages(['asset_id' => 'Return the customer placement before approving the transfer.']);
+            }
             $asset->update([
                 'department_id' => $transfer->to_department_id,
                 'location_id' => $transfer->to_location_id,

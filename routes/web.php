@@ -22,6 +22,7 @@ use App\Http\Controllers\ComponentController;
 use App\Http\Controllers\ConsumableController;
 use App\Http\Controllers\ConsumableRequestController;
 use App\Http\Controllers\ConsumableTransactionController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinanceDashboardController;
 use App\Http\Controllers\GaAssetCategoryController;
@@ -47,6 +48,7 @@ use App\Http\Controllers\Master\ProductController;
 use App\Http\Controllers\Master\StatusController;
 use App\Http\Controllers\Master\VendorController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PlacementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\RenewalController;
@@ -173,6 +175,15 @@ Route::middleware('auth')->group(function () {
     // IT Asset Management
     Route::middleware('role:super_admin|group_admin|it_admin')->group(function () {
         Route::get('asset-transfers', [AssetTransferController::class, 'index'])->name('asset-transfers.index');
+        Route::resource('customers', CustomerController::class)->only(['index', 'store', 'update']);
+        Route::post('customers/{customer}/sites', [CustomerController::class, 'storeSite'])->name('customers.sites.store');
+        Route::patch('customers/{customer}/sites/{site}', [CustomerController::class, 'updateSite'])->name('customers.sites.update');
+        Route::resource('placements', PlacementController::class)->only(['index', 'create', 'store', 'show']);
+        Route::patch('placements/{placement}/extend', [PlacementController::class, 'extend'])->name('placements.extend');
+        Route::post('placements/{placement}/return', [PlacementController::class, 'close'])->name('placements.return');
+        Route::get('placements/{placement}/documents/{kind}', [PlacementController::class, 'document'])->whereIn('kind', ['handover', 'return'])->name('placements.document');
+        Route::post('placements/{placement}/signed', [PlacementController::class, 'upload'])->name('placements.upload');
+        Route::get('placements/{placement}/signed', [PlacementController::class, 'signed'])->name('placements.signed');
         Route::get('asset-transfers/create', [AssetTransferController::class, 'create'])->name('asset-transfers.create');
         Route::post('asset-transfers', [AssetTransferController::class, 'store'])->name('asset-transfers.store');
         Route::post('asset-transfers/{transfer}/approve', [AssetTransferController::class, 'approve'])->name('asset-transfers.approve');

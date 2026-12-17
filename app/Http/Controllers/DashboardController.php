@@ -6,6 +6,7 @@ use App\Helpers\AppSetting;
 use App\Models\Asset;
 use App\Models\AssetCheckout;
 use App\Models\AssetMaintenance;
+use App\Models\AssetPlacement;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Component;
@@ -43,8 +44,8 @@ class DashboardController extends Controller
             $totalAssets = Asset::count();
             $totalAssetsPrev = Asset::where('created_at', '<', $startOfMonth)->count();
 
-            $readyToDeploy = Asset::whereHas('status', fn ($q) => $q->where('name', 'Ready to Deploy'))->count();
-            $readyToDeployPrev = Asset::whereHas('status', fn ($q) => $q->where('name', 'Ready to Deploy'))->where('created_at', '<', $startOfMonth)->count();
+            $readyToDeploy = Asset::availableForCheckout()->whereHas('status', fn ($q) => $q->where('name', 'Ready to Deploy'))->count();
+            $readyToDeployPrev = Asset::availableForCheckout()->whereHas('status', fn ($q) => $q->where('name', 'Ready to Deploy'))->where('created_at', '<', $startOfMonth)->count();
 
             $deployed = Asset::whereHas('status', fn ($q) => $q->where('name', 'Deployed'))->count();
             $deployedPrev = Asset::whereHas('status', fn ($q) => $q->where('name', 'Deployed'))->where('created_at', '<', $startOfMonth)->count();
@@ -753,6 +754,7 @@ class DashboardController extends Controller
             ->get();
 
         $overdueLoansCount = AssetCheckout::overdue()->count();
+        $placedCount = AssetPlacement::active()->count();
         $activeLoansCount = AssetCheckout::currentlyCheckedOut()->whereNotNull('expected_return_date')->count();
         $expiringWarrantiesCount = Asset::whereNotNull('warranty_expiry_date')
             ->whereBetween('warranty_expiry_date', [now()->toDateString(), now()->addDays(30)->toDateString()])
@@ -769,6 +771,7 @@ class DashboardController extends Controller
         $deploymentRate = $totalAssets > 0 ? (int) round(($deployed / $totalAssets) * 100) : 0;
 
         return view('pages.dashboard.it-assets', compact(
+            'placedCount',
             'totalAssets',
             'totalAssetsTrend',
             'deploymentRate',

@@ -31,6 +31,10 @@ class AssetManagementController extends Controller
             $asset = Asset::findOrFail($asset);
         }
 
+        if ($asset->activePlacement) {
+            return to_route('placements.show', $asset->activePlacement)->with('error', 'Return this placement before checkout.');
+        }
+
         if ($asset->isCurrentlyCheckedOut()) {
             return redirect()->back()->with('error', 'Asset is already checked out.');
         }

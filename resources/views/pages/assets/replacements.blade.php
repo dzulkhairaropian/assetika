@@ -345,7 +345,7 @@
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @forelse($assets as $asset)
                             @php
-                                $statusName = optional($asset->status)->name ?? 'Unknown';
+                                $statusName = $asset->placementStatus();
                                 $statusColor = optional($asset->status)->color ?? 'gray';
                                 $ageYears = $asset->age_years ?? 0.0;
                                 $eval = $asset->replacement_evaluation;
@@ -514,7 +514,9 @@
 
                                 {{-- Assigned Holder (Exact Asset Index Pattern) --}}
                                 <td class="px-4 py-2.5 whitespace-nowrap">
-                                    @if($isCheckedOut)
+                                    @if($placement = $asset->activePlacement)
+                                        <a class="placement-link" href="{{ route('placements.show', $placement) }}">{{ $placement->site->customer->name }} / {{ $placement->site->name }}</a>
+                                    @elseif($isCheckedOut)
                                         @php $holderName = $asset->currentCheckout->checkedOutToUser->name ?? '-'; @endphp
                                         <div class="flex items-center gap-2">
                                             <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
@@ -674,6 +676,8 @@
                                                         <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
                                                         Check-in
                                                     </a>
+                                                @elseif($asset->activePlacement)
+                                                    <a class="placement-link block px-2.5 py-1.5" href="{{ route('placements.show', $asset->activePlacement) }}">View Placement</a>
                                                 @else
                                                     <a href="{{ route('assets.checkout', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors">
                                                         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>

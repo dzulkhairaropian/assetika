@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class Asset extends Model
 {
@@ -324,7 +325,10 @@ class Asset extends Model
                     $query->whereHas('status', fn ($q) => $q->whereIn('name', ['Draft']));
                     break;
                 case 'ready':
-                    $query->whereHas('status', fn ($q) => $q->whereIn('name', ['Ready to Deploy']));
+                    $query->availableForCheckout()->whereHas('status', fn ($q) => $q->whereIn('name', ['Ready to Deploy']));
+                    break;
+                case 'placed':
+                    $query->whereHas('activePlacement');
                     break;
                 case 'deployed':
                     $query->whereHas('status', fn ($q) => $q->whereIn('name', ['Deployed', 'Borrowed']));
@@ -720,7 +724,36 @@ class Asset extends Model
         }
     }
 
-    // Checkout relationships
+    // Display custody separately from the underlying equipment condition.
+    public function placementStatus(): string
+    {
+        $status = $this->status?->name ?? 'Unknown';
+
+        return $this->activePlacement && in_array($status, ['Ready to Deploy', 'Ready'], true)
+            ? 'Placed at Customer' : $status;
+    }
+
+    public function placements()
+    {
+        return $this->hasMany(AssetPlacement::class)->latest('id');
+    }
+
+    public function activePlacement()
+    {
+        return $this->hasOne(AssetPlacement::class)->active();
+    }
+
+    public function scopePlaceable($query)
+    {
+        return $query->availableForCheckout()
+            ->whereNotNull('department_id')->whereHas('department.company')
+            ->whereNull('assigned_to_user_id')->whereNull('replacement_requested_at')
+            ->whereNull('retired_at')->whereNull('sale_date')
+            ->whereHas('status', fn ($q) => $q->whereIn('name', ['Ready to Deploy', 'Ready']))
+            ->whereDoesntHave('maintenances', fn ($q) => $q->whereNull('completion_date'))
+            ->whereDoesntHave('transfers', fn ($q) => $q->where('status', 'pending'));
+    }
+
     public function currentCheckout(): BelongsTo
     {
         return $this->belongsTo(AssetCheckout::class, 'current_checkout_id');
@@ -771,7 +804,7 @@ class Asset extends Model
 
     public function isAvailable(): bool
     {
-        return ! $this->isCurrentlyCheckedOut();
+        return ! $this->isCurrentlyCheckedOut() && ! $this->activePlacement;
     }
 
     public function getCurrentAssignment()
@@ -847,7 +880,7 @@ class Asset extends Model
 
     public function scopeAvailableForCheckout($query)
     {
-        return $query->whereNull('current_checkout_id');
+        return $query->whereNull('current_checkout_id')->whereDoesntHave('activePlacement');
     }
 
     public function scopeCheckedOutToUser($query, $userId)
@@ -894,7 +927,20 @@ class Asset extends Model
 
         static::creating($generateTags);
         static::updating($generateTags);
+        static::deleting(function (Asset $asset) {
+            if ($asset->activePlacement()->exists()) {
+                throw ValidationException::withMessages(['asset_id' => 'Return the customer placement before deleting this asset.']);
+            }
+        });
         static::updating(function (Asset $asset) {
+            if ($asset->isDirty(['status_id', 'department_id', 'location_id', 'assigned_to_user_id', 'current_checkout_id', 'retired_at', 'sale_date'])
+                && $asset->activePlacement()->exists()) {
+                $asset->unsetRelation('status');
+                if (! $asset->isActiveForReplacement() || $asset->isDirty(['department_id', 'location_id'])
+                    || $asset->current_checkout_id || $asset->assigned_to_user_id) {
+                    throw ValidationException::withMessages(['asset_id' => 'Return the customer placement before moving, assigning or retiring this asset.']);
+                }
+            }
             if ($asset->replacement_requested_at && $asset->isDirty(['retired_at', 'sale_date', 'status_id'])) {
                 $asset->unsetRelation('status');
                 if (! $asset->isActiveForReplacement()) {

@@ -31,7 +31,7 @@ class AssetsExport implements FromQuery, ShouldAutoSize, WithChunkReading, WithH
         $query = Asset::with([
             'product.brand',
             'product.category',
-            'status',
+            'status', 'activePlacement',
             'assignedToUser',
             'operatingSystem',
             'department.company',
@@ -142,7 +142,7 @@ class AssetsExport implements FromQuery, ShouldAutoSize, WithChunkReading, WithH
             $asset->product?->model ?? '-',
             $asset->product?->category?->name ?? '-',
             $asset->serial_number ?? '-',
-            $asset->status?->name ?? '-',
+            $asset->placementStatus(),
             trim(($asset->department?->company?->code ?? $asset->department?->company?->name ?? '').' '.($asset->department?->name ?? '-')),
             $asset->location?->name ?? '-',
             $holder,

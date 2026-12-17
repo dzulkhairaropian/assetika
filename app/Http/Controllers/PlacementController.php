@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Asset;
+use App\Models\AssetPlacement;
+use App\Models\CustomerSite;
+use App\Models\User;
+use App\Services\PlacementService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class PlacementController extends Controller
+{
+    public function index(Request $request)
+    {
+        $tabs = ['all' => 'All', 'active' => 'Active', 'due' => 'Due Soon', 'overdue' => 'Overdue', 'returned' => 'Returned'];
+        $tab = $request->string('tab', 'all')->toString();
+        $query = AssetPlacement::query()
+            ->when($request->filled('asset_id'), fn ($q) => $q->where('asset_id', $request->integer('asset_id')))
+            ->when($request->filled('site_id'), fn ($q) => $q->where('customer_site_id', $request->integer('site_id')));
+        if ($request->filled('search')) {
+            $like = '%'.$request->string('search').'%';
+            $query->where(fn ($q) => $q->where('handover_number', 'like', $like)
+                ->orWhere('customer_pic', 'like', $like)
+                ->orWhere('return_number', 'like', $like)
+                ->orWhereHas('asset', fn ($a) => $a->where('asset_tag', 'like', $like))
+                ->orWhereHas('site', fn ($s) => $s->where('name', 'like', $like))
+                ->orWhereHas('site.customer', fn ($c) => $c->where('name', 'like', $like))
+                ->orWhereHas('internalPic', fn ($p) => $p->where('name', 'like', $like)));
+        }
+        $counts = [];
+        foreach ($tabs as $key => $label) {
+            $counts[$key] = (clone $query)->forTab($key)->count();
+        }
+        $size = $request->integer('per_page', 25);
+        $placements = $query->forTab($tab)->with(['asset', 'site.customer', 'internalPic'])
+            ->latest('placed_at')->latest('id')->paginate(in_array($size, [10, 25, 50, 100]) ? $size : 25)->withQueryString();
+
+        return view('pages.placements.index', compact('placements', 'tab', 'tabs', 'counts'));
+    }
+
+    private function options(?int $company = null)
+    {
+        return Asset::placeable()->with('department.company')
+            ->when($company, fn ($q) => $q->whereHas('department', fn ($d) => $d->where('company_id', $company)))
+            ->orderBy('asset_tag')->get()->map(fn ($a) => ['id' => $a->id, 'text' => trim($a->asset_tag.' '.$a->device_name.' ('.$a->department->company->code.')')]);
+    }
+
+    public function create(Request $request)
+    {
+        $asset = $request->filled('asset_id') ? Asset::placeable()->findOrFail($request->integer('asset_id')) : null;
+        if (! $asset) {
+            return view('pages.placements.select', ['assets' => $this->options()]);
+        }
+        $company = $asset->department->company;
+        $sites = CustomerSite::with('customer')->whereHas('customer', fn ($q) => $q->where('company_id', $company->id))
+            ->orderBy('name')->get()->map(fn ($s) => ['id' => $s->id, 'text' => $s->customer->name.' / '.$s->name]);
+        $people = User::where('company_id', $company->id)->orderBy('name')->get(['id', 'name as text']);
+
+        return view('pages.placements.create', compact('asset', 'sites', 'people', 'company'));
+    }
+
+    public function store(Request $request, PlacementService $service)
+    {
+        $data = $request->validate([
+            'asset_id' => 'required|integer',
+            'customer_site_id' => 'required|integer',
+            'internal_pic_id' => 'required|integer',
+            'customer_pic' => 'required|string|max:100',
+            'contact' => 'required|string|max:100',
+            'purpose' => ['required', Rule::in(array_keys(AssetPlacement::PURPOSES))],
+            'instrument' => 'nullable|required_if:purpose,instrument|string|max:255',
+            'placed_at' => 'required|date_format:Y-m-d|before_or_equal:today',
+            'expected_return_date' => 'nullable|required_if:purpose,temporary|date_format:Y-m-d|after_or_equal:placed_at',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        return to_route('placements.show', $service->place($data))->with('success', 'Placement recorded. Download the handover for both parties to sign.');
+    }
+
+    public function show(AssetPlacement $placement)
+    {
+        $assets = $placement->active ? $this->options($placement->company_id) : collect();
+
+        return view('pages.placements.show', compact('placement', 'assets'));
+    }
+
+    public function extend(Request $request, AssetPlacement $placement, PlacementService $service)
+    {
+        $data = $request->validate(['expected_return_date' => 'required|date_format:Y-m-d|after:today']);
+        $service->extend($placement, $data['expected_return_date']);
+
+        return back()->with('success', 'Return date updated. The original handover is unchanged.');
+    }
+
+    public function close(Request $request, AssetPlacement $placement, PlacementService $service)
+    {
+        $data = $request->validate([
+            'returned_at' => 'required|date_format:Y-m-d|before_or_equal:today|after_or_equal:'.$placement->placed_at->toDateString(),
+            'return_condition' => 'required|string|max:300',
+            'replacement_asset_id' => 'nullable|integer',
+        ]);
+        $result = $service->close($placement, $data);
+
+        return to_route('placements.show', $result)->with('success', $result->active
+            ? 'Original unit returned. A new handover is ready for the replacement unit.'
+            : 'Return recorded. The return document is ready.');
+    }
+
+    public function document(AssetPlacement $placement, string $kind)
+    {
+        $return = $kind === 'return';
+        $number = $return ? $placement->return_number : $placement->handover_number;
+        abort_unless($number, 404);
+
+        return Pdf::loadView('pdf.customer-handover', compact('placement', 'return', 'number'))
+            ->setPaper('a4')->download(str_replace('/', '-', $number).'.pdf');
+    }
+
+    public function upload(Request $request, AssetPlacement $placement)
+    {
+        $request->validate(['signed' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120']);
+        DB::transaction(function () use ($request, $placement) {
+            $current = AssetPlacement::lockForUpdate()->findOrFail($placement->id);
+            if ($current->signed_path) {
+                throw ValidationException::withMessages(['signed' => 'A signed handover is already on file.']);
+            }
+            $path = $request->file('signed')->store('customer-handovers', 'local');
+            if (! $path) {
+                throw ValidationException::withMessages(['signed' => 'The file could not be saved. Please retry.']);
+            }
+            $current->update(['signed_path' => $path]);
+        });
+
+        return back()->with('success', 'Signed handover saved.');
+    }
+
+    public function signed(AssetPlacement $placement)
+    {
+        abort_unless($placement->signed_path && Storage::disk('local')->exists($placement->signed_path), 404);
+
+        return Storage::disk('local')->download($placement->signed_path,
+            'Signed-'.str_replace('/', '-', $placement->handover_number).'.'.pathinfo($placement->signed_path, PATHINFO_EXTENSION));
+    }
+}
