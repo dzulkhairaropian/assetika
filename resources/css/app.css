@@ -16,35 +16,167 @@
 @custom-variant dark (&:is(.dark *));
 
 @layer components {
-  .placement-panel {
+  .placement-panel, .asset-panel {
     @apply space-y-4 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100;
   }
-  .placement-field {
+  .placement-field, .asset-field {
     @apply flex min-w-0 flex-col gap-1.5 text-xs font-medium text-gray-700 dark:text-gray-300;
   }
-  .placement-facts {
+  .placement-facts, .asset-facts {
     @apply grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2.5 border-t border-gray-100 pt-3 text-xs dark:border-gray-800;
   }
-  .placement-facts dt {
+  .placement-facts dt, .asset-facts dt {
     @apply text-gray-600 dark:text-gray-400;
   }
-  .placement-facts dd {
+  .placement-facts dd, .asset-facts dd {
     @apply text-right font-medium wrap-anywhere;
   }
-  .placement-input {
+  .placement-input, .asset-input {
     @apply min-h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100;
   }
-  .placement-action, .placement-primary {
+  .placement-action, .placement-primary, .asset-action, .asset-primary {
     @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500;
   }
-  .placement-action {
+  .placement-action, .asset-action {
     @apply border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800;
   }
-  .placement-primary {
+  .placement-primary, .asset-primary {
     @apply border-transparent bg-brand-600 text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .placement-link {
+  .placement-link, .asset-link {
     @apply cursor-pointer text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300;
+  }
+
+  .asset-surface {
+    @apply min-w-0 rounded-xl border border-gray-200 bg-white text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200;
+  }
+  .asset-heading {
+    @apply flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white;
+  }
+  .asset-heading svg {
+    @apply size-4 shrink-0 text-brand-600 dark:text-brand-400;
+  }
+  .asset-tabs {
+    @apply relative flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-gray-100 p-1 dark:bg-gray-950;
+    scrollbar-width: thin;
+  }
+  .asset-tabs > :is(a, button) {
+    @apply inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-gray-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:text-brand-300;
+  }
+  .asset-tabs > :is([aria-current="page"], [aria-pressed="true"]) {
+    @apply bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white;
+  }
+  .asset-select {
+    @apply size-4 cursor-pointer rounded border-gray-300 text-brand-600 accent-brand-600 focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-gray-600;
+  }
+  .asset-grid {
+    @apply block w-full text-left text-xs text-gray-700 lg:table dark:text-gray-300;
+  }
+  .asset-grid > thead {
+    @apply hidden border-y border-gray-200 bg-gray-50 lg:table-header-group dark:border-gray-800 dark:bg-gray-950;
+  }
+  .asset-grid > thead th {
+    @apply whitespace-nowrap px-1.5 py-3 font-semibold xl:px-2 2xl:px-3;
+  }
+  .asset-grid > tbody {
+    @apply block divide-y divide-gray-100 border-t border-gray-100 lg:table-row-group lg:border-none dark:divide-gray-800 dark:border-gray-800;
+  }
+  .asset-grid > tbody > tr:not(.empty-row) {
+    @apply relative grid grid-cols-2 items-start gap-x-3 gap-y-3 p-4 hover:bg-gray-50 lg:table-row dark:hover:bg-white/5;
+  }
+  .asset-grid > tbody > tr[aria-selected="true"] {
+    @apply bg-brand-50 dark:bg-brand-500/10;
+  }
+  .asset-grid > tbody > tr > td {
+    @apply min-w-0 lg:px-1.5 lg:py-2 xl:px-2 2xl:px-3;
+  }
+  .asset-grid .asset-controls {
+    @apply text-right lg:sticky lg:right-0 lg:bg-white lg:dark:bg-gray-900;
+  }
+  .asset-grid > tbody > tr[aria-selected="true"] .asset-controls {
+    @apply lg:bg-brand-50 dark:lg:bg-gray-800;
+  }
+  @media (64rem <= width < 80rem) {
+    .asset-grid > thead th {
+      @apply whitespace-normal;
+    }
+    .asset-grid .asset-controls {
+      @apply shadow-[-3px_0_6px_-4px_rgba(16,24,40,0.25)];
+    }
+  }
+  .asset-grid th.asset-controls {
+    @apply z-10 bg-gray-50 dark:bg-gray-950;
+  }
+  .asset-grid td.asset-controls:has([aria-expanded="true"]) {
+    @apply z-30;
+  }
+  .asset-grid .asset-pick {
+    @apply lg:px-0;
+  }
+  .asset-grid .asset-pick label {
+    @apply mx-auto;
+  }
+  .asset-form {
+    @apply grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_310px] xl:grid-cols-[minmax(0,1fr)_340px];
+  }
+  .asset-form :is(input, select, textarea) {
+    @apply min-w-0;
+  }
+  .asset-form :is(.asset-panel, .asset-panel > div, .asset-panel .grid > div) {
+    @apply min-w-0;
+  }
+  .asset-form .asset-input:disabled, .asset-form .asset-input[readonly] {
+    @apply bg-gray-50 text-gray-600 dark:bg-gray-950 dark:text-gray-400;
+  }
+  .asset-form :is(input, button, div.cursor-pointer).h-9 {
+    @apply min-h-10;
+  }
+  .asset-form label, .asset-form .asset-field {
+    @apply text-xs font-medium text-gray-700 dark:text-gray-300;
+  }
+  .asset-form .flatpickr-wrapper {
+    @apply block w-full;
+  }
+  @media (width < 64rem) {
+    .asset-grid > tbody > tr > td {
+      @apply whitespace-normal wrap-anywhere;
+    }
+    .asset-grid [data-label]::before {
+      content: attr(data-label);
+      @apply mb-1 block text-xs font-medium text-gray-600;
+    }
+    .dark .asset-grid [data-label]::before {
+      @apply text-gray-300;
+    }
+    .asset-grid :is(.asset-identity, .asset-wide, .asset-controls) {
+      @apply col-span-full;
+    }
+    .asset-grid .asset-identity {
+      @apply row-start-1 border-b border-gray-100 pb-2 dark:border-gray-800;
+    }
+    .asset-grid .asset-pick {
+      @apply absolute top-3 left-3 flex size-10 items-center justify-center;
+    }
+    .asset-grid .asset-pick + .asset-identity {
+      @apply min-h-11 pr-12 pl-11;
+    }
+    .asset-grid .asset-row-menu {
+      @apply absolute top-3 right-3;
+    }
+    .asset-grid .asset-controls > div {
+      @apply flex-wrap;
+    }
+    .asset-grid .empty-row, .asset-grid .empty-row td {
+      @apply block w-full;
+    }
+    .asset-grid .asset-wide :is(.line-clamp-1, .line-clamp-2) {
+      @apply line-clamp-none;
+    }
+  }
+  @media (pointer: coarse) {
+    .asset-action, .asset-primary, .asset-tabs > :is(a, button), .asset-input {
+      @apply min-h-11;
+    }
   }
 }
 
@@ -984,6 +1116,28 @@ pre[class*='language-'] {
     margin-right: -60px !important;
   }
 }
+
+/* Keep the calendar inside its field, including narrow procurement panels. */
+.asset-form .custom-datepicker .flatpickr-calendar.static {
+  width: min(100%, 22rem) !important;
+  margin-right: 0 !important;
+  padding-inline: 0.5rem !important;
+}
+.asset-form .flatpickr-calendar :is(.flatpickr-innerContainer, .flatpickr-rContainer, .flatpickr-days, .dayContainer) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.asset-form .flatpickr-calendar .flatpickr-day {
+  max-width: calc(100% / 7);
+}
+.asset-form .flatpickr-months .flatpickr-prev-month {
+  left: 0.75rem !important;
+}
+.asset-form .flatpickr-months .flatpickr-next-month {
+  right: 0.75rem !important;
+}
+
 /* Authentication follows the TailAdmin typography without changing dashboard fonts. */
 .auth-shell {
   font-family: 'Outfit', sans-serif;

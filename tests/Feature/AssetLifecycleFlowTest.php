@@ -54,6 +54,49 @@ beforeEach(function () {
     TicketStatus::firstOrCreate(['name' => 'Resolved', 'code' => 'RESOLVED'], ['is_closed' => true]);
 });
 
+test('inventory keeps selection data intact and carries filters across tabs and mobile sorting', function () {
+    $asset = Asset::create([
+        'asset_tag' => 'ACM/NB/260101/003',
+        'serial_number' => 'SN-"Q" & 01',
+        'product_id' => $this->product->id,
+        'department_id' => $this->dept->id,
+        'location_id' => $this->location->id,
+        'status_id' => $this->statusReady->id,
+    ]);
+
+    $query = ['search' => 'ACM', 'department_id' => [$this->dept->id], 'per_page' => 25];
+    $response = $this->get(route('assets.index', $query + ['page' => 1]))->assertOk()
+        ->assertSee('Actions for '.$asset->asset_tag)
+        ->assertSee('Select '.$asset->asset_tag)
+        ->assertSee(route('assets.index', $query + ['tab' => 'today']))
+        ->assertSee(route('assets.index', ['sort_by' => 'asset_tag', 'sort_dir' => 'desc'] + $query));
+
+    preg_match('/data-asset="([^"]+)"/', $response->getContent(), $attributes);
+    $item = json_decode(html_entity_decode($attributes[1]), true, flags: JSON_THROW_ON_ERROR);
+    expect($item)->toMatchArray(['id' => $asset->id, 'tag' => $asset->asset_tag, 'sn' => $asset->serial_number]);
+});
+
+test('asset forms preserve save options and display hardware context before confirmation', function () {
+    $asset = Asset::create([
+        'asset_tag' => 'ACM/NB/260101/004',
+        'serial_number' => 'SN-004',
+        'product_id' => $this->product->id,
+        'department_id' => $this->dept->id,
+        'location_id' => $this->location->id,
+        'status_id' => $this->statusReady->id,
+    ]);
+
+    $this->get(route('assets.create'))->assertOk()
+        ->assertSeeInOrder(['Purchase Date', 'Save Asset', 'Save & Add Another', 'Save as Draft']);
+    $this->get(route('assets.edit', $asset))->assertOk()
+        ->assertSeeInOrder(['SN-004', 'Purchase Date', 'Update Asset', 'Save as Draft']);
+    $this->get(route('assets.bulk-checkout', ['ids' => [$asset->id]]))->assertOk()->assertSee($asset->asset_tag);
+    foreach (['assets.checkout', 'assets.maintenance'] as $route) {
+        $this->get(route($route, $asset))->assertOk()
+            ->assertSeeInOrder([$asset->asset_tag, 'SN-004', $this->company->name, 'Confirmation']);
+    }
+});
+
 test('asset lifecycle flow handles ready -> broken -> maintenance -> successful completion and blocks checkout while broken or in service', function () {
     $asset = Asset::create([
         'asset_tag' => 'ACM/NB/260101/001',
@@ -291,6 +334,8 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     ])->assertRedirect(route('assets.show', $asset));
 
     $checkout = $asset->fresh()->currentCheckout;
+    $this->get(route('assets.checkin', $asset))->assertOk()
+        ->assertSee('Current Assignment')->assertSee($holder->name)->assertSee('Return due');
     $checkoutLoanResponse = $this->get(route('assets.loan-form.checkout', [$asset, $checkout]));
     $checkoutLoanResponse->assertOk();
     $checkoutLoanResponse->assertHeader('content-type', 'application/pdf');

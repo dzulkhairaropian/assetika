@@ -1,25 +1,16 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Create Asset Transfer'])
 
 @section('content')
     <div class="space-y-4">
-        <x-common.page-breadcrumb pageTitle="Create Asset Transfer" :items="[['label' => 'Asset Transfers', 'url' => route('asset-transfers.index')], ['label' => 'Create']]" />
-
-        <div class="-mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Submit a transfer request to relocate an asset to another company, department, or office.
-            </p>
+        <x-assets.page-header heading="Create Asset Transfer"
+            description="Request a move to another company, department or office."
+            :items="[['label' => 'Asset Transfers', 'url' => route('asset-transfers.index')]]" :navigation="true">
             <a href="{{ route('asset-transfers.index') }}"
-               class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
+               class="asset-link inline-flex min-h-9 items-center gap-1.5">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
                 Back to Transfers
             </a>
-        </div>
-
-        @include('pages.assets.partials.section-nav')
-
-        @if(session('error'))
-            <x-ui.alert variant="danger" message="{{ session('error') }}" />
-        @endif
+        </x-assets.page-header>
 
         @php
             $assetOptions = array_merge(
@@ -37,7 +28,7 @@
             ]))->values();
         @endphp
 
-        <form action="{{ route('asset-transfers.store') }}" method="POST" class="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_360px]"
+        <form action="{{ route('asset-transfers.store') }}" method="POST" class="asset-form"
               x-data="{
                   companyId: @js((string) old('to_company_id', '')),
                   departmentId: @js((string) old('to_department_id', '')),
@@ -50,21 +41,14 @@
             {{-- Main Form Column --}}
             <div class="space-y-4">
                 {{-- Card: Transfer Scope & Destination --}}
-                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:p-5 shadow-sm">
-                    <div class="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
-                        <div class="flex items-center gap-2.5">
-                            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
-                                <i data-lucide="arrow-right-left" class="w-4 h-4"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-sm font-bold text-gray-900 dark:text-white">Relocation Routing</h3>
-                                <p class="text-[11px] text-gray-400">Select target hardware and choose destination entity</p>
-                            </div>
-                        </div>
+                <div class="asset-panel">
+                    <div class="space-y-1 border-b border-gray-100 pb-3 dark:border-gray-800">
+                        <h2 class="asset-heading"><i data-lucide="arrow-right-left" class="size-4" aria-hidden="true"></i>Relocation Routing</h2>
+                        <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">Select target hardware and choose destination entity</p>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-x-6 gap-y-3 lg:grid-cols-2">
-                        <div class="lg:col-span-2">
+                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                        <div class="sm:col-span-2 lg:col-span-1 xl:col-span-2">
                             <x-form.searchable-select
                                 name="asset_id"
                                 label="Asset to Transfer"
@@ -76,10 +60,10 @@
                             @error('asset_id') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
 
-                        <div class="lg:col-span-2">
-                            <label for="to_company_id" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Destination Company <span class="text-error-500" aria-hidden="true">*</span></label>
+                        <div class="sm:col-span-2 lg:col-span-1 xl:col-span-2">
+                            <label for="to_company_id" class="asset-field mb-1.5 block">Destination Company <span class="text-error-500" aria-hidden="true">*</span></label>
                             <select id="to_company_id" name="to_company_id" x-model="companyId" @change="departmentId = ''; locationId = ''" required
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-800 dark:bg-gray-950 dark:text-white">
+                                    class="asset-input">
                                 <option value="">Select company</option>
                                 @foreach($companies as $company)
                                     <option value="{{ $company->id }}">{{ $company->name }} ({{ $company->code }})</option>
@@ -89,9 +73,9 @@
                         </div>
 
                         <div>
-                            <label for="to_department_id" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Destination Department</label>
+                            <label for="to_department_id" class="asset-field mb-1.5 block">Destination Department</label>
                             <select id="to_department_id" name="to_department_id" x-model="departmentId" :disabled="!companyId"
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-950 dark:text-white">
+                                    class="asset-input">
                                 <option value="">Unassigned</option>
                                 <template x-for="department in departments.filter(item => item.company_id === companyId)" :key="department.id">
                                     <option :value="department.id" x-text="department.name"></option>
@@ -101,9 +85,9 @@
                         </div>
 
                         <div>
-                            <label for="to_location_id" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">Destination Location</label>
+                            <label for="to_location_id" class="asset-field mb-1.5 block">Destination Location</label>
                             <select id="to_location_id" name="to_location_id" x-model="locationId" :disabled="!companyId"
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50 dark:border-gray-800 dark:bg-gray-950 dark:text-white">
+                                    class="asset-input">
                                 <option value="">Unassigned</option>
                                 <template x-for="location in locations.filter(item => item.company_id === companyId)" :key="location.id">
                                     <option :value="location.id" x-text="location.name"></option>
@@ -112,12 +96,12 @@
                             @error('to_location_id') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
 
-                        <div class="lg:col-span-2">
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                        <div class="sm:col-span-2 lg:col-span-1 xl:col-span-2">
+                            <label class="asset-field mb-1.5 block" for="asset-reason">
                                 Justification / Reason for Transfer
                             </label>
-                            <textarea name="reason" rows="3" placeholder="Reason for inter-company, project, or organizational relocation..."
-                                class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition">{{ old('reason') }}</textarea>
+                            <textarea id="asset-reason" name="reason" rows="3" placeholder="Reason for inter-company, project, or organizational relocation..."
+                                class="asset-input">{{ old('reason') }}</textarea>
                             @error('reason') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
                     </div>
@@ -125,31 +109,7 @@
             </div>
 
             {{-- Sidebar Column: Action & Help --}}
-            <div class="space-y-6 xl:sticky xl:top-20">
-                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
-                    <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="send" class="w-4 h-4 text-brand-500"></i>
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white">Submission</h3>
-                        </div>
-                        <span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
-                            Needs Approval
-                        </span>
-                    </div>
-
-                    <div class="space-y-2.5">
-                        <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-brand-500/20 hover:bg-brand-600 active:scale-[0.98] transition">
-                            <i data-lucide="check" class="w-4 h-4"></i>
-                            Submit Transfer Request
-                        </button>
-
-                        <a href="{{ route('asset-transfers.index') }}" class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
-                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            <span>Cancel</span>
-                        </a>
-                    </div>
-                </div>
-
+            <div class="min-w-0 space-y-4">
                 {{-- Policy Notice Card --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-4 text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 space-y-2 shadow-sm">
                     <div class="flex items-center gap-2 font-semibold text-gray-800 dark:text-gray-200">
@@ -160,6 +120,30 @@
                         Submitted transfers remain in <strong>Pending</strong> state until approved by an IT Administrator or department head.
                     </p>
                     <p class="text-[11px] leading-relaxed">An unassigned destination department or location clears the asset's current value when approved.</p>
+                </div>
+
+                <div class="asset-panel">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4 text-brand-500"></i>
+                            <h2 class="asset-heading">Submission</h2>
+                        </div>
+                        <span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+                            Needs Approval
+                        </span>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <button type="submit" class="asset-primary w-full">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            Submit Transfer Request
+                        </button>
+
+                        <a href="{{ route('asset-transfers.index') }}" class="asset-action w-full">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            <span>Cancel</span>
+                        </a>
+                    </div>
                 </div>
             </div>
         </form>

@@ -1,84 +1,65 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Edit IT Asset'])
 
 @section('content')
     <div class="space-y-4">
-        <x-common.page-breadcrumb pageTitle="Edit IT Asset" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => 'Edit']]" />
+        <x-assets.page-header heading="Edit IT Asset"
+            description="Update specifications, assignment, lifecycle status and financial records for {{ $asset->asset_tag }}."
+            :items="[['label' => 'IT Assets', 'url' => route('assets.index')]]">
+            <a href="{{ route('assets.show', $asset) }}"
+               class="asset-link inline-flex min-h-9 items-center gap-1.5">
+                <i data-lucide="eye" class="w-3.5 h-3.5 text-gray-400"></i>
+                View Asset
+            </a>
+            <a href="{{ route('assets.index') }}"
+               class="asset-link inline-flex min-h-9 items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                Back to Inventory
+            </a>
+        </x-assets.page-header>
 
-        <div class="-mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Update specifications, assignment, lifecycle status, or financial records for asset <strong class="font-mono text-gray-900 dark:text-white">{{ $asset->asset_tag }}</strong>.
-            </p>
-            <div class="flex items-center gap-2">
-                <a href="{{ route('assets.show', $asset) }}"
-                   class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
-                    <i data-lucide="eye" class="w-3.5 h-3.5 text-gray-400"></i>
-                    View Asset
-                </a>
-                <a href="{{ route('assets.index') }}"
-                   class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
-                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-                    Back to Inventory
-                </a>
-            </div>
-        </div>
-
-        @if(session('success'))
-            <x-ui.alert variant="success" message="{{ session('success') }}" />
-        @endif
-        @if(session('error'))
-            <x-ui.alert variant="error" message="{{ session('error') }}" />
-        @endif
-
-        <form action="{{ route('assets.update', $asset) }}" method="POST" class="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_360px]">
+        <form action="{{ route('assets.update', $asset) }}" method="POST" class="asset-form">
             @csrf
             @method('PUT')
 
             {{-- Left Column: Core Cards --}}
             <div class="space-y-4">
                 {{-- Card 1: Identification & Assignment --}}
-                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:p-5 shadow-sm">
-                    <div class="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
-                        <div class="flex items-center gap-2.5">
-                            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
-                                <i data-lucide="tag" class="w-4 h-4"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-sm font-bold text-gray-900 dark:text-white">Identification & Assignment</h3>
-                                <p class="text-[11px] text-gray-400">Hardware model, serial number, and organizational placement</p>
-                            </div>
-                        </div>
+                <div class="asset-panel">
+                    <div class="space-y-1 border-b border-gray-100 pb-3 dark:border-gray-800">
+                        <h2 class="asset-heading"><i data-lucide="tag" class="size-4" aria-hidden="true"></i>Identification & Assignment</h2>
+                        <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">Hardware model, serial number, and organizational placement</p>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-x-6 gap-y-3 lg:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                         <div>
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                            <label class="asset-field mb-1.5 block">
                                 Asset Tag
                             </label>
                             @if($asset->status && $asset->status->name === 'Draft')
                                 <input type="text" name="asset_tag" value="{{ old('asset_tag', $asset->asset_tag) }}" placeholder="Generate automatically if empty"
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs font-mono text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                                    class="asset-input font-mono placeholder:font-sans" />
                             @else
                                 <input type="text" value="{{ $asset->asset_tag }}" disabled
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-mono text-gray-400 dark:border-gray-800 dark:bg-white/[0.03]" />
+                                    class="asset-input font-mono placeholder:font-sans" />
                             @endif
-                            <p class="mt-1 text-[11px] text-gray-400 italic">Generated automatically if left empty</p>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 italic">Generated automatically if left empty</p>
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                            <label class="asset-field mb-1.5 block">
                                 Device Hostname
                             </label>
                             @if($asset->status && $asset->status->name === 'Draft')
                                 <input type="text" name="device_name" value="{{ old('device_name', $asset->device_name) }}" placeholder="Generate automatically if empty"
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                                    class="asset-input" />
                             @else
                                 <input type="text" value="{{ $asset->device_name }}" disabled
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-400 dark:border-gray-800 dark:bg-white/[0.03]" />
+                                    class="asset-input" />
                             @endif
-                            <p class="mt-1 text-[11px] text-gray-400 italic">Generated automatically if left empty</p>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 italic">Generated automatically if left empty</p>
                         </div>
 
-                        <div class="lg:col-span-2">
+                        <div class="sm:col-span-2 lg:col-span-1 xl:col-span-2">
                             <x-form.searchable-select name="product_id" label="Product Model" :options="$productOpts" :selected="old('product_id', $asset->product_id)" placeholder="Select Product Model" required="true" />
                             @error('product_id') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
@@ -89,13 +70,13 @@
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                            <label class="asset-field mb-1.5 block" for="asset-serial_number">
                                 Serial Number (S/N) <span class="text-error-500">*</span>
                             </label>
                             <div class="flex items-center gap-1.5">
-                                <input type="text" name="serial_number" value="{{ old('serial_number', $asset->serial_number) }}" placeholder="Enter serial number" required
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs font-mono text-gray-800 placeholder:font-sans focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
-                                <button type="button" onclick="generateSN()" title="Generate Random Serial Number" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 shadow-sm transition hover:bg-gray-50 hover:text-brand-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
+                                <input type="text" id="asset-serial_number" name="serial_number" value="{{ old('serial_number', $asset->serial_number) }}" placeholder="Enter serial number" required
+                                    class="asset-input font-mono placeholder:font-sans" />
+                                <button type="button" onclick="generateSN()" title="Generate Random Serial Number" class="asset-action w-10 shrink-0 px-0">
                                     <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
@@ -113,11 +94,11 @@
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                            <label class="asset-field mb-1.5 block" for="asset-user_name">
                                 Assigned User Name (Holder)
                             </label>
-                            <input type="text" name="user_name" value="{{ old('user_name', $asset->user_name) }}" placeholder="e.g. Grace Ega / IT Staff"
-                                class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                            <input type="text" id="asset-user_name" name="user_name" value="{{ old('user_name', $asset->user_name) }}" placeholder="e.g. Grace Ega / IT Staff"
+                                class="asset-input" />
                             @error('user_name') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
 
@@ -135,20 +116,13 @@
                 </div>
 
                 {{-- Card 2: Technical Specifications & Licenses --}}
-                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:p-5 shadow-sm">
-                    <div class="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
-                        <div class="flex items-center gap-2.5">
-                            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
-                                <i data-lucide="cpu" class="w-4 h-4"></i>
-                            </div>
-                            <div>
-                                <h3 class="text-sm font-bold text-gray-900 dark:text-white">Technical Specs & Software</h3>
-                                <p class="text-[11px] text-gray-400">Hardware configuration, installed OS, and license keys</p>
-                            </div>
-                        </div>
+                <div class="asset-panel">
+                    <div class="space-y-1 border-b border-gray-100 pb-3 dark:border-gray-800">
+                        <h2 class="asset-heading"><i data-lucide="cpu" class="size-4" aria-hidden="true"></i>Technical Specs & Software</h2>
+                        <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">Hardware configuration, installed OS, and license keys</p>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-x-6 gap-y-3 lg:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                         <div>
                             <x-form.searchable-select name="operating_system_id" label="Operating System" :options="$osOpts" :selected="old('operating_system_id', $asset->operating_system_id)" placeholder="Select OS" />
                             @error('operating_system_id') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
@@ -160,7 +134,7 @@
                         </div>
 
                         <div>
-                            <label for="license_windows" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                            <label for="license_windows" class="asset-field mb-1.5 block">
                                 Windows License Key
                             </label>
                             <x-product-key :editable="true" name="license_windows" label="Windows license key" :value="old('license_windows', $asset->license_windows)" />
@@ -168,33 +142,33 @@
                         </div>
 
                         <div>
-                            <label for="license_office" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                            <label for="license_office" class="asset-field mb-1.5 block">
                                 Office License Key
                             </label>
                             <x-product-key :editable="true" name="license_office" label="Office license key" :value="old('license_office', $asset->license_office)" placeholder="Enter Office license or account" />
                             @error('license_office') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
 
-                        <div class="lg:col-span-2">
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                        <div class="sm:col-span-2 lg:col-span-1 xl:col-span-2">
+                            <label class="asset-field mb-1.5 block" for="asset-specification">
                                 Specification Summary
                             </label>
-                            <textarea name="specification" rows="3" placeholder="e.g. Intel Core i5-1135G7, 16GB DDR4 RAM, 512GB NVMe SSD, 14 inch FHD Display"
-                                class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition">{{ old('specification', $asset->specification) }}</textarea>
+                            <textarea id="asset-specification" name="specification" rows="3" placeholder="e.g. Intel Core i5-1135G7, 16GB DDR4 RAM, 512GB NVMe SSD, 14 inch FHD Display"
+                                class="asset-input">{{ old('specification', $asset->specification) }}</textarea>
                             @error('specification') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
 
-                        <div class="lg:col-span-2">
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                        <div class="sm:col-span-2 lg:col-span-1 xl:col-span-2">
+                            <label class="asset-field mb-1.5 block" for="asset-accessories">
                                 Included Accessories
                             </label>
-                            <input type="text" name="accessories" value="{{ old('accessories', $asset->accessories) }}" placeholder="e.g. 65W USB-C Adapter, Laptop Bag, Wireless Mouse"
-                                class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                            <input type="text" id="asset-accessories" name="accessories" value="{{ old('accessories', $asset->accessories) }}" placeholder="e.g. 65W USB-C Adapter, Laptop Bag, Wireless Mouse"
+                                class="asset-input" />
                             @error('accessories') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
 
                         {{-- Stripped Condition Notice --}}
-                        <div class="lg:col-span-2 rounded-xl border border-amber-200/70 bg-amber-50/50 p-3.5 dark:border-amber-900/30 dark:bg-amber-950/20">
+                        <div class="sm:col-span-2 lg:col-span-1 xl:col-span-2 rounded-xl border border-amber-200/70 bg-amber-50/50 p-3.5 dark:border-amber-900/30 dark:bg-amber-950/20">
                             <label class="flex items-start gap-2.5 cursor-pointer">
                                 <input type="checkbox" name="is_components_stripped" value="1" {{ old('is_components_stripped', $asset->is_components_stripped) ? 'checked' : '' }}
                                     class="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900">
@@ -208,53 +182,24 @@
                 </div>
 
                 {{-- Card 3: Additional Notes --}}
-                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:p-5 shadow-sm">
-                    <div class="mb-3 flex items-center gap-2">
+                <div class="asset-panel">
+                    <div class="flex items-center gap-2">
                         <i data-lucide="file-text" class="w-4 h-4 text-gray-400"></i>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">Internal Remarks / Notes</h3>
+                        <h2 class="asset-heading">Internal Remarks / Notes</h2>
                     </div>
-                    <textarea name="notes" rows="3" placeholder="Optional internal notes, condition remarks, or purchase background..."
-                        class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition">{{ old('notes', $asset->notes) }}</textarea>
+                    <textarea aria-label="Internal remarks and notes" name="notes" rows="3" placeholder="Optional internal notes, condition remarks, or purchase background..."
+                        class="asset-input">{{ old('notes', $asset->notes) }}</textarea>
                     @error('notes') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                 </div>
             </div>
 
             {{-- Right Column: Actions & Financials --}}
-            <div class="space-y-6 xl:sticky xl:top-20">
-                {{-- Action Card (Primary on Top) --}}
-                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
-                    <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="save" class="w-4 h-4 text-brand-500"></i>
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white">Form Actions</h3>
-                        </div>
-                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
-                            Editing
-                        </span>
-                    </div>
-
-                    <div class="space-y-2.5">
-                        <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-brand-500/20 hover:bg-brand-600 active:scale-[0.98] transition">
-                            <i data-lucide="check" class="w-4 h-4"></i>
-                            Update Asset
-                        </button>
-
-                        <button type="submit" name="is_draft" value="1" formnovalidate class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
-                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-gray-400"></i>
-                            Save as Draft
-                        </button>
-
-                        <a href="{{ route('assets.index') }}" class="inline-flex w-full items-center justify-center rounded-lg border border-transparent px-4 py-2 text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white transition">
-                            Cancel
-                        </a>
-                    </div>
-                </div>
-
+            <div class="min-w-0 space-y-4">
                 {{-- Financial & Valuation Card --}}
-                <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
-                    <div class="mb-4 flex items-center gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
+                <div class="asset-panel">
+                    <div class="flex items-center gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
                         <i data-lucide="dollar-sign" class="w-4 h-4 text-emerald-500"></i>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white">Procurement & Value</h3>
+                        <h2 class="asset-heading">Procurement & Value</h2>
                     </div>
 
                     <div class="space-y-4">
@@ -270,13 +215,13 @@
                         </div>
 
                         <div>
-                            <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                            <label class="asset-field mb-1.5 block" for="asset-purchase_cost">
                                 Purchase Cost
                             </label>
                             <div class="relative">
                                 <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">Rp</span>
-                                <input type="number" step="0.01" name="purchase_cost" value="{{ old('purchase_cost', $asset->purchase_cost) }}" placeholder="0.00"
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-3 text-xs font-mono text-gray-800 placeholder:font-sans focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                                <input type="number" step="0.01" id="asset-purchase_cost" name="purchase_cost" value="{{ old('purchase_cost', $asset->purchase_cost) }}" placeholder="0.00"
+                                    class="asset-input pl-9 font-mono placeholder:font-sans" />
                             </div>
                             @error('purchase_cost') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
                         </div>
@@ -315,23 +260,52 @@
 
                             <div x-show="open" x-transition class="mt-3 space-y-3 pt-1">
                                 <div>
-                                    <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Sale Price</label>
+                                    <label class="asset-field mb-1.5 block" for="asset-sale_price">Sale Price</label>
                                     <div class="relative">
                                         <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">Rp</span>
-                                        <input type="number" step="0.01" name="sale_price" value="{{ old('sale_price', $asset->sale_price) }}" placeholder="0.00"
-                                            class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-3 text-xs font-mono text-gray-800 placeholder:font-sans focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                                        <input type="number" step="0.01" id="asset-sale_price" name="sale_price" value="{{ old('sale_price', $asset->sale_price) }}" placeholder="0.00"
+                                            class="asset-input pl-9 font-mono placeholder:font-sans" />
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Buyer Name</label>
-                                    <input type="text" name="buyer_name" value="{{ old('buyer_name', $asset->buyer_name) }}" placeholder="e.g. PT Buyer"
-                                        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                                    <label class="asset-field mb-1.5 block" for="asset-buyer_name">Buyer Name</label>
+                                    <input type="text" id="asset-buyer_name" name="buyer_name" value="{{ old('buyer_name', $asset->buyer_name) }}" placeholder="e.g. PT Buyer"
+                                        class="asset-input" />
                                 </div>
                                 <div>
                                     <x-form.date-picker id="sale_date" name="sale_date" label="Sale Date" placeholder="Select sale date" defaultDate="{{ old('sale_date', $asset->sale_date?->format('Y-m-d')) }}" />
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                {{-- Action Card --}}
+                <div class="asset-panel">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="save" class="w-4 h-4 text-brand-500"></i>
+                            <h2 class="asset-heading">Form Actions</h2>
+                        </div>
+                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+                            Editing
+                        </span>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <button type="submit" class="asset-primary w-full">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            Update Asset
+                        </button>
+
+                        <button type="submit" name="is_draft" value="1" formnovalidate class="asset-action w-full">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-gray-400"></i>
+                            Save as Draft
+                        </button>
+
+                        <a href="{{ route('assets.index') }}" class="asset-action w-full">
+                            Cancel
+                        </a>
                     </div>
                 </div>
             </div>

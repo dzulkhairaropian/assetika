@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Hardware Replacement Planner'])
 
 @section('content')
     @php
@@ -93,24 +93,9 @@
             document.body.removeChild(form);
         }
     }">
-        <x-common.page-breadcrumb pageTitle="Hardware Replacement Planner" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => 'Replacement Planner']]" />
-
-        <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
-            Review manual requests and assets flagged by age, failures, repairs, or tickets, then swap from available stock.
-        </p>
-
-        @include('pages.assets.partials.section-nav')
-
-        @if(session('success'))
-            <x-ui.alert variant="success" message="{{ session('success') }}" />
-        @endif
-        @if(session('error'))
-            <x-ui.alert variant="error" message="{{ session('error') }}" />
-        @endif
-        @if($errors->any())
-            <x-ui.alert variant="error" message="{{ $errors->first() }}" />
-        @endif
-
+        <x-assets.page-header heading="Hardware Replacement Planner"
+            description="Review manual requests, upcoming replacements, failures, repairs and tickets. Swap devices from available stock."
+            :items="[['label' => 'IT Assets', 'url' => route('assets.index')]]" :navigation="true" />
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
             <i data-lucide="package-check" class="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
             <span><strong class="tabular-nums text-gray-900 dark:text-white">{{ number_format($replacementStockOptions->count()) }}</strong> ready replacement units</span>
@@ -134,7 +119,7 @@
             x-transition:leave="transition ease-in duration-150"
             x-transition:leave-start="opacity-100 translate-y-0"
             x-transition:leave-end="opacity-0 translate-y-2"
-            class="sticky top-20 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50/95 p-3.5 shadow-lg backdrop-blur dark:border-brand-900/50 dark:bg-brand-950/90"
+            class="sticky top-20 z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50/95 p-3.5 shadow-lg backdrop-blur dark:border-brand-900/50 dark:bg-brand-950/90"
             style="display: none;">
             <div class="flex items-center gap-2.5">
                 <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500 text-white">
@@ -158,191 +143,94 @@
         </div>
 
         {{-- Main Table Container --}}
-        <div class="overflow-hidden xl:overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-            {{-- Card Header: Device Tabs + Filters Toolbar --}}
-            <div class="space-y-3 border-b border-gray-100 p-4 dark:border-gray-800 sm:p-4"
-                 x-data="{ alertsOpen: @js($errors->hasAny(['category_id', 'useful_life_years', 'replacement_notice_months'])) }"
-                 @keydown.escape="if (alertsOpen) { alertsOpen = false; $refs.alertToggle.focus() }">
-                @php
-                    $currentTab = $tab;
-                    $tabs = [
-                        ['key' => null,         'label' => 'All Eligible',       'count' => $replacementSummary['total'],      'icon' => 'layers',        'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
-                        ['key' => 'due_soon',   'label' => 'Due Soon',           'count' => $replacementSummary['due_soon'],   'icon' => 'bell',          'badge' => 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'],
-                        ['key' => 'manual',     'label' => 'Manual Review',      'count' => $replacementSummary['manual'],     'icon' => 'list-plus',     'badge' => 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'],
-                        ['key' => 'user_needs', 'label' => 'User Needs Swap',    'count' => $replacementSummary['user_needs'], 'icon' => 'user-check',    'badge' => 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'],
-                        ['key' => 'troubled',   'label' => 'Troubled / Broken',  'count' => $replacementSummary['troubled'],   'icon' => 'wrench',        'badge' => 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400'],
-                        ['key' => 'critical',   'label' => 'Critical',           'count' => $replacementSummary['critical'],   'icon' => 'alert-circle',  'badge' => 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500'],
-                        ['key' => 'high',       'label' => 'High',               'count' => $replacementSummary['high'],       'icon' => 'clock',         'badge' => 'bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-500'],
-                        ['key' => 'deployed',   'label' => 'Deployed',           'count' => $replacementSummary['deployed'],   'icon' => 'monitor',       'badge' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'],
-                        ['key' => 'ready',      'label' => 'Ready to Deploy',    'count' => $replacementSummary['ready'],      'icon' => 'circle-check',  'badge' => 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500'],
-                        ['key' => 'retired',    'label' => 'Retired',            'count' => $replacementSummary['retired'],    'icon' => 'trash-2',       'badge' => 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400'],
-                    ];
-                @endphp
-                <nav class="inline-flex max-w-full overflow-x-auto rounded-lg bg-gray-100 p-1 dark:bg-gray-950 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-200 dark:[&::-webkit-scrollbar-thumb]:bg-gray-700 [&::-webkit-scrollbar-track]:bg-transparent">
-                    @foreach($tabs as $t)
-                        @php
-                            $isActive = $currentTab === $t['key'];
-                            $tabUrl = route('assets.replacements', $t['key'] ? array_merge($tabFilters, ['tab' => $t['key']]) : $tabFilters);
-                        @endphp
-                        <a href="{{ $tabUrl }}"
-                           @if($isActive) aria-current="page" @endif
-                           class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 {{ $isActive ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white font-semibold' : 'bg-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200' }}">
-                            <i data-lucide="{{ $t['icon'] }}" class="w-3.5 h-3.5"></i>
-                            {{ $t['label'] }}
-                            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $t['badge'] }}">{{ number_format($t['count']) }}</span>
-                        </a>
-                    @endforeach
-                </nav>
-
-                {{-- Toolbar: Search + Filter Dropdown + Export --}}
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <form action="{{ route('assets.replacements') }}" method="GET" class="flex flex-wrap items-center gap-2" x-data="{ filterOpen: false }">
-                        @if(request('type')) <input type="hidden" name="type" value="{{ request('type') }}"> @endif
-                        @if(request('tab')) <input type="hidden" name="tab" value="{{ request('tab') }}"> @endif
-                        @if(request('sort_by')) <input type="hidden" name="sort_by" value="{{ request('sort_by') }}"> @endif
-                        @if(request('sort_dir')) <input type="hidden" name="sort_dir" value="{{ request('sort_dir') }}"> @endif
-                        @if(request('per_page')) <input type="hidden" name="per_page" value="{{ request('per_page') }}"> @endif
-
-                        <div class="relative flex items-center">
-                            <span class="absolute left-2.5 text-gray-400 pointer-events-none">
-                                <i data-lucide="search" class="w-3.5 h-3.5"></i>
-                            </span>
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search tag, device, serial, user..."
-                                class="h-9 w-60 sm:w-64 rounded-lg border border-gray-200 bg-gray-50/70 pl-8 pr-3 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 dark:focus:bg-gray-900 transition-all">
-                        </div>
-
-                        @php
-                            $activeCount = 0;
-                            if (request('type')) $activeCount++;
-                            if (request('company_id')) $activeCount++;
-                            if (request('department_id')) $activeCount++;
-                            if (request('category_id')) $activeCount++;
-                            if (request('status_id')) $activeCount++;
-                        @endphp
-                        <div class="relative" @click.away="filterOpen = false">
-                            <button type="button" @click="filterOpen = !filterOpen"
-                                class="relative inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition">
-                                <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
-                                Filters
-                                @if($activeCount > 0)
-                                    <span class="inline-flex items-center justify-center min-w-[18px] h-4 px-1 text-[10px] font-bold text-white bg-brand-500 rounded-full leading-none">{{ $activeCount }}</span>
-                                @endif
-                            </button>
-
-                            <div x-show="filterOpen"
-                                x-transition
-                                class="absolute left-0 top-full z-50 mt-2 w-80 sm:w-96 rounded-xl border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-800 dark:bg-gray-900"
-                                style="display: none;">
-                                <div class="flex items-center justify-between mb-3 border-b border-gray-100 pb-2 dark:border-gray-800">
-                                    <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-900 dark:text-white">Filter Options</h4>
-                                    <button type="button" @click="filterOpen = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-                                        <i data-lucide="x" class="w-4 h-4"></i>
-                                    </button>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-2.5 text-left">
-                                    <div class="col-span-2">
-                                        <x-form.searchable-select name="type" label="Device Classification" :options="[
-                                            ['id' => 'laptop', 'text' => 'Laptops / Notebooks'],
-                                            ['id' => 'desktop', 'text' => 'Desktop PCs'],
-                                            ['id' => 'display', 'text' => 'Monitors & Displays']
-                                        ]" :selected="request('type')" placeholder="All Hardware Types" />
-                                    </div>
-
-                                    <div class="col-span-2">
-                                        <x-form.searchable-select name="company_id" label="Company" :options="$companies->map(fn($cmp) => ['id' => $cmp->id, 'text' => $cmp->name])->toArray()" :selected="request('company_id')" placeholder="All Companies" />
-                                    </div>
-
-                                    <div class="col-span-2 sm:col-span-1">
-                                        <x-form.searchable-select name="category_id" label="Category" :options="$categories->map(fn($c) => ['id' => $c->id, 'text' => $c->name])->toArray()" :selected="request('category_id')" placeholder="All Categories" />
-                                    </div>
-
-                                    <div class="col-span-2 sm:col-span-1">
-                                        <x-form.searchable-select name="status_id" label="Status" :options="$statuses->map(fn($s) => ['id' => $s->id, 'text' => $s->name])->toArray()" :selected="request('status_id')" placeholder="All Statuses" />
-                                    </div>
-
-                                    <div class="col-span-2">
-                                        <x-form.searchable-select name="department_id" label="Department" :options="$departments->map(fn($d) => ['id' => $d->id, 'text' => $d->name])->toArray()" :selected="request('department_id')" placeholder="All Departments" />
-                                    </div>
-                                </div>
-
-                                <div class="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 dark:border-gray-800">
-                                    <a href="{{ route('assets.replacements', request('tab') ? ['tab' => request('tab')] : []) }}" class="text-xs font-medium text-gray-500 hover:text-brand-600 dark:text-gray-400 transition">
-                                        Clear All Filters
-                                    </a>
-                                    <button type="submit" @click="filterOpen = false"
-                                        class="rounded-lg bg-brand-500 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-600 transition">
-                                        Apply Filters
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        @if(request()->filled('search') || $activeCount > 0)
-                            <a href="{{ route('assets.replacements', request('tab') ? ['tab' => request('tab')] : []) }}" class="text-xs font-medium text-gray-500 hover:text-brand-600 dark:text-gray-400 transition">
-                                Clear
-                            </a>
-                        @endif
-                    </form>
-
-                    <div class="flex items-center gap-2">
-                        <button type="button" x-ref="alertToggle" @click="alertsOpen = !alertsOpen"
-                                aria-controls="replacement-alerts" :aria-expanded="alertsOpen"
-                                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-800">
-                            <i data-lucide="bell" class="size-3.5" aria-hidden="true"></i>
-                            Age Alerts
-                        </button>
-                        <a href="{{ route('assets.replacements.export', request()->query()) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 active:scale-[0.98] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition-all">
-                            <i data-lucide="download" class="w-3.5 h-3.5 text-gray-500"></i>
-                            Export Excel
-                        </a>
-                    </div>
+        <div class="asset-surface"
+            x-data="{ alertsOpen: @js($errors->hasAny(['category_id', 'useful_life_years', 'replacement_notice_months'])) }"
+            @keydown.escape="if (alertsOpen) { alertsOpen = false; $refs.alertToggle.focus() }">
+            @php
+                $tabs = [
+                    ['key' => null,         'label' => 'All Eligible',       'count' => $replacementSummary['total'],      'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
+                    ['key' => 'due_soon',   'label' => 'Due Soon',           'count' => $replacementSummary['due_soon'],   'badge' => 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'],
+                    ['key' => 'manual',     'label' => 'Manual Review',      'count' => $replacementSummary['manual'],     'badge' => 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'],
+                    ['key' => 'user_needs', 'label' => 'User Needs Swap',    'count' => $replacementSummary['user_needs'], 'badge' => 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'],
+                    ['key' => 'troubled',   'label' => 'Troubled / Broken',  'count' => $replacementSummary['troubled'],   'badge' => 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400'],
+                    ['key' => 'critical',   'label' => 'Critical',           'count' => $replacementSummary['critical'],   'badge' => 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500'],
+                    ['key' => 'high',       'label' => 'High',               'count' => $replacementSummary['high'],       'badge' => 'bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-500'],
+                    ['key' => 'deployed',   'label' => 'Deployed',           'count' => $replacementSummary['deployed'],   'badge' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'],
+                    ['key' => 'ready',      'label' => 'Ready to Deploy',    'count' => $replacementSummary['ready'],      'badge' => 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500'],
+                    ['key' => 'retired',    'label' => 'Retired',            'count' => $replacementSummary['retired'],    'badge' => 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400'],
+                ];
+            @endphp
+            <x-assets.list-toolbar :tabs="$tabs" :current="$tab"
+                placeholder="Search tag, device, serial, user..."
+                :filter-keys="['type', 'company_id', 'category_id', 'status_id', 'department_id']"
+                :selectable="true"
+                :sorts="['asset_tag' => 'Asset tag', 'age' => 'Age', 'holder' => 'Holder', 'status' => 'Status', 'purchase_cost' => 'Value']">
+                <x-slot:actions>
+                    <button type="button" x-ref="alertToggle" @click="alertsOpen = !alertsOpen"
+                            aria-controls="replacement-alerts" :aria-expanded="alertsOpen"
+                            class="asset-action">
+                        <i data-lucide="bell" class="size-3.5" aria-hidden="true"></i>
+                        Age Alerts
+                    </button>
+                    <a href="{{ route('assets.replacements.export', request()->query()) }}" class="asset-action">
+                        <i data-lucide="download" class="w-3.5 h-3.5 text-gray-500"></i>
+                        Export Excel
+                    </a>
+                </x-slot:actions>
+                <div class="min-w-0">
+                    <x-form.searchable-select name="type" label="Device Classification" :options="[
+                        ['id' => 'laptop', 'text' => 'Laptops / Notebooks'],
+                        ['id' => 'desktop', 'text' => 'Desktop PCs'],
+                        ['id' => 'display', 'text' => 'Monitors & Displays']
+                    ]" :selected="request('type')" placeholder="All Hardware Types" />
                 </div>
-                @include('pages.assets.partials.replacement-alerts')
-            </div>
 
-            {{-- Table --}}
-            <div class="max-w-full overflow-x-auto">
-                <table class="min-w-full text-xs">
+                <div class="min-w-0">
+                    <x-form.searchable-select name="company_id" label="Company" :options="$companies->map(fn($cmp) => ['id' => $cmp->id, 'text' => $cmp->name])->toArray()" :selected="request('company_id')" placeholder="All Companies" />
+                </div>
+
+                <div class="min-w-0">
+                    <x-form.searchable-select name="category_id" label="Category" :options="$categories->map(fn($c) => ['id' => $c->id, 'text' => $c->name])->toArray()" :selected="request('category_id')" placeholder="All Categories" />
+                </div>
+
+                <div class="min-w-0">
+                    <x-form.searchable-select name="status_id" label="Status" :options="$statuses->map(fn($s) => ['id' => $s->id, 'text' => $s->name])->toArray()" :selected="request('status_id')" placeholder="All Statuses" />
+                </div>
+
+                <div class="min-w-0">
+                    <x-form.searchable-select name="department_id" label="Department" :options="$departments->map(fn($d) => ['id' => $d->id, 'text' => $d->name])->toArray()" :selected="request('department_id')" placeholder="All Departments" />
+                </div>
+            </x-assets.list-toolbar>
+            @include('pages.assets.partials.replacement-alerts')
+            <div class="lg:overflow-x-auto">
+                <table class="asset-grid">
                     <thead>
-                        <tr class="sticky top-0 z-10 border-b border-gray-100 bg-gray-50/95 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95">
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">
-                                <label class="flex cursor-pointer items-center select-none">
-                                    <div class="relative">
-                                        <input type="checkbox" :checked="selectAll" @click="toggleAll()" class="sr-only">
-                                        <div :class="selectAll ? 'border-brand-500 bg-brand-500' : 'bg-transparent border-gray-300 dark:border-gray-700'"
-                                            class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition">
-                                            <span :class="selectAll ? '' : 'opacity-0'">
-                                                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                </svg>
-                                            </span>
-                                        </div>
-                                    </div>
-                                </label>
+                        <tr>
+                            <th scope="col" class="w-10">
+                                <input type="checkbox" class="asset-select" :checked="selectAll" @change="toggleAll()" aria-label="Select all assets on this page">
                             </th>
-                            <th class="px-4 py-3 text-start">
+                            <th scope="col">
                                 <x-common.sortable-header column="asset_tag" label="Asset Tag & Device" />
                             </th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Hardware & Serial</th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Eligibility & Urgency</th>
-                            <th class="px-4 py-3 text-start">
-                                <x-common.sortable-header column="age" label="Age & Acquisition" />
+                            <th scope="col">Hardware & Serial</th>
+                            <th scope="col">Eligibility & Urgency</th>
+                            <th scope="col">
+                                <x-common.sortable-header column="age" label="Age" />
                             </th>
-                            <th class="px-4 py-3 text-start">
-                                <x-common.sortable-header column="holder" label="Assigned Holder" />
+                            <th scope="col">
+                                <x-common.sortable-header column="holder" label="Holder" />
                             </th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Company & Dept</th>
-                            <th class="px-4 py-3 text-start">
+                            <th scope="col">Company & Dept</th>
+                            <th scope="col">
                                 <x-common.sortable-header column="status" label="Status & Notes" />
                             </th>
-                            <th class="px-4 py-3 text-start">
-                                <x-common.sortable-header column="purchase_cost" label="Valuation & Repairs" />
+                            <th scope="col">
+                                <x-common.sortable-header column="purchase_cost" label="Value & Repairs" />
                             </th>
-                            <th class="px-4 py-3 text-end font-medium text-gray-500 dark:text-gray-400">Actions</th>
+                            <th scope="col" class="asset-controls">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                    <tbody>
                         @forelse($assets as $asset)
                             @php
                                 $statusName = $asset->placementStatus();
@@ -396,71 +284,61 @@
                                     'default_checkin_status_id' => $suggestedCheckinId,
                                 ];
                             @endphp
-                            <tr class="transition-colors duration-150 {{ $rowBg }}">
+                            <tr :aria-selected="selectedAssets.some(a => a.id === {{ $asset->id }})" class="transition-colors duration-150 {{ $rowBg }}">
                                 {{-- Checkbox --}}
-                                <td class="px-4 py-2.5">
-                                    <label class="flex cursor-pointer items-center select-none">
-                                        <div class="relative">
-                                            <input type="checkbox"
-                                                :checked="selectedAssets.some(a => a.id === {{ $asset->id }})"
-                                                @click="toggleAsset({
-                                                    id: {{ $asset->id }},
-                                                    tag: '{{ $asset->asset_tag }}'
-                                                })"
-                                                class="asset-checkbox sr-only"
-                                                data-asset='{"id":{{ $asset->id }},"tag":"{{ $asset->asset_tag }}"}'>
-                                            <div :class="selectedAssets.some(a => a.id === {{ $asset->id }}) ? 'border-brand-500 bg-brand-500' : 'bg-transparent border-gray-300 dark:border-gray-700'"
-                                                class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition">
-                                                <span :class="selectedAssets.some(a => a.id === {{ $asset->id }}) ? '' : 'opacity-0'">
-                                                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                        <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                    </svg>
-                                                </span>
-                                            </div>
-                                        </div>
+                                <td class="asset-pick">
+                                    <label class="flex size-10 cursor-pointer items-center justify-center">
+                                        <input type="checkbox" class="asset-checkbox asset-select"
+                                               :checked="selectedAssets.some(a => a.id === {{ $asset->id }})"
+                                               @change="toggleAsset(JSON.parse($el.dataset.asset))"
+                                               aria-label="Select {{ $asset->asset_tag }}"
+                                               data-asset="{{ json_encode([
+                                                   'id' => $asset->id,
+                                                   'tag' => $asset->asset_tag,
+                                               ]) }}">
                                     </label>
                                 </td>
 
                                 {{-- Asset Tag & Device --}}
-                                <td class="px-4 py-2.5 whitespace-nowrap">
+                                <td class="asset-identity lg:whitespace-nowrap">
                                     <div class="flex flex-col">
-                                        <a href="{{ route('assets.show', $asset) }}" class="font-mono font-semibold tracking-tight text-brand-600 hover:text-brand-700 hover:underline dark:text-brand-400">
+                                        <a href="{{ route('assets.show', $asset) }}" class="asset-link font-mono tracking-tight">
                                             {{ $asset->asset_tag }}
                                         </a>
-                                        <span class="text-[11px] font-mono text-gray-400 dark:text-gray-500">
+                                        <span class="text-[11px] font-mono text-gray-500 dark:text-gray-400">
                                             {{ $asset->device_name ?: 'Unnamed Device' }}
                                         </span>
                                     </div>
                                 </td>
 
                                 {{-- Hardware & Serial --}}
-                                <td class="px-4 py-2.5">
+                                <td data-label="Hardware &amp; serial">
                                     <div class="flex flex-col">
                                         <span class="font-medium text-gray-800 dark:text-gray-200">
-                                            {{ $asset->product?->brand?->name ?? '-' }} {{ $asset->product?->model ?? '' }}
+                                            {{ trim($asset->product?->brand?->name.' '.($asset->product?->model ?: $asset->product?->name)) ?: '—' }}
                                         </span>
-                                        <span class="font-mono text-[11px] tracking-tight text-gray-400">
+                                        <span class="font-mono text-[11px] tracking-tight text-gray-500 dark:text-gray-400">
                                             S/N: {{ $asset->serial_number ?? '-' }}
                                         </span>
                                     </div>
                                 </td>
 
                                 {{-- Eligibility & Urgency --}}
-                                <td class="px-4 py-2.5">
-                                    <div class="flex flex-col gap-1.5 min-w-[165px]">
+                                <td class="asset-wide" data-label="Eligibility &amp; urgency">
+                                    <div class="flex flex-col gap-1.5 lg:min-w-36">
                                         <div class="flex items-center gap-2">
                                             @if($isCritical)
-                                                <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-500/15 dark:text-red-400">
+                                                <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700 dark:bg-red-500/15 dark:text-red-400">
                                                     <i data-lucide="alert-circle" class="w-3 h-3"></i>
                                                     Critical ({{ $score }})
                                                 </span>
                                             @elseif($isHigh)
-                                                <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
+                                                <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
                                                     <i data-lucide="clock" class="w-3 h-3"></i>
                                                     High ({{ $score }})
                                                 </span>
                                             @else
-                                                <span class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
+                                                <span class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
                                                     <i data-lucide="info" class="w-3 h-3"></i>
                                                     {{ $tier }} ({{ $score }})
                                                 </span>
@@ -472,7 +350,7 @@
                                         @if(!empty($reasons))
                                             <div class="flex flex-wrap gap-1">
                                                 @foreach($reasons as $reason)
-                                                    <span class="inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                                    <span class="inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
                                                         {{ $reason }}
                                                     </span>
                                                 @endforeach
@@ -493,7 +371,7 @@
                                 </td>
 
                                 {{-- Age & Acquisition --}}
-                                <td class="px-4 py-2.5 whitespace-nowrap">
+                                <td class="lg:whitespace-nowrap" data-label="Age">
                                     <div class="flex flex-col">
                                         <span class="font-semibold text-gray-900 dark:text-white tabular-nums">
                                             {{ $acquisitionDate ? $acquisitionDate->diff(today())->format('%yy %mm') : '—' }}
@@ -505,7 +383,7 @@
                                                 Due {{ $dueDate->format('d M Y') }} · {{ $daysLeft }} {{ Str::plural('day', $daysLeft) }} left
                                             </span>
                                         @else
-                                            <span class="text-[10px] text-gray-400 tabular-nums">
+                                            <span class="text-[11px] text-gray-400 tabular-nums">
                                                 {{ $acquisitionDate ? $acquisitionDate->format('M Y') : 'Unknown Date' }}
                                             </span>
                                         @endif
@@ -513,38 +391,38 @@
                                 </td>
 
                                 {{-- Assigned Holder (Exact Asset Index Pattern) --}}
-                                <td class="px-4 py-2.5 whitespace-nowrap">
+                                <td class="lg:whitespace-nowrap" data-label="Assigned holder">
                                     @if($placement = $asset->activePlacement)
                                         <a class="placement-link" href="{{ route('placements.show', $placement) }}">{{ $placement->site->customer->name }} / {{ $placement->site->name }}</a>
                                     @elseif($isCheckedOut)
                                         @php $holderName = $asset->currentCheckout->checkedOutToUser->name ?? '-'; @endphp
                                         <div class="flex items-center gap-2">
-                                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[10px] font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[11px] font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
                                                 {{ strtoupper(substr($holderName, 0, 1)) }}
                                             </span>
                                             <div class="flex flex-col min-w-0">
                                                 <div class="flex items-center gap-1">
-                                                    <span class="font-medium text-gray-900 dark:text-white truncate max-w-[140px]">{{ $holderName }}</span>
+                                                    <span class="font-medium text-gray-900 dark:text-white lg:max-w-[140px] lg:truncate">{{ $holderName }}</span>
                                                     @if($asset->isOverdue())
                                                         <span class="inline-flex items-center rounded bg-red-100 px-1 py-0.2 text-[9px] font-bold text-red-700 dark:bg-red-950/40 dark:text-red-400">
                                                             Overdue
                                                         </span>
                                                     @endif
                                                 </div>
-                                                <span class="text-[10px] text-gray-400 truncate max-w-[140px]">
+                                                <span class="text-[11px] text-gray-500 lg:max-w-[140px] lg:truncate dark:text-gray-400">
                                                     {{ $asset->currentCheckout->checkedOutToUser->department->name ?? '-' }}
                                                 </span>
                                             </div>
                                         </div>
                                     @else
                                         <div class="flex items-center gap-2">
-                                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-50 text-[10px] text-gray-400 dark:bg-gray-800/40">
+                                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-50 text-[11px] text-gray-400 dark:bg-gray-800/40">
                                                 —
                                             </span>
                                             <div class="flex flex-col">
                                                 <span class="text-xs text-gray-400 italic">Not Assigned</span>
                                                 @if($asset->lastCheckout && $asset->lastCheckout->checkedOutToUser)
-                                                    <span class="text-[10px] text-gray-400">Prev: {{ $asset->lastCheckout->checkedOutToUser->name }}</span>
+                                                    <span class="text-[11px] text-gray-500 dark:text-gray-400">Prev: {{ $asset->lastCheckout->checkedOutToUser->name }}</span>
                                                 @endif
                                             </div>
                                         </div>
@@ -552,17 +430,17 @@
                                 </td>
 
                                 {{-- Company & Dept --}}
-                                <td class="px-4 py-2.5 whitespace-nowrap">
+                                <td class="lg:whitespace-nowrap" data-label="Company &amp; department">
                                     <div class="flex flex-col">
                                         <span class="font-medium text-gray-800 dark:text-gray-200">
                                             {{ $asset->department?->company?->name ?? '-' }}
                                         </span>
-                                        <span class="text-[11px] text-gray-400">{{ $asset->department?->name ?? '-' }}</span>
+                                        <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $asset->department?->name ?? '-' }}</span>
                                     </div>
                                 </td>
 
                                 {{-- Status & Notes --}}
-                                <td class="px-4 py-2.5">
+                                <td data-label="Status &amp; notes">
                                     <div class="flex flex-col gap-1 items-start">
                                         <x-ui.badge :color="$statusColor" variant="light" size="sm" :lucideIcon="optional($asset->status)->icon">
                                             {{ $statusName }}
@@ -582,13 +460,13 @@
                                 </td>
 
                                 {{-- Cost / Valuation & Repairs --}}
-                                <td class="px-4 py-2.5 whitespace-nowrap">
+                                <td class="lg:whitespace-nowrap" data-label="Value &amp; repairs">
                                     <div class="flex flex-col font-mono">
                                         @if($asset->purchase_cost)
                                             <span class="font-semibold text-gray-900 dark:text-white tabular-nums">
                                                 Rp {{ number_format($asset->purchase_cost, 0, ',', '.') }}
                                             </span>
-                                            <span class="text-[10px] text-gray-400 tabular-nums">
+                                            <span class="text-[11px] text-gray-400 tabular-nums">
                                                 @if($asset->depreciation)
                                                     Book: Rp {{ number_format($asset->bookValue, 0, ',', '.') }}
                                                 @else
@@ -599,7 +477,7 @@
                                             <span class="text-gray-400 font-sans italic">—</span>
                                         @endif
                                         @if($eval['maint_count'] > 0)
-                                            <span class="mt-0.5 font-sans text-[10px] font-medium text-amber-600 dark:text-amber-400 tabular-nums">
+                                            <span class="mt-0.5 font-sans text-[11px] font-medium text-amber-600 dark:text-amber-400 tabular-nums">
                                                 {{ $eval['maint_count'] }}x Repair{{ $eval['maint_cost'] > 0 ? ' • Rp ' . number_format($eval['maint_cost'], 0, ',', '.') : '' }}
                                             </span>
                                         @endif
@@ -607,85 +485,60 @@
                                 </td>
 
                                 {{-- Actions (Quick Swap + TailAdmin Action Dropdown) --}}
-                                <td class="px-4 py-2.5 text-end whitespace-nowrap">
+                                <td class="asset-controls lg:whitespace-nowrap">
                                     <div class="inline-flex items-center justify-end gap-1.5">
                                         @if($isCheckedOut)
                                             <button type="button" @click="openReplaceModal({{ json_encode($replacePayload) }})"
-                                                class="inline-flex items-center gap-1 rounded-lg bg-brand-500 px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs hover:bg-brand-600 active:scale-[0.98] transition">
+                                                class="inline-flex min-h-10 items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 active:scale-[0.98] transition">
                                                 <i data-lucide="repeat" class="w-3 h-3"></i>
                                                 Replace
                                             </button>
                                         @endif
-                                        <div x-data="{
-                                            open: false,
-                                            dropdownStyle: '',
-                                            toggle(e) {
-                                                this.open = !this.open;
-                                                if (this.open) {
-                                                    const rect = e.currentTarget.getBoundingClientRect();
-                                                    const menuHeight = 160;
-                                                    const spaceBelow = window.innerHeight - rect.bottom;
-                                                    const top = spaceBelow < menuHeight ? Math.max(10, rect.top - menuHeight) : (rect.bottom + 4);
-                                                    const left = Math.max(10, rect.right - 192);
-                                                    this.dropdownStyle = `position: fixed; top: ${top}px; left: ${left}px; z-index: 9999; display: block;`;
-                                                }
-                                            }
-                                        }" @click.away="open = false" @keydown.escape.window="open = false" @scroll.window="open = false" class="inline-block text-left">
-                                            <button type="button" @click="toggle($event)" :aria-expanded="open.toString()" aria-label="Actions for {{ $asset->asset_tag }}" class="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white transition-colors">
-                                                <i data-lucide="more-vertical" class="w-4 h-4"></i>
-                                            </button>
+                                        <x-assets.row-actions :tag="$asset->asset_tag">
+                                            @if($isCheckedOut)
+                                                <button type="button" @click="open = false; openReplaceModal({{ json_encode($replacePayload) }})"
+                                                    class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10 transition-colors">
+                                                    <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                                                    Replace / Swap
+                                                </button>
+                                            @endif
 
-                                            <div x-show="open"
-                                                x-transition
-                                                :style="open ? dropdownStyle : 'display: none;'"
-                                                class="w-48 rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-800 dark:bg-gray-900"
-                                                style="display: none;">
-
-                                                @if($isCheckedOut)
-                                                    <button type="button" @click="open = false; openReplaceModal({{ json_encode($replacePayload) }})"
-                                                        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10 transition-colors">
-                                                        <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
-                                                        Replace / Swap
+                                            @if($asset->replacement_requested_at)
+                                                <form method="POST" action="{{ route('assets.replacements.withdraw', $asset) }}"
+                                                    onsubmit="return confirm('Withdraw this manual request? Automatic replacement criteria still apply.')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-error-600 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/10">
+                                                        <i data-lucide="list-minus" class="size-3.5"></i>
+                                                        Withdraw Request
                                                     </button>
-                                                @endif
+                                                </form>
+                                            @endif
 
-                                                @if($asset->replacement_requested_at)
-                                                    <form method="POST" action="{{ route('assets.replacements.withdraw', $asset) }}"
-                                                        onsubmit="return confirm('Withdraw this manual request? Automatic replacement criteria still apply.')">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-error-600 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/10">
-                                                            <i data-lucide="list-minus" class="size-3.5"></i>
-                                                            Withdraw Request
-                                                        </button>
-                                                    </form>
-                                                @endif
+                                            <a href="{{ route('assets.show', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.03] transition-colors">
+                                                <i data-lucide="eye" class="w-3.5 h-3.5 text-gray-400"></i>
+                                                View Details
+                                            </a>
 
-                                                <a href="{{ route('assets.show', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.03] transition-colors">
-                                                    <i data-lucide="eye" class="w-3.5 h-3.5 text-gray-400"></i>
-                                                    View Details
+                                            <a href="{{ route('assets.edit', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.03] transition-colors">
+                                                <i data-lucide="edit-3" class="w-3.5 h-3.5 text-gray-400"></i>
+                                                Edit
+                                            </a>
+
+                                            @if($isCheckedOut)
+                                                <a href="{{ route('assets.checkin', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10 transition-colors">
+                                                    <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+                                                    Check-in
                                                 </a>
-
-                                                <a href="{{ route('assets.edit', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.03] transition-colors">
-                                                    <i data-lucide="edit-3" class="w-3.5 h-3.5 text-gray-400"></i>
-                                                    Edit
+                                            @elseif($asset->activePlacement)
+                                                <a class="placement-link block px-2.5 py-1.5" href="{{ route('placements.show', $asset->activePlacement) }}">View Placement</a>
+                                            @else
+                                                <a href="{{ route('assets.checkout', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors">
+                                                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                                                    Check-out
                                                 </a>
-
-                                                @if($isCheckedOut)
-                                                    <a href="{{ route('assets.checkin', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10 transition-colors">
-                                                        <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
-                                                        Check-in
-                                                    </a>
-                                                @elseif($asset->activePlacement)
-                                                    <a class="placement-link block px-2.5 py-1.5" href="{{ route('placements.show', $asset->activePlacement) }}">View Placement</a>
-                                                @else
-                                                    <a href="{{ route('assets.checkout', $asset) }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors">
-                                                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-                                                        Check-out
-                                                    </a>
-                                                @endif
-                                            </div>
-                                        </div>
+                                            @endif
+                                        </x-assets.row-actions>
                                     </div>
                                 </td>
                             </tr>
@@ -734,7 +587,7 @@
                     <div class="rounded-xl border border-gray-100 bg-gray-50/80 p-3.5 dark:border-gray-800 dark:bg-gray-950/60">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Returning Unit (Current Holder)</span>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Returning Unit (Current Holder)</span>
                                 <p class="text-xs font-semibold text-gray-900 dark:text-white mt-0.5">
                                     <span class="font-mono text-brand-600 dark:text-brand-400" x-text="replaceAsset?.asset_tag"></span>
                                     — <span x-text="replaceAsset?.model"></span>
@@ -744,12 +597,12 @@
                                     Holder: <span x-text="replaceAsset?.holder_name"></span> (<span x-text="replaceAsset?.holder_dept"></span>)
                                 </p>
                             </div>
-                            <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-500/15 dark:text-red-400"
+                            <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-bold text-red-700 dark:bg-red-500/15 dark:text-red-400"
                                 x-text="(replaceAsset?.tier || 'High') + ' (' + (replaceAsset?.score || 0) + '/100)'"></span>
                         </div>
                         <div class="mt-2 flex flex-wrap gap-1" x-show="replaceAsset?.reasons?.length">
                             <template x-for="reason in (replaceAsset?.reasons || [])" :key="reason">
-                                <span class="inline-flex items-center rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-gray-700 border border-gray-200 dark:bg-gray-900 dark:border-gray-800 dark:text-gray-300" x-text="reason"></span>
+                                <span class="inline-flex items-center rounded bg-white px-1.5 py-0.5 text-[11px] font-medium text-gray-700 border border-gray-200 dark:bg-gray-900 dark:border-gray-800 dark:text-gray-300" x-text="reason"></span>
                             </template>
                         </div>
                     </div>
@@ -768,7 +621,7 @@
                                 </div>
                                 <div>
                                     <p class="text-xs font-semibold text-gray-900 dark:text-white leading-tight">Permanent Swap</p>
-                                    <p class="text-[10px] text-gray-400">Full hardware refresh</p>
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400">Full hardware refresh</p>
                                 </div>
                             </label>
 
@@ -780,7 +633,7 @@
                                 </div>
                                 <div>
                                     <p class="text-xs font-semibold text-gray-900 dark:text-white leading-tight">Temporary Loaner</p>
-                                    <p class="text-[10px] text-gray-400">Backup while repairing</p>
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400">Backup while repairing</p>
                                 </div>
                             </label>
                         </div>
@@ -813,7 +666,7 @@
                                     — <span x-text="selectedReplacement?.model"></span>
                                 </span>
                                 <span :class="(isReplacementOlder || isReplacementAged) ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'"
-                                    class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                    class="rounded-full px-2 py-0.5 text-[11px] font-bold"
                                     x-text="'Age: ' + (selectedReplacement?.age_years ?? 0) + 'y'"></span>
                             </div>
                             <div x-show="selectedReplacement?.notes" class="mt-1.5 flex items-start gap-1.5 text-[11px] text-gray-600 dark:text-gray-400">

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Asset Details'])
 
 @section('content')
     @php
@@ -17,38 +17,16 @@
     @endphp
 
     <div class="space-y-4" x-data="{ activeTab: 'details', retireModalOpen: false, brokenModalOpen: false }">
-        <x-common.page-breadcrumb pageTitle="Asset Details" :items="[['label' => 'IT Assets', 'url' => route('assets.index')], ['label' => $asset->asset_tag]]" />
-
-        <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
-            Hardware specification, active assignment, lifecycle status, maintenance history, and linked support tickets.
-        </p>
-
-        @if(session('success'))
-            <x-ui.alert variant="success" message="{{ session('success') }}" />
-        @endif
-        @if(session('error'))
-            <x-ui.alert variant="error" message="{{ session('error') }}" />
-        @endif
-        @if($errors->any())
-            <x-ui.alert variant="error" message="{{ $errors->first() }}" />
-        @endif
-
-        @if($canManagePlacement && $asset->placements->isNotEmpty())
-            <details class="placement-panel">
-                <summary class="cursor-pointer text-xs font-semibold">Customer Placement History ({{ $asset->placements->count() }})</summary>
-                @foreach($asset->placements as $record)
-                    <div class="flex flex-wrap items-center gap-2 text-xs">
-                        <a class="placement-link" href="{{ route('placements.show', $record) }}">{{ $record->handover_number }}</a>
-                        {{ $record->handover_snapshot['customer'] }} / {{ $record->handover_snapshot['site'] }}
-                        &middot; {{ $record->placed_at->format('d M Y') }} &ndash; {{ $record->returned_at?->format('d M Y') ?? $record->state }}
-                        <a class="placement-link ml-auto" href="{{ route('placements.document', [$record,'handover']) }}">HANDOVER PDF</a>
-                    </div>
-                @endforeach
-            </details>
-        @endif
+        <x-assets.page-header heading="Asset Details"
+            description="Review specifications, assignment, warranty, maintenance and linked support tickets."
+            :items="[['label' => 'IT Assets', 'url' => route('assets.index')]]">
+            <a href="{{ route('assets.index') }}" class="asset-link inline-flex min-h-9 items-center gap-1.5">
+                <i data-lucide="arrow-left" class="size-4" aria-hidden="true"></i>Back to Inventory
+            </a>
+        </x-assets.page-header>
 
         @if($isAged)
-            <div class="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900 shadow-xs dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 shadow-xs dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
                 <div class="flex items-center gap-3">
                     <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
                         <i data-lucide="refresh-cw" class="h-4 w-4"></i>
@@ -60,166 +38,177 @@
                         </p>
                     </div>
                 </div>
-                <a href="{{ route('assets.replacements') }}" class="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-amber-700 transition-colors">
+                <a href="{{ route('assets.replacements') }}" class="asset-action border-amber-300 bg-white dark:border-amber-700 dark:bg-gray-900">
                     <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
                     View Planner
                 </a>
             </div>
         @endif
 
-        <!-- Entity Header Card -->
-        <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div class="flex items-start gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
-                        <i data-lucide="monitor" class="h-5 w-5"></i>
-                    </div>
-                    <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="font-mono text-xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ $asset->asset_tag }}</h2>
-                            @php
-                                $statusName = $asset->placementStatus();
-                                $color = optional($asset->status)->color ?? 'gray';
-                            @endphp
-                            <x-ui.badge :color="$color" variant="light" size="sm" :lucideIcon="optional($asset->status)->icon">{{ $statusName }}</x-ui.badge>
-                            @if($isAged)
-                                <x-ui.badge color="warning" variant="light" size="sm" lucideIcon="refresh-cw">
-                                    Replace ({{ $asset->age_years }}y)
-                                </x-ui.badge>
-                            @endif
-                            @if($asset->is_components_stripped)
-                                <x-ui.badge color="warning" variant="light" size="sm" lucideIcon="cpu">Components Stripped</x-ui.badge>
-                            @endif
-                            @if($asset->isOverdue())
-                                <x-ui.badge color="danger" variant="solid" size="sm" lucideIcon="alert-circle">
-                                    Overdue ({{ $asset->currentCheckout->overdueDays() }}d)
-                                </x-ui.badge>
-                            @elseif($asset->currentCheckout?->expected_return_date)
-                                <x-ui.badge color="info" variant="light" size="sm" lucideIcon="calendar">
-                                    Due {{ $asset->currentCheckout->expected_return_date->format('d M Y') }}
-                                </x-ui.badge>
-                            @endif
-                        </div>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5 font-medium">
-                            <span class="text-gray-900 dark:text-white font-semibold">{{ $asset->device_name }}</span> • 
-                            {{ optional($asset->product->brand)->name }} {{ optional($asset->product)->model ?? optional($asset->product)->name }} • 
-                            S/N: <span class="font-mono text-gray-700 dark:text-gray-300">{{ $asset->serial_number ?? '—' }}</span>
-                        </p>
-                    </div>
+        <section class="asset-panel">
+            <div class="flex min-w-0 items-start gap-3">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
+                    <i data-lucide="monitor" class="h-5 w-5"></i>
                 </div>
-
-                <!-- Action Toolbar: Primary vs Secondary Actions -->
-                @php
-                    $actionStatusSlug = strtolower((string) ($asset->status?->name ?? ''));
-                    $isAssetRetired = in_array($actionStatusSlug, ['retired', 'disposed', 'disposal', 'sold'], true);
-                    $isAssetBroken = $actionStatusSlug === 'broken';
-                    $isAssetInService = in_array($actionStatusSlug, ['in repair', 'service', 'service & repair', 'maintenance'], true);
-                    $activeMaintenance = $asset->maintenances->whereNull('completion_date')->first();
-                @endphp
-                <div class="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4 dark:border-gray-800 lg:border-t-0 lg:pt-0">
-                    {{-- Primary Operational Action --}}
-                    @if($asset->isCurrentlyCheckedOut())
-                        <a href="{{ route('assets.checkin', $asset) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 active:scale-[0.98] transition-colors duration-150">
-                            <i data-lucide="log-in" class="h-3.5 w-3.5"></i>
-                            Check-in Asset
-                        </a>
-                        @if(!$isAssetInService && !$isAssetRetired)
-                            <a href="{{ route('assets.maintenance', $asset) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-amber-700 active:scale-[0.98] transition-colors duration-150">
-                                <i data-lucide="wrench" class="h-3.5 w-3.5"></i>
-                                Maintenance
-                            </a>
+                <div class="min-w-0 wrap-anywhere">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="font-mono text-lg font-semibold tracking-tight text-gray-900 dark:text-white">{{ $asset->asset_tag }}</h2>
+                        @php
+                            $statusName = $asset->placementStatus();
+                            $color = optional($asset->status)->color ?? 'gray';
+                        @endphp
+                        <x-ui.badge :color="$color" variant="light" size="sm" :lucideIcon="optional($asset->status)->icon">{{ $statusName }}</x-ui.badge>
+                        @if($isAged)
+                            <x-ui.badge color="warning" variant="light" size="sm" lucideIcon="refresh-cw">
+                                Replace ({{ $asset->age_years }}y)
+                            </x-ui.badge>
                         @endif
-                    @else
-                        @if($asset->activePlacement)
-                            @if($canManagePlacement)
-                                <a class="placement-primary" href="{{ route('placements.show', $asset->activePlacement) }}">View Placement</a>
-                            @endif
-                        @elseif(!$isAssetBroken && !$isAssetInService && !$isAssetRetired)
-                            @if($canPlace)
-                                <a class="placement-action" href="{{ route('placements.create', ['asset_id' => $asset->id]) }}">Place at Customer</a>
-                            @endif
-                            <a href="{{ route('assets.checkout', $asset) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 active:scale-[0.98] transition-colors duration-150">
-                                <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
-                                Check-out Asset
-                            </a>
+                        @if($asset->is_components_stripped)
+                            <x-ui.badge color="warning" variant="light" size="sm" lucideIcon="cpu">Components Stripped</x-ui.badge>
                         @endif
-
-                        @if($activeMaintenance)
-                            <a href="{{ route('assets.maintenance.complete', [$asset, $activeMaintenance]) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 active:scale-[0.98] transition-colors duration-150">
-                                <i data-lucide="circle-check" class="h-3.5 w-3.5"></i>
-                                Complete Repair
-                            </a>
-                        @elseif(!$isAssetRetired)
-                            <a href="{{ route('assets.maintenance', $asset) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-amber-700 active:scale-[0.98] transition-colors duration-150">
-                                <i data-lucide="wrench" class="h-3.5 w-3.5"></i>
-                                Maintenance
-                            </a>
+                        @if($asset->isOverdue())
+                            <x-ui.badge color="danger" variant="solid" size="sm" lucideIcon="alert-circle">
+                                Overdue ({{ $asset->currentCheckout->overdueDays() }}d)
+                            </x-ui.badge>
+                        @elseif($asset->currentCheckout?->expected_return_date)
+                            <x-ui.badge color="info" variant="light" size="sm" lucideIcon="calendar">
+                                Due {{ $asset->currentCheckout->expected_return_date->format('d M Y') }}
+                            </x-ui.badge>
                         @endif
-                    @endif
-
-                    {{-- Secondary Utility Actions --}}
-                    <a href="{{ route('assets.edit', $asset) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 shadow-xs hover:bg-gray-50 active:scale-[0.98] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition-colors duration-150">
-                        <i data-lucide="edit-3" class="h-3.5 w-3.5"></i>
-                        Edit
-                    </a>
-                    <a href="{{ route('assets.clone', $asset) }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-xs hover:bg-gray-50 active:scale-[0.98] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition-colors duration-150" title="Clone Asset Specifications">
-                        <i data-lucide="copy" class="h-3.5 w-3.5"></i>
-                        Clone
-                    </a>
-                    <a href="{{ route('assets.print-label', $asset) }}" target="_blank" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-xs hover:bg-gray-50 active:scale-[0.98] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 transition-colors duration-150" title="Print Asset Label">
-                        <i data-lucide="printer" class="h-3.5 w-3.5"></i>
-                        Print
-                    </a>
-
-                    @if(!in_array(optional($asset->status)->name, ['Broken', 'Retired']))
-                        <button type="button" @click="brokenModalOpen = true; $nextTick(() => { if (window.createIcons && window.lucideIcons) { window.createIcons({ icons: window.lucideIcons }); } })"
-                            class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700 hover:bg-orange-100 dark:border-orange-900/40 dark:bg-orange-950/30 dark:text-orange-400 active:scale-[0.98] transition-colors duration-150"
-                            title="Mark Asset as Broken & Create Ticket">
-                            <i data-lucide="alert-triangle" class="h-3.5 w-3.5"></i>
-                            Send to Broken
-                        </button>
-                    @endif
-
-                    @if(!$asset->activePlacement && optional($asset->status)->name !== 'Retired')
-                        <button type="button" @click="retireModalOpen = true; $nextTick(() => { if (window.createIcons && window.lucideIcons) { window.createIcons({ icons: window.lucideIcons }); } })" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-400 active:scale-[0.98] transition-colors duration-150" title="Decommission & Retire Asset">
-                            <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
-                            Retire
-                        </button>
-                    @endif
+                    </div>
+                    <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
+                        @if($asset->device_name)
+                            <span class="font-semibold text-gray-900 dark:text-white">{{ $asset->device_name }}</span>
+                        @endif
+                        <span>{{ $asset->product?->brand?->name }} {{ $asset->product?->model ?? $asset->product?->name }}</span>
+                        <span>Serial <span class="font-mono text-gray-800 dark:text-gray-200">{{ $asset->serial_number ?? '—' }}</span></span>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
-            <!-- Left Column: Contextual Sidebar (Prioritizing Assignment & Value) -->
-            <div class="space-y-4 lg:col-span-1">
+            @php
+                $actionStatusSlug = strtolower((string) ($asset->status?->name ?? ''));
+                $isAssetRetired = in_array($actionStatusSlug, ['retired', 'disposed', 'disposal', 'sold'], true);
+                $isAssetBroken = $actionStatusSlug === 'broken';
+                $isAssetInService = in_array($actionStatusSlug, ['in repair', 'service', 'service & repair', 'maintenance'], true);
+                $activeMaintenance = $asset->maintenances->whereNull('completion_date')->first();
+            @endphp
+            <div class="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 dark:border-gray-800">
+                {{-- Primary Operational Action --}}
+                @if($asset->isCurrentlyCheckedOut())
+                    <a href="{{ route('assets.checkin', $asset) }}" class="asset-primary">
+                        <i data-lucide="log-in" class="h-3.5 w-3.5"></i>
+                        Check-in Asset
+                    </a>
+                    @if(!$isAssetInService && !$isAssetRetired)
+                        <a href="{{ route('assets.maintenance', $asset) }}" class="asset-action">
+                            <i data-lucide="wrench" class="h-3.5 w-3.5"></i>
+                            Maintenance
+                        </a>
+                    @endif
+                @else
+                    @if($asset->activePlacement)
+                        @if($canManagePlacement)
+                            <a class="asset-primary" href="{{ route('placements.show', $asset->activePlacement) }}"><i data-lucide="building-2" class="size-4" aria-hidden="true"></i>View Placement</a>
+                        @endif
+                    @elseif(!$isAssetBroken && !$isAssetInService && !$isAssetRetired)
+                        @if($canPlace)
+                            <a class="asset-action" href="{{ route('placements.create', ['asset_id' => $asset->id]) }}"><i data-lucide="building-2" class="size-4" aria-hidden="true"></i>Place at Customer</a>
+                        @endif
+                        <a href="{{ route('assets.checkout', $asset) }}" class="asset-primary">
+                            <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
+                            Check-out Asset
+                        </a>
+                    @endif
+
+                    @if($activeMaintenance)
+                        <a href="{{ route('assets.maintenance.complete', [$asset, $activeMaintenance]) }}" class="asset-primary">
+                            <i data-lucide="circle-check" class="h-3.5 w-3.5"></i>
+                            Complete Repair
+                        </a>
+                    @elseif(!$isAssetRetired)
+                        <a href="{{ route('assets.maintenance', $asset) }}" class="asset-action">
+                            <i data-lucide="wrench" class="h-3.5 w-3.5"></i>
+                            Maintenance
+                        </a>
+                    @endif
+                @endif
+
+            <span class="hidden h-6 w-px bg-gray-200 xl:block dark:bg-gray-700" aria-hidden="true"></span>
+                <a href="{{ route('assets.edit', $asset) }}" class="asset-action">
+                    <i data-lucide="edit-3" class="h-3.5 w-3.5"></i>
+                    Edit
+                </a>
+                <a href="{{ route('assets.clone', $asset) }}" class="asset-action" title="Clone Asset Specifications">
+                    <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+                    Clone
+                </a>
+                <a href="{{ route('assets.print-label', $asset) }}" target="_blank" class="asset-action" title="Print Asset Label">
+                    <i data-lucide="printer" class="h-3.5 w-3.5"></i>
+                    Print
+                </a>
+
+                @if(!in_array(optional($asset->status)->name, ['Broken', 'Retired']))
+                    <button type="button" @click="brokenModalOpen = true; $nextTick(() => { if (window.createIcons && window.lucideIcons) { window.createIcons({ icons: window.lucideIcons }); } })"
+                        class="asset-action border-transparent text-orange-700 hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-500/10"
+                        title="Mark Asset as Broken & Create Ticket">
+                        <i data-lucide="alert-triangle" class="h-3.5 w-3.5"></i>
+                        Send to Broken
+                    </button>
+                @endif
+
+                @if(!$asset->activePlacement && optional($asset->status)->name !== 'Retired')
+                    <button type="button" @click="retireModalOpen = true; $nextTick(() => { if (window.createIcons && window.lucideIcons) { window.createIcons({ icons: window.lucideIcons }); } })" class="asset-action border-transparent text-error-700 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/10" title="Decommission & Retire Asset">
+                        <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                        Retire
+                    </button>
+                @endif
+            </div>
+        </section>
+
+        @if($canManagePlacement && $asset->placements->isNotEmpty())
+            <details class="asset-panel">
+                <summary class="cursor-pointer text-xs font-semibold">Customer Placement History ({{ $asset->placements->count() }})</summary>
+                @foreach($asset->placements as $record)
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <a class="asset-link" href="{{ route('placements.show', $record) }}">{{ $record->handover_number }}</a>
+                        {{ $record->handover_snapshot['customer'] }} / {{ $record->handover_snapshot['site'] }}
+                        &middot; {{ $record->placed_at->format('d M Y') }} &ndash; {{ $record->returned_at?->format('d M Y') ?? $record->state }}
+                        <a class="asset-link ml-auto" href="{{ route('placements.document', [$record,'handover']) }}">HANDOVER PDF</a>
+                    </div>
+                @endforeach
+            </details>
+        @endif
+
+        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_350px]">
+            <div class="min-w-0 space-y-4 lg:col-start-2 lg:row-start-1">
                 <!-- 1. Assignment & Last Holder (Top Priority Operational Card) -->
-                <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
-                    <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Assignment &amp; Holder</h3>
+                <div class="asset-surface p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-gray-800">
+                        <h3 class="asset-heading">Assignment &amp; Holder</h3>
                         @if($asset->activePlacement)
                             <x-ui.badge color="primary" size="sm">Placed at Customer</x-ui.badge>
                         @elseif($asset->isCurrentlyCheckedOut())
-                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
                                 <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
                                 In Active Use
                             </span>
                         @elseif($isAssetBroken)
-                            <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-400">
+                            <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-400">
                                 <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>
                                 Broken • Unassigned
                             </span>
                         @elseif($isAssetInService)
-                            <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+                            <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
                                 <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
                                 In Service
                             </span>
                         @elseif($isAssetRetired)
-                            <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+                            <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-400">
                                 Decommissioned
                             </span>
                         @else
-                            <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+                            <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">
                                 In Storage
                             </span>
                         @endif
@@ -276,7 +265,7 @@
                                                 {{ $asset->currentCheckout->expected_return_date->format('d M Y') }}
                                             </span>
                                             @if($asset->currentCheckout->isOverdue())
-                                                <span class="block text-[10px] font-bold text-red-600 dark:text-red-400">
+                                                <span class="block text-[11px] font-bold text-red-600 dark:text-red-400">
                                                     Overdue by {{ $asset->currentCheckout->overdueDays() }} days
                                                 </span>
                                             @endif
@@ -289,7 +278,7 @@
                                 <div class="border-t border-gray-100 pt-2.5 text-[11px] text-gray-500 dark:border-gray-800 dark:text-gray-400 flex items-center justify-between gap-2">
                                     <span>Previous user: <strong class="font-medium text-gray-700 dark:text-gray-300">{{ $previousCheckout->checkedOutToUser->name }}</strong></span>
                                     @if($asset->checkoutHistory->count() > 1)
-                                        <button type="button" @click="activeTab = 'history'" class="text-brand-600 hover:underline dark:text-brand-400 font-medium shrink-0">
+                                        <button type="button" @click="activeTab = 'history'; $nextTick(() => $refs.assetTabs.querySelector('[aria-pressed=true]').focus())" class="text-brand-600 hover:underline dark:text-brand-400 font-medium shrink-0">
                                             History ({{ $asset->checkoutHistory->count() }})
                                         </button>
                                     @endif
@@ -388,7 +377,7 @@
                                         Loan Form
                                     </a>
                                 </div>
-                                <button type="button" @click="activeTab = 'history'" class="inline-flex items-center gap-1 font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200">
+                                <button type="button" @click="activeTab = 'history'; $nextTick(() => $refs.assetTabs.querySelector('[aria-pressed=true]').focus())" class="inline-flex items-center gap-1 font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200">
                                     All Movements ({{ $asset->checkoutHistory->count() }})
                                     <i data-lucide="arrow-right" class="w-3 h-3"></i>
                                 </button>
@@ -432,7 +421,7 @@
                         </div>
                     @else
                         <div class="mt-4 flex flex-col items-center justify-center py-6 text-center">
-                            <div class="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-400 mb-2.5">
+                            <div class="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 mb-2.5">
                                 <i data-lucide="{{ $isAssetBroken ? 'alert-triangle' : ($isAssetInService ? 'wrench' : ($isAssetRetired ? 'archive' : 'package-check')) }}" class="h-5 w-5"></i>
                             </div>
                             <p class="text-xs font-semibold text-gray-900 dark:text-white">
@@ -446,10 +435,10 @@
                 </div>
 
                 <!-- 2. Depreciation & Value Card -->
-                <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
-                    <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Valuation & Capital</h3>
-                        <i data-lucide="banknote" class="w-4 h-4 text-gray-400"></i>
+                <div class="asset-surface p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-gray-800">
+                        <h3 class="asset-heading">Valuation & Capital</h3>
+                        <i data-lucide="banknote" class="w-4 h-4 text-gray-500 dark:text-gray-400"></i>
                     </div>
 
                     @if($asset->depreciation && $asset->purchase_cost && $startDate)
@@ -497,10 +486,10 @@
                 </div>
 
                 <!-- 3. Hardware Lifecycle & Warranty Card -->
-                <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900">
-                    <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Lifecycle & Warranty</h3>
-                        <i data-lucide="shield-check" class="w-4 h-4 text-gray-400"></i>
+                <div class="asset-surface p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-gray-800">
+                        <h3 class="asset-heading">Lifecycle & Warranty</h3>
+                        <i data-lucide="shield-check" class="w-4 h-4 text-gray-500 dark:text-gray-400"></i>
                     </div>
 
                     <dl class="mt-4 space-y-2.5 text-xs">
@@ -517,15 +506,15 @@
                             <dd class="text-right">
                                 @if($asset->warranty_expiry_date)
                                     @if($asset->warranty_expiry_date->isPast())
-                                        <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-400">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-400">
                                             Expired ({{ $asset->warranty_expiry_date->format('d M Y') }})
                                         </span>
                                     @elseif(($daysLeft = (int) ceil(now()->diffInDays($asset->warranty_expiry_date, false))) <= 30)
-                                        <span class="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-400">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-400">
                                             Expires in {{ max(0, $daysLeft) }}d
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
                                             Active ({{ $asset->warranty_expiry_date->format('d M Y') }})
                                         </span>
                                     @endif
@@ -538,9 +527,9 @@
                 </div>
 
                 <!-- 4. Asset QR Code (Compact Utility Card) -->
-                <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-900 flex items-center justify-between gap-4">
+                <div class="asset-surface p-4 flex items-center justify-between gap-4">
                     <div>
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400">Scan Label</h4>
+                        <h4 class="asset-heading">Scan Label</h4>
                         <p class="text-xs font-semibold text-gray-900 dark:text-white mt-1">Physical QR Tag</p>
                         <a href="{{ route('assets.print-label', $asset) }}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-medium text-brand-600 hover:underline dark:text-brand-400 mt-1">
                             <i data-lucide="printer" class="w-3 h-3"></i>
@@ -551,60 +540,46 @@
                 </div>
             </div>
 
-            <!-- Right Column: Structured Main Data & Tab Navigation -->
-            <div class="lg:col-span-2">
-                <div class="rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
-                    <!-- Segmented Tabs Navigation -->
-                    <div class="border-b border-gray-100 p-3 sm:p-4 dark:border-gray-800">
-                        <nav class="flex overflow-x-auto rounded-xl bg-gray-100 p-1 dark:bg-gray-950 gap-0.5 no-scrollbar">
-                            <button @click="activeTab = 'details'"
-                                :class="activeTab === 'details' ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
-                                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors">
+            <div class="order-first min-w-0 lg:col-start-1 lg:row-start-1">
+                <div class="asset-surface">
+                    <div class="border-b border-gray-100 p-3 dark:border-gray-800">
+                        <nav class="asset-tabs sm:flex-wrap" aria-label="Asset information" x-ref="assetTabs">
+                            <button type="button" @click="activeTab = 'details'" :aria-pressed="activeTab === 'details'">
                                 <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                                 Specifications
                             </button>
-                            <button @click="activeTab = 'components'"
-                                :class="activeTab === 'components' ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
-                                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors">
+                            <button type="button" @click="activeTab = 'components'" :aria-pressed="activeTab === 'components'">
                                 <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
                                 Components
                                 @if($asset->installedComponents->count() > 0)
-                                    <span class="rounded-full bg-brand-50 px-1.5 py-0.2 text-[10px] font-bold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+                                    <span class="rounded-full bg-brand-50 px-1.5 py-0.2 text-[11px] font-bold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
                                         {{ $asset->installedComponents->count() }}
                                     </span>
                                 @endif
                             </button>
-                            <button @click="activeTab = 'history'"
-                                :class="activeTab === 'history' ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
-                                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors">
+                            <button type="button" @click="activeTab = 'history'" :aria-pressed="activeTab === 'history'">
                                 <i data-lucide="activity" class="w-3.5 h-3.5"></i>
                                 Movement
                             </button>
-                            <button @click="activeTab = 'maintenance'"
-                                :class="activeTab === 'maintenance' ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
-                                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors">
+                            <button type="button" @click="activeTab = 'maintenance'" :aria-pressed="activeTab === 'maintenance'">
                                 <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
                                 Maintenance
                                 @if($asset->maintenances->count() > 0)
-                                    <span class="rounded-full bg-amber-50 px-1.5 py-0.2 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
+                                    <span class="rounded-full bg-amber-50 px-1.5 py-0.2 text-[11px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
                                         {{ $asset->maintenances->count() }}
                                     </span>
                                 @endif
                             </button>
-                            <button @click="activeTab = 'tickets'"
-                                :class="activeTab === 'tickets' ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
-                                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors">
+                            <button type="button" @click="activeTab = 'tickets'" :aria-pressed="activeTab === 'tickets'">
                                 <i data-lucide="life-buoy" class="w-3.5 h-3.5"></i>
                                 Tickets
                                 @if($asset->tickets->count() > 0)
-                                    <span class="rounded-full bg-blue-50 px-1.5 py-0.2 text-[10px] font-bold text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+                                    <span class="rounded-full bg-blue-50 px-1.5 py-0.2 text-[11px] font-bold text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
                                         {{ $asset->tickets->count() }}
                                     </span>
                                 @endif
                             </button>
-                            <button @click="activeTab = 'audit_logs'"
-                                :class="activeTab === 'audit_logs' ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'"
-                                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors">
+                            <button type="button" @click="activeTab = 'audit_logs'" :aria-pressed="activeTab === 'audit_logs'">
                                 <i data-lucide="list" class="w-3.5 h-3.5"></i>
                                 Logs
                             </button>
@@ -612,36 +587,36 @@
                     </div>
 
                     <!-- Tab Contents -->
-                    <div class="p-5 sm:p-6">
+                    <div class="p-4">
                         <!-- 1. Specifications Tab (Clean TailAdmin Description List - Zero Box Clutter) -->
                         <div x-show="activeTab === 'details'" class="space-y-4">
                             <!-- Section: Hardware & Model -->
                             <div>
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-2">
+                                <h4 class="asset-heading mb-3">
                                     <i data-lucide="laptop" class="w-4 h-4 text-brand-500"></i>
                                     Hardware & Model Information
                                 </h4>
-                                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5 text-xs py-2">
+                                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-xs wrap-anywhere">
                                     <div class="flex flex-col">
-                                        <dt class="text-gray-400">Brand & Model</dt>
+                                        <dt class="text-gray-500 dark:text-gray-400">Brand & Model</dt>
                                         <dd class="mt-0.5 font-semibold text-gray-900 dark:text-white">
-                                            {{ optional($asset->product->brand)->name ?? '—' }} {{ optional($asset->product)->model ?? optional($asset->product)->name }}
+                                            {{ trim($asset->product?->brand?->name.' '.($asset->product?->model ?: $asset->product?->name)) ?: '—' }}
                                         </dd>
                                     </div>
                                     <div class="flex flex-col">
-                                        <dt class="text-gray-400">Device Type / Category</dt>
+                                        <dt class="text-gray-500 dark:text-gray-400">Device Type / Category</dt>
                                         <dd class="mt-0.5 font-semibold text-gray-900 dark:text-white">
-                                            {{ optional($asset->product->category)->name ?? '—' }}
+                                            {{ $asset->product?->category?->name ?? '—' }}
                                         </dd>
                                     </div>
                                     <div class="flex flex-col">
-                                        <dt class="text-gray-400">Serial Number (S/N)</dt>
+                                        <dt class="text-gray-500 dark:text-gray-400">Serial Number (S/N)</dt>
                                         <dd class="mt-0.5 font-mono font-semibold text-gray-900 dark:text-white">
                                             {{ $asset->serial_number ?? '—' }}
                                         </dd>
                                     </div>
                                     <div class="flex flex-col sm:col-span-2">
-                                        <dt class="text-gray-400">Procurement Vendor</dt>
+                                        <dt class="text-gray-500 dark:text-gray-400">Procurement Vendor</dt>
                                         <dd class="mt-0.5 font-medium text-gray-900 dark:text-white">
                                             {{ optional($asset->vendor)->name ?? '—' }}
                                         </dd>
@@ -650,8 +625,8 @@
                             </div>
 
                             <!-- Section: Technical Specifications -->
-                            <div class="border-t border-gray-100 pt-5 dark:border-gray-800">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-2">
+                            <div class="border-t border-gray-100 pt-4 dark:border-gray-800">
+                                <h4 class="asset-heading mb-3">
                                     <i data-lucide="cpu" class="w-4 h-4 text-brand-500"></i>
                                     Configuration & Technical Specs
                                 </h4>
@@ -663,15 +638,15 @@
                             </div>
 
                             <!-- Section: Licenses & Connectivity -->
-                            <div class="border-t border-gray-100 pt-5 dark:border-gray-800">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-2">
+                            <div class="border-t border-gray-100 pt-4 dark:border-gray-800">
+                                <h4 class="asset-heading mb-3">
                                     <i data-lucide="wifi" class="w-4 h-4 text-brand-500"></i>
                                     Network & Software Licenses
                                 </h4>
-                                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5 text-xs py-2">
+                                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-xs wrap-anywhere">
                                     @foreach(['windows' => 'Windows OS License', 'office' => 'Office Suite License'] as $keyType => $caption)
                                         <div class="flex min-w-0 flex-col">
-                                            <dt class="text-gray-400">{{ $caption }}</dt>
+                                            <dt class="text-gray-500 dark:text-gray-400">{{ $caption }}</dt>
                                             <dd class="mt-0.5 text-gray-900 dark:text-white">
                                                 @if(blank($asset->{'license_'.$keyType}))
                                                     &mdash;
@@ -687,20 +662,20 @@
                             </div>
 
                             <!-- Section: Procurement & Financials -->
-                            <div class="border-t border-gray-100 pt-5 dark:border-gray-800">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-2">
+                            <div class="border-t border-gray-100 pt-4 dark:border-gray-800">
+                                <h4 class="asset-heading mb-3">
                                     <i data-lucide="receipt" class="w-4 h-4 text-brand-500"></i>
                                     Procurement & Invoicing
                                 </h4>
-                                <dl class="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-3.5 text-xs py-2">
+                                <dl class="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-3 text-xs wrap-anywhere">
                                     <div class="flex flex-col">
-                                        <dt class="text-gray-400">Purchase Date</dt>
+                                        <dt class="text-gray-500 dark:text-gray-400">Purchase Date</dt>
                                         <dd class="mt-0.5 font-semibold text-gray-900 dark:text-white tabular-nums">
                                             {{ $asset->purchase_date?->format('d M Y') ?? '—' }}
                                         </dd>
                                     </div>
                                     <div class="flex flex-col">
-                                        <dt class="text-gray-400">Acquisition Cost</dt>
+                                        <dt class="text-gray-500 dark:text-gray-400">Acquisition Cost</dt>
                                         <dd class="mt-0.5 font-mono font-semibold text-gray-900 dark:text-white tabular-nums">
                                             {{ $asset->purchase_cost ? 'Rp ' . number_format($asset->purchase_cost, 0, ',', '.') : '—' }}
                                         </dd>
@@ -710,8 +685,8 @@
 
                             <!-- Section: Internal Notes -->
                             @if($asset->notes)
-                                <div class="border-t border-gray-100 pt-5 dark:border-gray-800">
-                                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Internal Notes</h4>
+                                <div class="border-t border-gray-100 pt-4 dark:border-gray-800">
+                                    <h4 class="asset-heading mb-2">Internal Notes</h4>
                                     <div class="rounded-lg border-l-2 border-brand-500 bg-gray-50/70 p-3 text-xs text-gray-700 dark:bg-gray-950 dark:text-gray-300">
                                         {{ $asset->notes }}
                                     </div>
@@ -722,7 +697,7 @@
                         <!-- 2. Installed Components Tab -->
                         <div x-show="activeTab === 'components'" class="space-y-4" style="display: none;">
                             <div class="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-gray-800">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400">
+                                <h4 class="asset-heading">
                                     Installed Components & Parts
                                 </h4>
                                 <span class="text-xs text-gray-500 dark:text-gray-400">Attached upgrades (RAM, SSD, GPU)</span>
@@ -751,7 +726,7 @@
                                                     <td class="px-4 py-3 text-gray-700 dark:text-gray-300">
                                                         <span>{{ $installedComp->model_number ?? '—' }}</span>
                                                         @if($installedComp->serial)
-                                                            <span class="block text-[10px] text-gray-400 font-mono">SN: {{ $installedComp->serial }}</span>
+                                                            <span class="block text-[11px] text-gray-400 font-mono">SN: {{ $installedComp->serial }}</span>
                                                         @endif
                                                     </td>
                                                     <td class="px-4 py-3 text-gray-600 dark:text-gray-400 tabular-nums">
@@ -772,7 +747,7 @@
                                 </div>
                             @else
                                 <div class="py-12 text-center">
-                                    <div class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-400 mb-2">
+                                    <div class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 mb-2">
                                         <i data-lucide="cpu" class="h-5 w-5"></i>
                                     </div>
                                     <p class="text-xs font-semibold text-gray-900 dark:text-white">No Components Attached</p>
@@ -799,7 +774,7 @@
                                             <i data-lucide="clock" class="h-4 w-4"></i>
                                         </div>
                                         <div>
-                                            <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Total Utilization Time</p>
+                                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Total Utilization Time</p>
                                             <p class="text-xs font-bold text-gray-900 dark:text-white mt-0.5">
                                                 {{ $utilization['total_display'] ?? '< 1 day' }}
                                                 <span class="text-[11px] font-normal text-gray-500">({{ $asset->checkoutHistory->count() }} {{ Str::plural('assignment', $asset->checkoutHistory->count()) }})</span>
@@ -812,7 +787,7 @@
                                             <i data-lucide="award" class="h-4 w-4"></i>
                                         </div>
                                         <div>
-                                            <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Primary Holder</p>
+                                            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Primary Holder</p>
                                             <p class="text-xs font-bold text-gray-900 dark:text-white mt-0.5">
                                                 {{ $utilization['top_user'] ?? '—' }}
                                                 @if(!empty($utilization['top_user']))
@@ -842,9 +817,9 @@
                                                 <td class="px-4 py-3">
                                                     <span class="font-semibold text-gray-900 dark:text-white block">{{ $history->checkedOutToUser->name ?? '—' }}</span>
                                                     @if($history->checkedOutToUser?->email)
-                                                        <span class="block text-[10px] text-gray-500 dark:text-gray-400">{{ $history->checkedOutToUser->email }}</span>
+                                                        <span class="block text-[11px] text-gray-500 dark:text-gray-400">{{ $history->checkedOutToUser->email }}</span>
                                                     @endif
-                                                    <span class="text-[10px] text-gray-400">
+                                                    <span class="text-[11px] text-gray-500 dark:text-gray-400">
                                                         {{ $history->department->name ?? $history->checkedOutToUser?->department?->name ?? '—' }}
                                                         @if($history->location)
                                                             • {{ $history->location->name }}
@@ -858,7 +833,7 @@
                                                     @if($history->checked_in_at)
                                                         <span class="text-gray-600 dark:text-gray-400 tabular-nums">{{ $history->checked_in_at->format('d M Y') }}</span>
                                                         @if($history->checkedInByUser)
-                                                            <span class="block text-[10px] text-gray-400">By {{ $history->checkedInByUser->name }}</span>
+                                                            <span class="block text-[11px] text-gray-500 dark:text-gray-400">By {{ $history->checkedInByUser->name }}</span>
                                                         @endif
                                                     @elseif($history->isOverdue())
                                                         <x-ui.badge color="danger" variant="solid" size="xs">Overdue ({{ $history->overdueDays() }}d)</x-ui.badge>
@@ -883,10 +858,10 @@
                                                     @elseif(!$history->checked_in_at)
                                                         <x-ui.badge color="primary" variant="light" size="xs">Deployed</x-ui.badge>
                                                     @else
-                                                        <span class="text-gray-400">—</span>
+                                                        <span class="text-gray-500 dark:text-gray-400">—</span>
                                                     @endif
                                                     @if($history->condition_report || $history->checkin_notes)
-                                                        <p class="mt-1 max-w-[200px] text-[10px] text-gray-500 dark:text-gray-400 line-clamp-2" title="{{ trim(($history->condition_report ? 'Condition: ' . $history->condition_report . ' ' : '') . ($history->checkin_notes ? 'Notes: ' . $history->checkin_notes : '')) }}">
+                                                        <p class="mt-1 max-w-[200px] text-[11px] text-gray-500 dark:text-gray-400 line-clamp-2" title="{{ trim(($history->condition_report ? 'Condition: ' . $history->condition_report . ' ' : '') . ($history->checkin_notes ? 'Notes: ' . $history->checkin_notes : '')) }}">
                                                             {{ $history->condition_report ?: $history->checkin_notes }}
                                                         </p>
                                                     @endif
@@ -906,7 +881,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="px-4 py-8 text-center text-xs text-gray-400">
+                                                <td colspan="6" class="px-4 py-8 text-center text-xs text-gray-500 dark:text-gray-400">
                                                     No movement history recorded yet
                                                 </td>
                                             </tr>
@@ -951,7 +926,7 @@
                                                         {{ $maint->start_date?->diffForHumans($maint->completion_date, ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2]) }}
                                                     @elseif($maint->created_at)
                                                         {{ $maint->created_at->diffForHumans(now(), ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2]) }}
-                                                        <span class="text-[10px] text-amber-600 dark:text-amber-400 font-normal">(Ongoing)</span>
+                                                        <span class="text-[11px] text-amber-600 dark:text-amber-400 font-normal">(Ongoing)</span>
                                                     @else
                                                         —
                                                     @endif
@@ -965,7 +940,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="px-4 py-8 text-center text-xs text-gray-400">
+                                                <td colspan="6" class="px-4 py-8 text-center text-xs text-gray-500 dark:text-gray-400">
                                                     No maintenance records found for this asset
                                                 </td>
                                             </tr>
@@ -1020,7 +995,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="px-4 py-8 text-center text-xs text-gray-400">
+                                                <td colspan="6" class="px-4 py-8 text-center text-xs text-gray-500 dark:text-gray-400">
                                                     No support tickets logged for this asset
                                                 </td>
                                             </tr>
@@ -1062,7 +1037,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="px-4 py-8 text-center text-xs text-gray-400">
+                                                <td colspan="4" class="px-4 py-8 text-center text-xs text-gray-500 dark:text-gray-400">
                                                     No system activity logs recorded
                                                 </td>
                                             </tr>

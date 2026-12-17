@@ -1,6 +1,6 @@
 @php
     $selected = $categories->firstWhere('id', old('category_id', request('category_id')));
-    $fieldClass = 'mt-1 h-9 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-white';
+    $fieldClass = 'asset-input mt-1 disabled:opacity-60';
 @endphp
 <form id="replacement-alerts" action="{{ route('assets.replacements.alerts') }}" method="POST"
       x-show="alertsOpen" x-cloak
@@ -9,7 +9,7 @@
           years: @js(old('useful_life_years', $selected?->useful_life_years)),
           months: @js(old('replacement_notice_months', $selected?->replacement_notice_months))
       }"
-      class="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
+      class="mx-4 mb-4 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
     @csrf
     @method('PATCH')
     <div class="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(200px,1fr)_180px_180px_auto]">
@@ -33,8 +33,8 @@
                    :disabled="!category" class="{{ $fieldClass }}">
         </label>
         <div class="flex items-center gap-2">
-            <button type="submit" :disabled="!category" class="h-9 rounded-lg bg-brand-600 px-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Save alerts</button>
-            <button type="button" @click="alertsOpen = false; $refs.alertToggle.focus()" class="h-9 px-2 font-medium hover:underline">Close</button>
+            <button type="submit" :disabled="!category" class="asset-primary disabled:opacity-50">Save alerts</button>
+            <button type="button" @click="alertsOpen = false; $refs.alertToggle.focus()" class="asset-action">Close</button>
         </div>
     </div>
     <p class="mt-2 text-gray-600 dark:text-gray-400">
