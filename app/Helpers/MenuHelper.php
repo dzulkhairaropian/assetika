@@ -223,7 +223,8 @@ class MenuHelper
             ];
         }
 
-        // 5. System Administration (Super Admin / Group Admin Only)
+        // 5. System Administration
+        $adminItems = [];
         if ($isSuperAdmin || $isGroupAdmin) {
             $adminItems = [
                 [
@@ -237,9 +238,15 @@ class MenuHelper
                 ['name' => 'Import Data', 'icon' => 'upload', 'path' => '/import'],
                 ['name' => 'Backups', 'icon' => 'backup', 'path' => '/backups'],
                 ['name' => 'Renewals Expiry', 'icon' => 'support', 'path' => '/renewals'],
-                ['name' => 'System Settings', 'icon' => 'support', 'path' => '/settings'],
             ];
+        }
 
+        if ($isSuperAdmin || $isItAdmin) {
+            $adminItems[] = ['name' => 'System Settings', 'icon' => 'support', 'path' => '/settings'];
+            $adminItems[] = ['name' => 'Design System', 'icon' => 'palette', 'path' => '/settings/design-system'];
+        }
+
+        if ($adminItems) {
             $groups[] = [
                 'title' => 'System Administration',
                 'items' => $adminItems,
@@ -252,6 +259,7 @@ class MenuHelper
     public static function getIconSvg($icon)
     {
         return match ($icon) {
+            'palette' => '<i data-lucide="palette" class="w-6 h-6"></i>',
             'dashboard' => '<i data-lucide="layout" class="w-6 h-6"></i>',
             'ga-dashboard' => '<i data-lucide="home" class="w-6 h-6"></i>',
             'ga-assets' => '<i data-lucide="briefcase" class="w-6 h-6"></i>',

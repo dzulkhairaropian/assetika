@@ -9,70 +9,58 @@
 ])
 
 @php
+    $color = $color === 'brand' ? 'primary' : $color;
     $iconName = $lucideIcon ?? $featherIcon;
-    $baseStyles = 'inline-flex items-center w-fit justify-center gap-1 rounded-full font-medium capitalize';
+    $baseStyles = 'inline-flex items-center w-fit max-w-full justify-center gap-1 rounded-full font-medium capitalize';
 
     $sizeStyles = [
-        'xs' => 'text-[9px] px-1.5 py-0.25',
-        'sm' => 'text-[10px] px-2 py-0.5',
-        'md' => 'text-xs px-2.5 py-0.5',
+        'xs' => 'text-theme-xs px-1.5',
+        'sm' => 'text-theme-xs px-2 py-0.5',
+        'md' => 'text-theme-xs px-2.5 py-0.5',
     ];
 
     $variants = [
         'light' => [
             'primary'   => 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400',
             'secondary' => 'bg-gray-100 text-gray-700 dark:bg-gray-500/15 dark:text-gray-400',
-            'success'   => 'bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400',
-            'danger'    => 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400',
-            'error'     => 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400',
-            'warning'   => 'bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400',
-            'info'      => 'bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-400',
+            'success'   => 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-300',
+            'danger'    => 'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-300',
+            'error'     => 'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-300',
+            'warning'   => 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-300',
+            'info'      => 'bg-blue-light-50 text-blue-light-700 dark:bg-blue-light-500/15 dark:text-blue-light-300',
             'light'     => 'bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-white/80',
             'dark'      => 'bg-gray-500 text-white dark:bg-white/5 dark:text-white',
         ],
         'solid' => [
-            'primary'   => 'bg-brand-500 text-white',
+            'primary'   => 'bg-brand-500 text-on-brand',
             'secondary' => 'bg-gray-500 text-white dark:bg-white/15 dark:text-white',
-            'success'   => 'bg-green-500 text-white',
-            'danger'    => 'bg-red-500 text-white',
-            'error'     => 'bg-red-500 text-white',
-            'warning'   => 'bg-orange-500 text-white',
-            'info'      => 'bg-cyan-500 text-white',
-            'light'     => 'bg-gray-400 dark:bg-white/5 text-white dark:text-white/80',
+            'success'   => 'bg-success-700 text-white',
+            'danger'    => 'bg-error-700 text-white',
+            'error'     => 'bg-error-700 text-white',
+            'warning'   => 'bg-warning-700 text-white',
+            'info'      => 'bg-blue-light-700 text-white',
+            'light'     => 'bg-gray-200 dark:bg-white/5 text-gray-800 dark:text-white/80',
             'dark'      => 'bg-gray-800 text-white dark:bg-white/15 dark:text-white',
         ],
     ];
 
     $sizeClass = $sizeStyles[$size] ?? $sizeStyles['md'];
 
-    $hexRegex = '/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/';
-    $isHexColor = preg_match($hexRegex, $color);
-
-    if ($isHexColor) {
-        if (strlen($color) === 7) {
-            $bgColor = $color . '20'; // 12% opacity hex string
-        } else {
-            $bgColor = $color;
+    $styles = $variants[$variant][$color] ?? $variants['light']['primary'];
+    $custom = [];
+    if (preg_match('/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/D', $color)) {
+        if (strlen($color) === 4) {
+            $color = '#'.implode('', array_map(fn ($digit) => $digit.$digit, str_split(substr($color, 1))));
         }
-
-        if ($variant === 'light') {
-            $colorStyles = "background-color: {$bgColor}; color: {$color};";
-        } else {
-            $r = hexdec(substr($color, 1, 2));
-            $g = hexdec(substr($color, 3, 2));
-            $b = hexdec(substr($color, 5, 2));
-            $brightness = (($r * 299) + ($g * 587) + ($b * 114)) / 1000;
-            $textColor = ( $brightness > 150 ) ? 'color: #1f2937;' : 'color: #ffffff;';
-            $colorStyles = "background-color: {$color}; {$textColor}";
+        $palette = \App\Support\BrandPalette::variables($color);
+        $styles = $variant === 'solid' ? $variants['solid']['primary'] : $variants['light']['primary'];
+        foreach (['brand-50', 'brand-400', 'brand-500', 'brand-600', 'on-brand'] as $token) {
+            $custom[] = '--color-'.$token.': '.$palette[$token];
         }
-        $isCustomStyle = true;
-    } else {
-        $colorStyles = $variants[$variant][$color] ?? $variants['light']['primary'];
-        $isCustomStyle = false;
     }
 @endphp
 
-<span class="{{ $baseStyles }} {{ $sizeClass }} {{ $isCustomStyle ? '' : $colorStyles }} {{ $attributes->get('class') }}" style="{{ $isCustomStyle ? $colorStyles : '' }}" {{ $attributes->except('class') }}>
+<span {{ $attributes->class([$baseStyles, $sizeClass, $styles])->style($custom) }}>
     @if($iconName)
         @if(in_array($iconName, ['circle-check', 'check']))
             <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -115,7 +103,7 @@
         </span>
     @endif
 
-    <span class="truncate max-w-[100px] sm:max-w-[150px]">
+    <span class="min-w-0 wrap-anywhere">
         {{ $slot }}
     </span>
 

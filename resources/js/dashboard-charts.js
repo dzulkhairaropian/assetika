@@ -2,7 +2,7 @@ import '../css/it-dashboard.css';
 import { brandColor } from './brand';
 
 const number = new Intl.NumberFormat('en-US');
-const font = { family: 'Outfit, system-ui, sans-serif', size: 12 };
+const font = { size: 12 };
 
 function renderTimeline(container, type, labels, series) {
     const dark = document.documentElement.classList.contains('dark');

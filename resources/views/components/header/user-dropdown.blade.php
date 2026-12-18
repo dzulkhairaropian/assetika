@@ -18,8 +18,8 @@
         </span>
 
         <div class="hidden md:flex flex-col text-left">
-            <span class="text-xs font-semibold text-gray-900 dark:text-white truncate max-w-[130px] leading-tight">{{ auth()->user()->name }}</span>
-            <span class="text-[10px] text-gray-400 truncate max-w-[130px] capitalize">{{ str_replace('_', ' ', auth()->user()->roles->first()?->name ?? 'User') }}</span>
+            <span class="text-theme-sm font-medium text-gray-900 dark:text-white truncate max-w-[130px]">{{ auth()->user()->name }}</span>
+            <span class="text-theme-xs text-gray-600 dark:text-gray-400 truncate max-w-[130px] capitalize">{{ str_replace('_', ' ', auth()->user()->roles->first()?->name ?? 'User') }}</span>
         </div>
 
         <i data-lucide="chevron-down" class="hidden md:block w-3.5 h-3.5 text-gray-400 transition-transform duration-200" :class="{ 'rotate-180': dropdownOpen }"></i>
@@ -39,8 +39,8 @@
     >
         <!-- User Info -->
         <div class="px-2 py-1.5 border-b border-gray-100 dark:border-gray-800 mb-1">
-            <span class="block text-xs font-bold text-gray-900 dark:text-white truncate">{{ auth()->user()->name }}</span>
-            <span class="block text-[11px] text-gray-400 truncate">{{ auth()->user()->email }}</span>
+            <span class="block text-theme-sm font-semibold text-gray-900 dark:text-white truncate">{{ auth()->user()->name }}</span>
+            <span class="block text-theme-xs text-gray-600 dark:text-gray-400 truncate">{{ auth()->user()->email }}</span>
         </div>
 
         <!-- Menu Items -->
@@ -48,7 +48,7 @@
             <li>
                 <a
                     href="/profile"
-                    class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-brand-600 dark:text-gray-300 dark:hover:bg-gray-900 dark:hover:text-brand-400 transition-colors"
+                    class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-theme-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-brand-600 dark:text-gray-300 dark:hover:bg-gray-900 dark:hover:text-brand-400 transition-colors"
                 >
                     <i data-lucide="user" class="w-4 h-4 text-gray-400 group-hover:text-brand-500"></i>
                     Edit Profile
@@ -62,7 +62,7 @@
                 @csrf
                 <button
                     type="submit"
-                    class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-error-600 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/10 transition-colors"
+                    class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-theme-sm font-medium text-error-600 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/10 transition-colors"
                 >
                     <i data-lucide="log-out" class="w-4 h-4 text-error-500"></i>
                     Sign out

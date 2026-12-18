@@ -1,6 +1,6 @@
 @props(['title', 'series', 'url' => null, 'ring' => false, 'caption' => null])
 
-<section {{ $attributes->class(['it-panel p-5']) }}
+<section {{ $attributes->class(['ui-panel p-5']) }}
     x-data="{
         series: @js($series),
         get rows() {
@@ -23,16 +23,16 @@
         }
     }">
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="text-base font-semibold">{{ $title }}</h3>
+        <h3 class="ui-title">{{ $title }}</h3>
         @if($url)
-            <a href="{{ $url }}" class="it-link inline-flex items-center text-xs" aria-label="View all {{ $title }}">View All</a>
+            <a href="{{ $url }}" class="it-link inline-flex items-center text-theme-xs" aria-label="View all {{ $title }}">View All</a>
         @endif
     </div>
     @if($caption)
-        <p class="it-muted mt-1">{{ $caption }}</p>
+        <p class="ui-muted mt-1">{{ $caption }}</p>
     @endif
     @if(!$caption && !$ring)
-        <p class="it-muted mt-1 text-xs" x-show="total > 0" x-cloak aria-live="polite">
+        <p class="ui-muted mt-1 text-theme-xs" x-show="total > 0" x-cloak aria-live="polite">
             <span x-text="total.toLocaleString('en-US')"></span> <span x-text="total === 1 ? 'asset' : 'assets'"></span> shown
         </p>
     @endif
@@ -42,11 +42,11 @@
                 <div class="absolute inset-0 rounded-full [mask-image:radial-gradient(circle_closest-side,transparent_71%,black_72%)]" :style="{backgroundImage: gradient}" aria-hidden="true"></div>
                 <div class="text-center" aria-live="polite">
                     <span class="block text-xl font-semibold tabular-nums" x-text="total.toLocaleString('en-US')"></span>
-                    <span class="it-muted text-xs">Assets</span>
+                    <span class="ui-meta">Assets</span>
                 </div>
             </div>
         @endif
-        <ul @class(['space-y-4' => !$ring, 'grid grid-cols-2 gap-x-4 gap-y-2 text-xs' => $ring])>
+        <ul @class(['space-y-4' => !$ring, 'grid grid-cols-2 gap-x-4 gap-y-2 text-theme-xs' => $ring])>
             <template x-for="(row, i) in rows" :key="i">
                 <li class="min-w-0">
                     <div class="flex items-center gap-1.5">
@@ -65,5 +65,5 @@
             </template>
         </ul>
     </div>
-    <p x-show="total === 0" x-cloak class="it-muted py-12 text-center">No data for this selection.</p>
+    <p x-show="total === 0" x-cloak class="ui-muted py-12 text-center">No data for this selection.</p>
 </section>

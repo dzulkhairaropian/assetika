@@ -1,60 +1,44 @@
 @props([
-    'size' => 'md',          
+    'size' => 'md',
     'variant' => 'primary',
     'startIcon' => null,
     'endIcon' => null,
     'className' => '',
     'disabled' => false,
+    'href' => null,
 ])
 
 @php
-    // Base classes
-    $base = 'inline-flex items-center justify-center font-semibold gap-2 rounded-lg transition-all duration-150 ease-out active:scale-[0.97] focus:outline-none focus:ring-4 focus:ring-brand-500/20';
-
-    // Size map
-    $sizeMap = [
-        'sm' => 'px-3.5 py-2 text-xs',
-        'md' => 'px-4 py-2.5 text-sm',
+    $variants = [
+        'primary' => 'ui-button-primary',
+        'outline' => 'ui-button-outline',
+        'secondary' => 'ui-button-secondary',
+        'danger' => 'ui-button-danger',
     ];
-    $sizeClass = $sizeMap[$size] ?? $sizeMap['md'];
-
-    // Variant map
-    $variantMap = [
-        'primary' => 'bg-brand-500 text-on-brand shadow-sm hover:bg-brand-hover disabled:bg-brand-300',
-        'outline' => 'bg-white text-gray-700 border border-gray-200 shadow-sm hover:bg-gray-50 hover:border-gray-300 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-900',
-        'danger' => 'bg-error-500 text-white shadow-sm hover:bg-error-600 focus:ring-error-500/20',
-        'secondary' => 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700',
+    $classes = ['ui-button', $variants[$variant] ?? $variants['primary'], $className,
+        'px-3 py-2 text-theme-xs sm:min-h-9' => $size === 'sm',
+        'px-5 py-3.5' => $size === 'lg',
     ];
-    $variantClass = $variantMap[$variant] ?? $variantMap['primary'];
-
-    // disabled classes
-    $disabledClass = $disabled ? 'cursor-not-allowed opacity-50 active:scale-100' : '';
-
-    // final classes (merge user className too)
-    $classes = trim("{$base} {$sizeClass} {$variantClass} {$className} {$disabledClass}");
 @endphp
 
-<button
-    {{ $attributes->merge(['class' => $classes, 'type' => $attributes->get('type', 'button')]) }}
-    @if($disabled) disabled @endif
->
-    @if (isset($__env) && $slot->isEmpty() === false) @endif
-
+@if($href !== null)
+    <a {{ $attributes->class($classes) }} @if($disabled) aria-disabled="true" role="link" @else href="{{ $href }}" @endif>
+@else
+    <button {{ $attributes->class($classes)->merge(['type' => 'button']) }} @disabled($disabled)>
+@endif
     @hasSection('startIcon')
-        <span class="flex items-center">
-            @yield('startIcon')
-        </span>
+        @yield('startIcon')
     @elseif($startIcon)
-        <span class="flex items-center">{!! $startIcon !!}</span>
+        <span class="flex shrink-0" aria-hidden="true">{!! $startIcon !!}</span>
     @endif
-
     {{ $slot }}
-
     @hasSection('endIcon')
-        <span class="flex items-center">
-            @yield('endIcon')
-        </span>
+        @yield('endIcon')
     @elseif($endIcon)
-        <span class="flex items-center">{!! $endIcon !!}</span>
+        <span class="flex shrink-0" aria-hidden="true">{!! $endIcon !!}</span>
     @endif
-</button>
+@if($href !== null)
+    </a>
+@else
+    </button>
+@endif

@@ -1,31 +1,21 @@
 @props(['title', 'description', 'columns', 'href', 'action', 'empty', 'hasRows'])
 
-<section class="it-panel flex flex-col overflow-hidden" data-records>
+<section class="ui-panel flex flex-col overflow-hidden" data-records>
     <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div>
-            <h2 class="it-title">{{ $title }}</h2>
-            <p class="it-muted mt-1">{{ $description }}</p>
+            <h2 class="ui-title">{{ $title }}</h2>
+            <p class="ui-muted mt-1">{{ $description }}</p>
         </div>
         @if($hasRows)
             <label class="relative w-full sm:w-36">
-                <i data-lucide="search" class="pointer-events-none absolute top-3 left-3 text-gray-400" aria-hidden="true"></i>
-                <input class="asset-input pl-9" type="search" aria-label="Filter {{ $title }}" placeholder="Filter">
+                <i data-lucide="search" class="pointer-events-none absolute top-3.5 left-3 text-gray-400" aria-hidden="true"></i>
+                <x-ui.input type="search" class="pl-9" aria-label="Filter {{ $title }}" placeholder="Filter" />
             </label>
         @endif
     </div>
     <div class="max-h-96 overflow-auto">
-        <table class="asset-grid">
-            <caption class="sr-only">{{ $title }}</caption>
-            <thead class="sticky top-0 z-1">
-                <tr>
-                    @foreach($columns as $column)
-                        <th scope="col">{{ $column }}</th>
-                    @endforeach
-                </tr>
-            </thead>
-            <tbody>{{ $slot }}</tbody>
-        </table>
-        <div class="it-muted px-4 py-10 text-center" role="status" @if($hasRows) hidden @endif>
+        <x-ui.table compact :caption="$title" :columns="$columns">{{ $slot }}</x-ui.table>
+        <div class="ui-muted px-4 py-10 text-center" role="status" @if($hasRows) hidden @endif>
             <i data-lucide="inbox" class="mx-auto mb-2" aria-hidden="true"></i>
             {{ $hasRows ? 'No matching records. Try another search.' : $empty }}
         </div>

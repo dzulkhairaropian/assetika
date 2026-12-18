@@ -24,7 +24,7 @@
     <div x-show="!offline" class="flex w-full flex-col items-center" data-empty-state="{{ $display }}">
         <x-empty-illustration :variant="$display" />
         <h3 class="mt-3 text-base font-semibold text-gray-900 dark:text-white">{{ $filtered ? 'No matching results' : $title }}</h3>
-        <p class="mt-1 max-w-sm text-xs leading-5 text-gray-600 dark:text-gray-400">{{ $filtered ? 'Try another search or clear the filters to see all records.' : $description }}</p>
+        <p class="mt-1 max-w-sm ui-muted">{{ $filtered ? 'Try another search or clear the filters to see all records.' : $description }}</p>
         @if($filtered)
             <a class="empty-secondary" href="{{ url()->query(request()->url(), request()->only('per_page')) }}">
                 <i aria-hidden="true" data-lucide="search" class="size-4"></i>Clear Filters
@@ -45,7 +45,7 @@
         <div class="flex w-full flex-col items-center" data-empty-state="offline">
             <x-empty-illustration variant="offline" />
             <h3 class="mt-3 text-base font-semibold text-gray-900 dark:text-white">Connection lost</h3>
-            <p class="mt-1 max-w-sm text-xs leading-5 text-gray-600 dark:text-gray-400">Check your internet connection and try again.</p>
+            <p class="mt-1 max-w-sm ui-muted">Check your internet connection and try again.</p>
             <button type="button" class="empty-secondary" @click="offline = !navigator.onLine; if (offline) $refs.notice.hidden = false">Reconnect</button>
             <p hidden x-ref="notice" class="mt-2 text-xs text-gray-600 dark:text-gray-400">You are still offline.</p>
         </div>

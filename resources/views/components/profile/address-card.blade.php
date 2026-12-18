@@ -45,7 +45,7 @@
             </button>
         </div>
     </div>
-    <x-ui.modal x-data="{ open: false }" @open-profile-address-modal.window="open = true" :isOpen="false" class="max-w-[700px]">
+    <x-ui.modal label="Edit address" @open-profile-address-modal.window="open = true" :isOpen="false" class="max-w-[700px]">
         <div
             class="no-scrollbar relative w-full max-w-[700px] overflow-y-auto rounded-3xl bg-white p-4 dark:bg-gray-900 lg:p-11">
             <div class="px-2 pr-14">

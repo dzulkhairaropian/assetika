@@ -1,8 +1,8 @@
 @props(['title', 'views', 'type' => 'line'])
 
-<section class="it-panel flex flex-col gap-4 p-4 sm:p-5 lg:col-span-2" data-timeline="{{ $type }}">
+<section class="ui-panel flex flex-col gap-4 p-4 sm:p-5 lg:col-span-2" data-timeline="{{ $type }}">
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="it-title">{{ $title }}</h2>
+        <h2 class="ui-title">{{ $title }}</h2>
         <div class="asset-tabs" role="group" aria-label="{{ $title }} timeframe">
             @foreach(['12months' => ['12 months', '12m'], '30days' => ['30 days', '30d'], '7days' => ['7 days', '7d'], '24hours' => ['24 hours', '24h']] as $key => [$label, $short])
                 <button type="button" data-period="{{ $key }}" aria-pressed="{{ $key === '30days' ? 'true' : 'false' }}" aria-label="{{ $label }}">
@@ -22,13 +22,13 @@
     </div>
     <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1" aria-live="polite" data-totals></div>
-        <button type="button" class="it-link inline-flex items-center gap-1.5 text-xs" aria-label="Show data for {{ $title }}" aria-pressed="false" data-toggle-table>
+        <button type="button" class="it-link inline-flex items-center gap-1.5 text-theme-xs" aria-label="Show data for {{ $title }}" aria-pressed="false" data-toggle-table>
             <i data-lucide="table-2" aria-hidden="true"></i> <span>View data</span>
         </button>
     </div>
     <div class="relative min-h-44 min-w-0 flex-1" data-plot>
         <canvas aria-hidden="true"></canvas>
-        <p class="it-muted absolute inset-0 m-auto h-fit text-center" hidden>No activity in this period.</p>
+        <p class="ui-muted absolute inset-0 m-auto h-fit text-center" hidden>No activity in this period.</p>
     </div>
     <div class="h-44 overflow-auto" data-values hidden>
         <table class="w-full text-right text-sm tabular-nums [&_:first-child]:text-left [&_th]:font-medium [&_:is(td,th)]:p-2">

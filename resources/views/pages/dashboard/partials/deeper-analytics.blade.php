@@ -1,9 +1,9 @@
-<details class="it-panel group" x-data="{ category: 'all' }">
+<details class="ui-panel group" x-data="{ category: 'all' }">
     <summary class="flex list-none items-center gap-3 rounded-2xl p-5">
         <span class="it-icon"><i data-lucide="chart-column" aria-hidden="true"></i></span>
         <span class="flex-1">
-            <span class="it-title block">Deeper Analytics</span>
-            <span class="it-muted mt-1 block">Component allocation, hardware age, and vendor volume</span>
+            <span class="ui-title block">Deeper Analytics</span>
+            <span class="ui-muted mt-1 block">Component allocation, hardware age, and vendor volume</span>
         </span>
         <i data-lucide="chevron-down" class="group-open:rotate-180" aria-hidden="true"></i>
     </summary>

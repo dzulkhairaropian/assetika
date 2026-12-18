@@ -11,11 +11,11 @@
     $total = $activeSignals->sum('count');
 @endphp
 
-<section class="it-panel flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-5" aria-labelledby="attention-title">
+<section class="ui-panel flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-5" aria-labelledby="attention-title">
     <div class="flex min-h-11 items-center gap-2 lg:flex-col lg:items-start lg:justify-center lg:gap-0">
         <h2 id="attention-title" class="font-semibold">Needs Attention</h2>
         @if($total)
-            <span class="it-muted text-xs">{{ number_format($total) }} {{ Str::plural('item', $total) }} · {{ $activeSignals->count() }} {{ Str::plural('signal', $activeSignals->count()) }}</span>
+            <span class="ui-meta">{{ number_format($total) }} {{ Str::plural('item', $total) }} · {{ $activeSignals->count() }} {{ Str::plural('signal', $activeSignals->count()) }}</span>
         @endif
     </div>
     @if($activeSignals->isEmpty())
@@ -25,7 +25,7 @@
     @else
         <div class="flex flex-wrap items-center gap-x-3 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
             @foreach($activeSignals as $signal)
-                <a href="{{ $signal['url'] }}" class="flex min-h-11 items-center gap-1.5 text-xs font-medium hover:underline 2xl:text-sm">
+                <a href="{{ $signal['url'] }}" class="flex min-h-11 items-center gap-1.5 text-theme-xs font-medium hover:underline 2xl:text-sm">
                     <span @class(['inline-flex items-center gap-1 rounded-full px-2 py-1 tabular-nums',
                         $signal['tone'] === 'danger'
                             ? 'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-300'

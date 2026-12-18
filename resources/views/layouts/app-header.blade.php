@@ -35,7 +35,7 @@
                 </span>
                 <input type="text" name="search" aria-label="Search assets" @keydown.window="if ($el.offsetWidth && ($event.metaKey || $event.ctrlKey) && $event.key.toLowerCase() === 'k') { $event.preventDefault(); $el.focus() }" placeholder="Search assets, serial numbers, tags..."
                     class="h-11 w-full rounded-lg border border-gray-200 bg-white pl-10 pr-14 text-sm shadow-theme-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 dark:focus:bg-gray-900 transition-all">
-                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-gray-400 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-700 pointer-events-none">
+                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-theme-xs font-mono text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-700 pointer-events-none">
                     Ctrl K
                 </span>
             </form>

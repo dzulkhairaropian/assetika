@@ -1,25 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap');
 @reference './app.css';
 
 @layer components {
   .it-dashboard {
-    font-family: 'Outfit', var(--font-sans);
-    @apply text-sm text-gray-800 dark:text-gray-100;
+    @apply text-theme-sm text-gray-800 dark:text-gray-100;
   }
   .it-dashboard :is(a, button, summary, select) {
     @apply cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500;
   }
   .it-dashboard .lucide {
     @apply size-4 shrink-0;
-  }
-  .it-panel {
-    @apply min-w-0 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03];
-  }
-  .it-title {
-    @apply text-lg leading-6 font-semibold;
-  }
-  .it-muted {
-    @apply text-sm text-gray-600 dark:text-gray-400;
   }
   .it-link {
     @apply font-medium text-brand-600 hover:underline dark:text-brand-400;
@@ -39,29 +28,17 @@
   .it-dashboard .asset-tabs [aria-pressed="true"] {
     @apply bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white;
   }
-  .it-dashboard .asset-grid tr[hidden] {
-    display: none !important;
-  }
   .it-dashboard .asset-grid {
-    @apply text-xs lg:table-fixed;
+    @apply lg:table-fixed;
   }
   .it-dashboard .asset-grid :is(th, td) {
     @apply wrap-anywhere lg:px-2 lg:py-3 lg:first:pl-5 lg:last:pr-5;
   }
-  .it-dashboard .asset-grid th {
-    @apply text-xs font-medium text-gray-600 dark:text-gray-400;
-  }
   .it-dashboard .asset-grid th:first-child {
     @apply w-[35%];
   }
-  .it-dashboard .asset-grid .asset-identity a {
-    @apply font-mono font-medium tracking-tight;
-  }
-  .it-dashboard .asset-grid td > small {
-    @apply mt-1 block text-xs text-gray-600 dark:text-gray-400;
-  }
   @media (pointer: coarse) {
-    .it-dashboard :is(button, .asset-action, .asset-primary, select, .it-link) {
+    .it-dashboard :is(button, select, .it-link) {
       @apply min-h-11;
     }
   }

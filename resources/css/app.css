@@ -1,12 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=JetBrains+Mono:wght@400..700&display=swap') layer(base);
 @import 'prismjs/themes/prism.min.css';
 @import 'tailwindcss';
+@import './design-system.css';
 
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
+
+/* The preview reads the complete brand scale, including shades with no utility usage yet. */
+@source inline("bg-brand-{25,50,100,200,300,400,500,600,700,800,900,950} bg-{success,warning,error,blue-light,gray}-500");
 
 
 [x-cloak] {
@@ -182,8 +185,8 @@
 
 @theme {
   --font-*: initial;
-  --font-outfit: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-outfit: 'Outfit', system-ui, sans-serif;
+  --font-sans: var(--font-outfit);
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --breakpoint-*: initial;
@@ -367,7 +370,6 @@
   }
   body {
     @apply relative font-normal font-sans z-1 bg-gray-50 text-gray-800 antialiased;
-    letter-spacing: -0.011em;
   }
 }
 
@@ -421,7 +423,7 @@
 }
 
 @utility menu-item {
-  @apply relative flex items-center w-full gap-2 px-3 py-2 text-[13px] font-medium rounded-full text-left;
+  @apply relative flex items-center w-full gap-3 px-3 py-2.5 text-theme-sm font-medium rounded-full text-left;
 }
 
 @utility menu-item-active {
@@ -457,7 +459,7 @@
 }
 
 @utility menu-dropdown-item {
-  @apply relative flex items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-normal;
+  @apply relative flex items-center gap-2 rounded-lg px-3 py-2 text-theme-sm font-medium;
 }
 
 @utility menu-dropdown-item-active {
@@ -1136,11 +1138,6 @@ pre[class*='language-'] {
 }
 .asset-form .flatpickr-months .flatpickr-next-month {
   right: 0.75rem !important;
-}
-
-/* Authentication follows the TailAdmin typography without changing dashboard fonts. */
-.auth-shell {
-  font-family: 'Outfit', sans-serif;
 }
 
 .auth-shell a:focus-visible,

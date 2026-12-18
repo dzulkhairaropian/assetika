@@ -1,205 +1,97 @@
-# DESIGN_SYSTEM.md - Assetika Enterprise UI Specification
+# Assetika Design System
 
-Dokumen panduan arsitektur antarmuka (UI/UX) dan sistem desain **Assetika**. Gunakan dokumen ini sebagai referensi utama untuk membangun aplikasi baru agar memiliki estetika, tata letak, warna, tipografi, dan pengalaman pengguna yang identik.
+This is the shared design guide for Assetika. Use it when creating or reviewing a Blade page. The [IT Dashboard](../resources/views/pages/dashboard/it-assets.blade.php) is the first reference implementation. Other modules adopt these patterns as they are updated. Keep all interface copy in English.
 
----
+## Inspect the running components
 
-## 1. Brand & Creative Direction
+Sign in as an IT Admin or Super Admin and open **System Administration → Design System** or **System Settings → Design System Preview**. The named route is `settings.design-system` at `/settings/design-system`.
 
-- **Nama Platform**: Assetika
-- **Filosofi UI**: *"The Precision Asset Console"* — Berorientasi pada kerapatan data (high data-density), kejelasan hirarki visual, dan kemudahan scanning.
-- **Prinsip Utama**:
-  1. **Clean & High-Contrast**: Mengutamakan kejelasan teks dan status badge dibanding dekorasi berlebih.
-  2. **Consistent Spatial System**: Grid spacing ketat (4px/8px multiplier).
-  3. **Full Native Dark Mode**: Setiap komponen wajib mendukung mode terang dan gelap (`dark:` variant).
+| Page | What to check |
+| --- | --- |
+| Foundations | Current brand ramp, status colors, measured font sizes, spacing, corners and shadows |
+| Components | Button sizes and states, input validation, select, dialog, alerts and badges |
+| Data Display | Responsive inventory rows, working pagination and empty states using sample data |
 
----
+The theme switch uses the existing browser preference. The sample controls do not submit inventory or settings changes. To change the organization’s brand, save the primary color in System Settings.
 
-## 2. Palet Warna (Color Palette)
+## Typography
 
-Aplikasi menggunakan kombinasi warna netral dingin (*Cool Gray*) dengan warna aksen *TailAdmin Indigo*.
+Use **Outfit** for the shell, content, controls and charts. Use **JetBrains Mono** for asset tags, serial numbers and other identifiers. Vite bundles variable fonts from Fontsource. Keep both families local so the interface works on an intranet.
 
-### Core Colors
-| Token / Variable | Hex Code (Light) | Dark Mode | Penggunaan |
-| :--- | :--- | :--- | :--- |
-| **Primary Accent (`brand-500`)** | `#465fff` | `#465fff` | Tombol utama, tab aktif, ring focus, ikon aktif |
-| **Primary Hover (`brand-hover`)** | `#3641f5` | `#3641f5` | Hover state tombol utama |
-| **Button foreground (`on-brand`)** | `#ffffff` | `#ffffff` | Text and icons on the default primary color |
-| **Link** | `#3641f5` (`brand-600`) | `#7592ff` (`brand-400`) | Inline links and active navigation |
-| **Primary Soft Tint (`brand-50`)**| `#ecf3ff` | `rgba(70,95,255,0.1)` | Background badge aktif, item terpilih, alert info |
-| **Page Background** | `#f9fafb` (`gray-50`) | `#0f172a` (`gray-900`) | Background kanvas aplikasi |
-| **Card / Panel Surface** | `#ffffff` | `#1e293b` (`gray-800/900`) | Background kontainer, tabel, modal, sidebar |
-| **Primary Text** | `#101828` (`gray-900`)| `#ffffff` | Judul, teks utama, angka data |
-| **Muted / Secondary Text** | `#667085` (`gray-500`)| `#94a3b8` (`gray-400`) | Header tabel, deskripsi field, subtitle |
-| **Subtle Border** | `#e4e7ec` (`gray-200`)| `#334155` (`gray-800`) | Garis tepi tabel, divider, outline input |
+| Role | Size / line height | Weight | Shared class |
+| --- | --- | --- | --- |
+| KPI on desktop | 30 / 38 px | 700 | `ui-metric` |
+| KPI below 640 px | 24 / 32 px | 700 | `ui-metric` |
+| Page title | 24 / 32 px | 600 | `ui-page-title` |
+| Panel or chart title | 18 / 28 px | 600 | `ui-title` |
+| Body, table values and descriptions | 14 / 20 px | 400 | `text-theme-sm`, `ui-muted` |
+| Navigation, field labels and buttons | 14 / 20 px | 500 | `text-theme-sm font-medium`, `ui-label` |
+| Table headings and status badges | 12 / 18 px | 500 | `text-theme-xs font-medium` |
+| Secondary information and helper text | 12 / 18 px | 400 | `ui-meta` |
+| Identifiers | 12 / 18 px | 500 | `font-mono text-theme-xs font-medium` |
 
-### Status Signals (Semantic Colors)
-| Status | Background Soft | Text / Icon Color | Penggunaan |
-| :--- | :--- | :--- | :--- |
-| **Success / Available** | `bg-emerald-50` / `dark:bg-emerald-500/10` | `text-emerald-600` / `dark:text-emerald-400` | Asset Ready, Approved, Active |
-| **Warning / Maintenance** | `bg-amber-50` / `dark:bg-amber-500/10` | `text-amber-600` / `dark:text-amber-400` | Maintenance Pending, Expiring, Low Stock |
-| **Danger / Retired** | `bg-rose-50` / `dark:bg-rose-500/10` | `text-rose-600` / `dark:text-rose-400` | Broken, Retired, Rejected, Bulk Delete |
-| **Info / Pending** | `bg-blue-50` / `dark:bg-blue-500/10` | `text-blue-600` / `dark:text-blue-400` | Request Pending, Draft, In Progress |
+Use spacing and column placement to improve density. Preserve readable primary text, full identifiers and access to long values. Use tabular numerals for aligned quantities. The preview measures size, line height and weight from rendered examples.
 
----
+## Theme and layout
 
-## 3. Tipografi (Typography)
+The [Tailwind theme](../resources/css/app.css) defines the palette, type scale, breakpoints and shadows. [Shared styles](../resources/css/design-system.css) define component roles. Keep component recipes there or in the matching Blade component. Limit page CSS to layout and behavior specific to that page.
 
-- **Font Family Utama**: `Outfit`, sans-serif (Google Fonts).
-- **Font Code / Monospace**: `Fira Code` / `ui-monospace` (Untuk Tag Aset, Kode SN, Kode Invoice).
+| Purpose | Tokens and behavior |
+| --- | --- |
+| Primary action | `bg-brand-500 text-on-brand hover:bg-brand-hover`. The default is `#465fff`. |
+| Links and selection | `text-brand-600 dark:text-brand-400` on neutral surfaces |
+| Status | Success for ready or complete, warning for expiring or in service, error for overdue or failed, blue-light for information. Include a text label. |
+| Surface | Gray 50 canvas and white panels in light mode. Gray 950 canvas and white at 3% opacity for panels in dark mode. |
+| Borders and elevation | Gray 200 / gray 800 borders, `shadow-theme-xs` for controls and `shadow-theme-xl` for dialogs |
+| Corners | `rounded-control` 8 px, `rounded-panel` 16 px, `rounded-3xl` 24 px for dialogs, `rounded-full` for badges |
+| Spacing | Use the 4 px scale. Allow 8–12 px between controls, 16–24 px between sections and 20–24 px inside panels. |
 
-### Scale & Hierarchy
-| Style Name | Font Size | Weight | Line Height | Usage |
-| :--- | :--- | :--- | :--- | :--- |
-| **Display / Hero** | `32px` (`2xl`) | Bold (700) | `40px` | Angka Stat Widget Utama |
-| **Page Title** | `20px` (`xl`) | SemiBold (600) | `28px` | Header Halaman Utama (`x-common.page-breadcrumb`) |
-| **Card Title** | `16px` (`base`)| SemiBold (600) | `24px` | Judul Card, Modal Header |
-| **Body Standard** | `14px` (`sm`) | Regular (400) / Medium (500) | `20px` | Teks Konten, Input Form |
-| **Table & Compact** | `12px` (`xs`) | Regular (400) / Medium (500) | `18px` | Baris Tabel, Teks Deskripsi |
-| **Micro Tag / Badge**| `11px` | SemiBold (600) | `16px` | Status Badge, Tagging |
+[BrandPalette](../app/Support/BrandPalette.php) calculates readable foregrounds and hover colors. [The theme component](../resources/views/components/brand-theme.blade.php) publishes the saved palette. Read `brandColor()` from `resources/js/brand.js` for canvas charts or `AppSetting::get('brand_color')` for server-side colors. Reuse Chart.js font defaults.
 
----
+The shell uses a sticky header and a 290 px sidebar that collapses to 90 px at desktop sizes. Below 1280 px use the mobile drawer. Keep `p-4 md:p-6` on the main container and avoid adding a second page gutter. Use `ui-panel` for the surface and `ui-panel-body` for its padding.
 
-## 4. Struktur Layout & Grid (Layout System)
+## Component usage
 
-### A. App Shell Structure & Anatomy
+| Component | Behavior |
+| --- | --- |
+| `x-ui.button` | Native button by default. Pass `href` for navigation or `type="submit"` for a form. Variants are primary, outline, secondary and danger. Sizes are sm, md and lg. Default height is 44 px. |
+| `x-ui.input` | Supply a visible label or an accessible name. Pass `hint` or `error` for a linked description. Use `type="select"` with option children. |
+| `x-ui.badge` | Light or solid treatment. Pass a semantic color or validated status hex. Use a visible status name. |
+| `x-ui.alert` | Use success, info, warning or error. Set `:auto-close="false"` for information that must remain visible. |
+| `x-ui.modal` | Give the dialog a specific `label`. Listen for a unique Alpine event and set `open = true`. Close with Escape, the close button or `open = false`. |
+| `x-ui.table` | Supply `caption` and `columns`. Use `asset-identity` on the main cell and matching `data-label` attributes on mobile fields. The `compact` option leaves cell padding to the host. |
+| `x-common.table-pagination` | Pass a length-aware paginator. Preserve filters and reset the page when the page size changes. Validate supported sizes in the request handler. |
+| `x-empty-state` | Supply a title, description and optional action. Inside a table pass the column count. Distinguish an empty inventory from a filter with no matches. |
 
-```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ APP HEADER (Fixed Top: 70px, z-index: 9990)                                            │
-│ [Hamburger Toggle] [Logo]              [Global Search]   [Theme Mode] [Notif] [User] │
-├────────────────────────┬───────────────────────────────────────────────────────────────┤
-│ SIDEBAR NAVIGATION     │ MAIN CONTENT CONTAINER (p-4 md:p-6, max-w-2xl)                │
-│ (Fixed Left: 290px/90px│                                                               │
-│ z-index: 99999)        │  ┌─────────────────────────────────────────────────────────┐  │
-│                        │  │ PageBreadcrumb Title & Subtitle                         │  │
-│ - Brand Logo           │  └─────────────────────────────────────────────────────────┘  │
-│ - Menu Group Headers   │  ┌─────────────────────────────────────────────────────────┐  │
-│ - Nav Items (Icons+Text│  │ Bulk Action Floating Bar (x-show="selected.length > 0") │  │
-│ - Collapsed Hover state│  └─────────────────────────────────────────────────────────┘  │
-│ - User Mini Panel (Bottom│ ┌─────────────────────────────────────────────────────────┐  │
-│                        │  │ Main Card Surface (rounded-xl, border, shadow-sm)       │  │
-│                        │  │ ┌─────────────────────────────────────────────────────┐ │  │
-│                        │  │ │ Toolbar Header (Search input + Action buttons)    │ │  │
-│                        │  │ ├─────────────────────────────────────────────────────┤ │  │
-│                        │  │ │ Responsive Data Table / Content Form Grid           │ │  │
-│                        │  │ ├─────────────────────────────────────────────────────┤ │  │
-│                        │  │ │ Table Footer & Pagination Links                     │ │  │
-│                        │  │ └─────────────────────────────────────────────────────┘ │  │
-│                        │  └─────────────────────────────────────────────────────────┘  │
-└────────────────────────┴───────────────────────────────────────────────────────────────┘
+```blade
+<section class="ui-panel ui-panel-body">
+    <h2 class="ui-title">Inventory</h2>
+    <form class="mt-4 flex flex-wrap items-end gap-3" method="GET" action="{{ route('assets.index') }}">
+        <div class="min-w-0 flex-1">
+            <x-ui.input name="search" type="search" label="Search assets" :value="request('search')" />
+        </div>
+        <x-ui.button type="submit">Search</x-ui.button>
+    </form>
+</section>
 ```
 
-1. **Sidebar Navigation (Fixed Left)**:
-   - Lebar Expanded: `290px` (`w-[290px]`).
-   - Lebar Collapsed: `90px` (`w-[90px]`).
-   - Fitur Hover Expand, Dynamic Role Submenu Filter, & Mobile Overlay.
-   - User Mini Panel di bagian bawah sidebar (`<x-common.sidebar-user-panel />`).
-2. **App Header (Fixed Top)**:
-   - Tinggi: `70px` (`sticky top-0 z-[9990]`).
-   - Sisi Kiri: Desktop Hamburger Toggle (`xl:flex`), Mobile Menu Button (`xl:hidden`), Brand Logo.
-   - Sisi Kanan: Theme Toggle (Dark/Light mode switch), Notification Bell Dropdown, User Profile Dropdown & Logout.
-3. **Main Content Container**:
-   - Spacing: `p-4 md:p-6`.
-   - Max Width: `max-w-7xl` / `max-w-(--breakpoint-2xl)`.
+## Page references
 
-### B. Standard Page Layout Patterns
+| Page | Local TailAdmin demo | Assetika conventions |
+| --- | --- | --- |
+| Dashboard | [Analytics](tailadmin-demo/analytics.html), [eCommerce](tailadmin-demo/index.html) | Lead with metrics, exceptions and trends. Keep filters, time ranges, totals, chart legends and drill-downs consistent. Provide a data view for chart values. |
+| List | [Data tables](tailadmin-demo/data-tables.html) | Group tabs, search, filters and actions with the table. Keep selection actions and pagination in context. |
+| Create and edit | [Form layout](tailadmin-demo/form-layout.html) | Group related fields, keep labels visible and preserve validation and dependent selections. Stack side panels on mobile. |
+| Detail | [Profile](tailadmin-demo/profile.html) | Lead with identity and status, then related records, assignment history and authorized actions. |
+| Authentication | [Sign in](tailadmin-demo/signin.html) | Preserve password manager support, Microsoft sign-in and recovery links. |
+| Support | [Ticket reply](tailadmin-demo/support-ticket-reply.html) | Preserve conversation order, attachments, ticket details and reply permissions. |
 
-#### 1. Index / List Page Pattern (Table Layout)
-- **Header**: `PageBreadcrumb` + Subtitle deskripsi modul.
-- **Bulk Action Bar**: Tampil melayang saat ada item di-select (`selectedItems.length > 0`).
-- **Card Wrapper**: Container `rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900`.
-- **Toolbar**: Search input (kiri) + Action button (kanan).
-- **Data Table**: Header border-y, row hover `hover:bg-gray-50/50 dark:hover:bg-white/[0.02]`.
-- **Footer**: Pagination links.
+Follow [CRUD conventions](CRUD_STANDARDIZATION.md) for filters and forms, and [architecture rules](ARCHITECTURE.md) for scope and permissions. Use real values, including zero and missing states. Do not change business logic to match a demo.
 
-#### 2. Form Page Pattern (Create / Edit Layout)
-- **Grid Layout**: 2-kolom asimetris (`grid gap-6 xl:grid-cols-[minmax(0,1.75fr)_380px]`).
-- **Main Form Card (Kiri)**: Form field utama terbagi dalam section bermodel border-b header.
-- **Action Card (Kanan)**: Tombol `Submit`, `Create & Create Another`, dan `Cancel` (sticky/fixed di samping).
+## Review before shipping
 
-#### 3. Dashboard Pattern (Metrics Grid Layout)
-- **Top Row**: 4-Column Stat Cards (`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6`).
-- **Middle Row**: Charts & Analytics Grid (`grid grid-cols-1 lg:grid-cols-3 gap-6`) (2-kolom chart + 1-kolom recent activities).
-- **Bottom Row**: Table preview / Quick Action list.
-
----
-
-## 5. Komponen UI Standar (UI Component Library)
-
-### A. Primary Button (`Add / Submit / Action`)
-```html
-<button class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-on-brand shadow-sm hover:bg-brand-hover transition">
-    <i data-feather="plus" class="w-3.5 h-3.5"></i>
-    Add Item
-</button>
-```
-
-### B. Secondary / Cancel Button
-```html
-<a href="#" class="inline-flex justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition">
-    Cancel
-</a>
-```
-
-### C. Form Input & Select
-```html
-<div class="space-y-1">
-    <label class="block text-xs font-medium text-gray-700 dark:text-gray-400">
-        Item Name <span class="text-rose-500">*</span>
-    </label>
-    <input type="text" 
-        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition"
-        placeholder="Enter item name..." />
-</div>
-```
-
-### D. Status Badge (Pill Badge)
-```html
-<!-- Success -->
-<span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
-    Available
-</span>
-
-<!-- Pending -->
-<span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
-    In Maintenance
-</span>
-```
-
-### E. Data Table Standard Layout
-- Header dengan background subtle `bg-gray-50/50 dark:bg-gray-800/30`.
-- Text Header: `text-xs font-medium text-gray-500 dark:text-gray-400`.
-- Row Hover effect: `hover:bg-gray-50/50 dark:hover:bg-white/[0.02]`.
-- Checkbox bulk action di kolom pertama.
-
----
-
-## 6. Elevasi, Shadow & Corner Radius
-
-- **Corner Radius**:
-  - `rounded-lg` (`8px`) untuk Tombol, Input Form, Badge, Dropdown.
-  - `rounded-xl` (`12px`) untuk Card Container, Card Header Toolbar.
-  - `rounded-2xl` (`16px`) untuk Modal & Floating Panel.
-- **Shadow**:
-  - `shadow-sm`: Digunakan pada Card & Form Controls.
-  - `shadow-xl` / `shadow-2xl`: Digunakan untuk Modal, Toast Notification & Floating Greeting.
-
----
-
-## 7. Icons & Visual Assets
-
-- **Icon Set**: **Feather Icons** (`data-feather="icon-name"`) & **Lucide Icons**.
-- **Icon Sizing Standar**:
-  - Tabel / Action Icon: `w-3.5 h-3.5` atau `w-4 h-4`.
-  - Sidebar / Header Icon: `w-5 h-5` atau `w-6 h-6`.
-
----
-
-## 8. Panduan Integrasi untuk App Selanjutnya
-
-Ketika membuat project baru dengan gaya Assetika:
-1. Pakai **Tailwind CSS v4** dengan ekstensi warna `brand-500: #465fff`.
-2. Gunakan font Google **Outfit** sebagai font default di `body`.
-3. Pasang **Alpine.js** untuk manajemen state UI (Sidebar, Dropdown, Modal, Dark Mode Toggle).
-4. Gunakan komponen Blade / JSX seragam untuk `PageBreadcrumb`, `TableToolbar`, `BulkActionBar`, dan `AlertNotification`.
+- Open the affected page in both themes and with a custom brand color. Check normal text contrast of at least 4.5 to 1 and visible keyboard focus.
+- Check at 320, 375, 768, 1024, 1280 and 1440 px. Test long names and identifiers, enlarged text, and touch targets of at least 44 px for primary controls.
+- Use Tab, Enter and Escape. Check dialog focus return, input descriptions, icon button names and reduced motion.
+- Verify authorized and unauthorized roles, filter and pagination state, empty data, error feedback and links to details.
+- Run `vendor/bin/pint`, `php artisan test` and `npm run build`. Keep this guide, the shared implementation and the live preview aligned when a rule changes.

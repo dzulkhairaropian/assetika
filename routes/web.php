@@ -293,6 +293,7 @@ Route::middleware('auth')->group(function () {
 
         // System Settings Routes
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
+        Route::view('settings/design-system', 'pages.settings.design-system')->name('settings.design-system');
         Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
         Route::post('settings/ldap/test', [SettingController::class, 'testLdap'])->name('settings.ldap.test');
         Route::post('settings/ldap/sync-users', [SettingController::class, 'syncLdapUsers'])->name('settings.ldap.sync-users');

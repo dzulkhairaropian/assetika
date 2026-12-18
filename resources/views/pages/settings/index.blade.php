@@ -4,9 +4,12 @@
     <div class="space-y-6">
         <x-common.page-breadcrumb pageTitle="System Settings" />
 
-        <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
-            Configure application branding, system name, company details, logos, and favicon.
-        </p>
+        <div class="-mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p class="ui-muted">Configure application branding, system name, company details, logos, and favicon.</p>
+            <x-ui.button :href="route('settings.design-system')" variant="outline">
+                <i data-lucide="palette" class="size-4" aria-hidden="true"></i> Design System Preview
+            </x-ui.button>
+        </div>
 
         @if(session('success'))
             <x-ui.alert variant="success" message="{{ session('success') }}" />
