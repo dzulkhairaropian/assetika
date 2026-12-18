@@ -14,6 +14,9 @@
             }
         }
         $isAged = $asset->isDueForReplacement();
+        $isItStaff = auth()->user()->hasAnyRole(['super_admin', 'it_admin']);
+        $canManageAssets = $isItStaff || auth()->user()->hasRole('group_admin');
+        $ticketHolder = $asset->currentCheckout?->checkedOutToUser ?? $asset->assignedToUser;
     @endphp
 
     <div class="space-y-4" x-data="{ activeTab: 'details', retireModalOpen: false, brokenModalOpen: false }">
@@ -650,7 +653,7 @@
                                             <dd class="mt-0.5 text-gray-900 dark:text-white">
                                                 @if(blank($asset->{'license_'.$keyType}))
                                                     &mdash;
-                                                @elseif(auth()->user()->hasAnyRole(['super_admin', 'group_admin', 'it_admin']))
+                                                @elseif($canManageAssets)
                                                     <x-product-key :label="ucfirst($keyType).' license key'" :source="route('assets.product-key', [$asset, $keyType])" />
                                                 @else
                                                     <span class="text-gray-500">Restricted</span>
@@ -705,14 +708,14 @@
 
                         <!-- 2. Installed Components Tab -->
                         <div x-show="activeTab === 'components'" class="space-y-4" style="display: none;">
-                            <div class="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-gray-800">
-                                <h4 class="asset-heading">
-                                    Installed Components & Parts
-                                </h4>
-                                <span class="text-xs text-gray-500 dark:text-gray-400">Attached upgrades (RAM, SSD, GPU)</span>
-                            </div>
-
                             @if($asset->installedComponents->isNotEmpty())
+                                <div class="flex flex-wrap items-center justify-between gap-1 pb-2 border-b border-gray-100 dark:border-gray-800">
+                                    <h4 class="asset-heading">
+                                        Installed Components & Parts
+                                    </h4>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">Attached upgrades (RAM, SSD, GPU)</span>
+                                </div>
+
                                 <div class="overflow-x-auto">
                                     <table class="w-full text-xs text-left">
                                         <thead class="border-b border-gray-100 bg-gray-50/50 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
@@ -755,28 +758,25 @@
                                     </table>
                                 </div>
                             @else
-                                <div class="py-12 text-center">
-                                    <div class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 mb-2">
-                                        <i data-lucide="cpu" class="h-5 w-5"></i>
-                                    </div>
-                                    <p class="text-xs font-semibold text-gray-900 dark:text-white">No Components Attached</p>
-                                    <p class="text-[11px] text-gray-400 mt-0.5">Attach RAM, SSD, or replacement parts from the Component details page.</p>
-                                </div>
+                                <x-empty-state variant="activity" :filterable="false" title="No components installed"
+                                    description="Memory, storage, and other installed parts appear here.">
+                                    @if($isItStaff)
+                                        <a class="empty-primary" href="{{ route('components.index', ['tab' => 'ready']) }}">
+                                            <i data-lucide="cpu" class="size-4" aria-hidden="true"></i>Browse Components
+                                        </a>
+                                    @endif
+                                </x-empty-state>
                             @endif
                         </div>
 
                         <!-- 3. Movement History Tab -->
                         <div x-show="activeTab === 'history'" class="space-y-4" style="display: none;">
-                            @include('pages.assets.partials.custody-events', ['events' => $asset->custodyEvents, 'showComponent' => true])
-                            @php
-                                $utilization = $asset->utilization_summary ?? [
-                                    'total_display' => '< 1 day',
-                                    'top_user' => null,
-                                    'top_display' => '< 1 day',
-                                ];
-                            @endphp
+                            @if($asset->custodyEvents->isNotEmpty())
+                                @include('pages.assets.partials.custody-events', ['events' => $asset->custodyEvents, 'showComponent' => true])
+                            @endif
 
-                            @if($asset->checkoutHistory->count() > 0)
+                            @if($asset->checkoutHistory->isNotEmpty())
+                                @php($utilization = $asset->utilization_summary)
                                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 mb-3">
                                     <div class="flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50/70 p-3.5 dark:border-gray-800 dark:bg-gray-950">
                                         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
@@ -806,98 +806,98 @@
                                         </div>
                                     </div>
                                 </div>
-                            @endif
 
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left text-xs">
-                                    <thead class="border-b border-gray-100 bg-gray-50/50 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
-                                        <tr>
-                                            <th class="px-4 py-2.5">User & Dept</th>
-                                            <th class="px-4 py-2.5">Checkout</th>
-                                            <th class="px-4 py-2.5">Checkin / Due</th>
-                                            <th class="px-4 py-2.5">Duration</th>
-                                            <th class="px-4 py-2.5">Status</th>
-                                            <th class="px-4 py-2.5 text-end">Document</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                                        @forelse($asset->checkoutHistory as $history)
-                                            <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
-                                                <td class="px-4 py-3">
-                                                    <span class="font-semibold text-gray-900 dark:text-white block">{{ $history->checkedOutToUser->name ?? '—' }}</span>
-                                                    @if($history->checkedOutToUser?->email)
-                                                        <span class="block text-[11px] text-gray-500 dark:text-gray-400">{{ $history->checkedOutToUser->email }}</span>
-                                                    @endif
-                                                    <span class="text-[11px] text-gray-500 dark:text-gray-400">
-                                                        {{ $history->department->name ?? $history->checkedOutToUser?->department?->name ?? '—' }}
-                                                        @if($history->location)
-                                                            • {{ $history->location->name }}
-                                                        @endif
-                                                    </span>
-                                                </td>
-                                                <td class="px-4 py-3 text-gray-600 dark:text-gray-400 whitespace-nowrap tabular-nums">
-                                                    {{ $history->checked_out_at?->format('d M Y') ?? '—' }}
-                                                </td>
-                                                <td class="px-4 py-3 whitespace-nowrap">
-                                                    @if($history->checked_in_at)
-                                                        <span class="text-gray-600 dark:text-gray-400 tabular-nums">{{ $history->checked_in_at->format('d M Y') }}</span>
-                                                        @if($history->checkedInByUser)
-                                                            <span class="block text-[11px] text-gray-500 dark:text-gray-400">By {{ $history->checkedInByUser->name }}</span>
-                                                        @endif
-                                                    @elseif($history->isOverdue())
-                                                        <x-ui.badge color="danger" variant="solid" size="xs">Overdue ({{ $history->overdueDays() }}d)</x-ui.badge>
-                                                    @elseif($history->expected_return_date)
-                                                        <x-ui.badge color="info" variant="light" size="xs">Due {{ $history->expected_return_date->format('d M') }}</x-ui.badge>
-                                                    @else
-                                                        <x-ui.badge color="primary" variant="light" size="xs">Active</x-ui.badge>
-                                                    @endif
-                                                </td>
-                                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300 font-medium whitespace-nowrap">
-                                                    @if($history->checked_out_at)
-                                                        {{ $history->checked_out_at->diffForHumans($history->checked_in_at ?? now(), ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2]) }}
-                                                    @else
-                                                        —
-                                                    @endif
-                                                </td>
-                                                <td class="px-4 py-3">
-                                                    @if($history->checkinStatus)
-                                                        <x-ui.badge :color="$history->checkinStatus->color ?? 'gray'" variant="light" size="xs">
-                                                            {{ $history->checkinStatus->name }}
-                                                        </x-ui.badge>
-                                                    @elseif(!$history->checked_in_at)
-                                                        <x-ui.badge color="primary" variant="light" size="xs">Deployed</x-ui.badge>
-                                                    @else
-                                                        <span class="text-gray-500 dark:text-gray-400">—</span>
-                                                    @endif
-                                                    @if($history->condition_report || $history->checkin_notes)
-                                                        <p class="mt-1 max-w-[200px] text-[11px] text-gray-500 dark:text-gray-400 line-clamp-2" title="{{ trim(($history->condition_report ? 'Condition: ' . $history->condition_report . ' ' : '') . ($history->checkin_notes ? 'Notes: ' . $history->checkin_notes : '')) }}">
-                                                            {{ $history->condition_report ?: $history->checkin_notes }}
-                                                        </p>
-                                                    @endif
-                                                </td>
-                                                <td class="px-4 py-3 text-end whitespace-nowrap">
-                                                    <div class="inline-flex items-center gap-1.5">
-                                                        <a href="{{ route('assets.bast', [$asset, $history, \App\Services\BastService::bastUrlSlug($asset, $history)]) }}" download="{{ \App\Services\BastService::bastUrlSlug($asset, $history) }}" class="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1 text-xs font-semibold text-brand-600 hover:bg-gray-50 dark:border-gray-800 dark:text-brand-400 dark:hover:bg-gray-800 transition-colors">
-                                                            <i data-lucide="file-text" class="h-3 w-3"></i>
-                                                            Handover PDF
-                                                        </a>
-                                                        <a href="{{ route('assets.loan-form.checkout', [$asset, $history, \App\Services\BastService::loanFormUrlSlug($asset, $history)]) }}" download="{{ \App\Services\BastService::loanFormUrlSlug($asset, $history) }}" class="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1 text-xs font-semibold text-emerald-600 hover:bg-emerald-50 dark:border-gray-800 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors">
-                                                            <i data-lucide="download" class="h-3 w-3"></i>
-                                                            Loan Form
-                                                        </a>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        @empty
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs">
+                                        <thead class="border-b border-gray-100 bg-gray-50/50 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
                                             <tr>
-                                                <td colspan="6" class="px-4 py-8 text-center text-xs text-gray-500 dark:text-gray-400">
-                                                    No movement history recorded yet
-                                                </td>
+                                                <th class="px-4 py-2.5">User & Dept</th>
+                                                <th class="px-4 py-2.5">Checkout</th>
+                                                <th class="px-4 py-2.5">Checkin / Due</th>
+                                                <th class="px-4 py-2.5">Duration</th>
+                                                <th class="px-4 py-2.5">Status</th>
+                                                <th class="px-4 py-2.5 text-end">Document</th>
                                             </tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
-                            </div>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                            @foreach($asset->checkoutHistory as $history)
+                                                <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                                                    <td class="px-4 py-3">
+                                                        <span class="font-semibold text-gray-900 dark:text-white block">{{ $history->checkedOutToUser->name ?? '—' }}</span>
+                                                        @if($history->checkedOutToUser?->email)
+                                                            <span class="block text-[11px] text-gray-500 dark:text-gray-400">{{ $history->checkedOutToUser->email }}</span>
+                                                        @endif
+                                                        <span class="text-[11px] text-gray-500 dark:text-gray-400">
+                                                            {{ $history->department->name ?? $history->checkedOutToUser?->department?->name ?? '—' }}
+                                                            @if($history->location)
+                                                                • {{ $history->location->name }}
+                                                            @endif
+                                                        </span>
+                                                    </td>
+                                                    <td class="px-4 py-3 text-gray-600 dark:text-gray-400 whitespace-nowrap tabular-nums">
+                                                        {{ $history->checked_out_at?->format('d M Y') ?? '—' }}
+                                                    </td>
+                                                    <td class="px-4 py-3 whitespace-nowrap">
+                                                        @if($history->checked_in_at)
+                                                            <span class="text-gray-600 dark:text-gray-400 tabular-nums">{{ $history->checked_in_at->format('d M Y') }}</span>
+                                                            @if($history->checkedInByUser)
+                                                                <span class="block text-[11px] text-gray-500 dark:text-gray-400">By {{ $history->checkedInByUser->name }}</span>
+                                                            @endif
+                                                        @elseif($history->isOverdue())
+                                                            <x-ui.badge color="danger" variant="solid" size="xs">Overdue ({{ $history->overdueDays() }}d)</x-ui.badge>
+                                                        @elseif($history->expected_return_date)
+                                                            <x-ui.badge color="info" variant="light" size="xs">Due {{ $history->expected_return_date->format('d M') }}</x-ui.badge>
+                                                        @else
+                                                            <x-ui.badge color="primary" variant="light" size="xs">Active</x-ui.badge>
+                                                        @endif
+                                                    </td>
+                                                    <td class="px-4 py-3 text-gray-700 dark:text-gray-300 font-medium whitespace-nowrap">
+                                                        @if($history->checked_out_at)
+                                                            {{ $history->checked_out_at->diffForHumans($history->checked_in_at ?? now(), ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2]) }}
+                                                        @else
+                                                            —
+                                                        @endif
+                                                    </td>
+                                                    <td class="px-4 py-3">
+                                                        @if($history->checkinStatus)
+                                                            <x-ui.badge :color="$history->checkinStatus->color ?? 'gray'" variant="light" size="xs">
+                                                                {{ $history->checkinStatus->name }}
+                                                            </x-ui.badge>
+                                                        @elseif(!$history->checked_in_at)
+                                                            <x-ui.badge color="primary" variant="light" size="xs">Deployed</x-ui.badge>
+                                                        @else
+                                                            <span class="text-gray-500 dark:text-gray-400">—</span>
+                                                        @endif
+                                                        @if($history->condition_report || $history->checkin_notes)
+                                                            <p class="mt-1 max-w-[200px] text-[11px] text-gray-500 dark:text-gray-400 line-clamp-2" title="{{ trim(($history->condition_report ? 'Condition: ' . $history->condition_report . ' ' : '') . ($history->checkin_notes ? 'Notes: ' . $history->checkin_notes : '')) }}">
+                                                                {{ $history->condition_report ?: $history->checkin_notes }}
+                                                            </p>
+                                                        @endif
+                                                    </td>
+                                                    <td class="px-4 py-3 text-end whitespace-nowrap">
+                                                        <div class="inline-flex items-center gap-1.5">
+                                                            <a href="{{ route('assets.bast', [$asset, $history, \App\Services\BastService::bastUrlSlug($asset, $history)]) }}" download="{{ \App\Services\BastService::bastUrlSlug($asset, $history) }}" class="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1 text-xs font-semibold text-brand-600 hover:bg-gray-50 dark:border-gray-800 dark:text-brand-400 dark:hover:bg-gray-800 transition-colors">
+                                                                <i data-lucide="file-text" class="h-3 w-3"></i>
+                                                                Handover PDF
+                                                            </a>
+                                                            <a href="{{ route('assets.loan-form.checkout', [$asset, $history, \App\Services\BastService::loanFormUrlSlug($asset, $history)]) }}" download="{{ \App\Services\BastService::loanFormUrlSlug($asset, $history) }}" class="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1 text-xs font-semibold text-emerald-600 hover:bg-emerald-50 dark:border-gray-800 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors">
+                                                                <i data-lucide="download" class="h-3 w-3"></i>
+                                                                Loan Form
+                                                            </a>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @elseif($asset->custodyEvents->isEmpty())
+                                <x-empty-state variant="activity" :filterable="false" title="No movement yet"
+                                    description="Track checkouts, returns, transfers, and part changes here."
+                                    action-label="Create Transfer"
+                                    :action-href="$canManageAssets && !$isAssetRetired && !$asset->current_checkout_id && !$asset->activePlacement && $asset->department?->company
+                                        ? route('asset-transfers.create', ['asset_id' => $asset->id]) : null" />
+                            @endif
                         </div>
 
                         <!-- 4. Maintenance History Tab -->
@@ -948,11 +948,10 @@
                                                 </td>
                                             </tr>
                                         @empty
-                                            <tr>
-                                                <td colspan="6" class="px-4 py-8 text-center text-xs text-gray-500 dark:text-gray-400">
-                                                    No maintenance records found for this asset
-                                                </td>
-                                            </tr>
+                                            <x-empty-state columns="6" variant="activity" :filterable="false" title="No maintenance records yet"
+                                                description="Track service visits, repair costs, and downtime."
+                                                action-label="Start Maintenance"
+                                                :action-href="$canManageAssets && !$isAssetRetired && !$isAssetInService ? route('assets.maintenance', $asset) : null" />
                                         @endforelse
                                     </tbody>
                                 </table>
@@ -1003,11 +1002,10 @@
                                                 </td>
                                             </tr>
                                         @empty
-                                            <tr>
-                                                <td colspan="6" class="px-4 py-8 text-center text-xs text-gray-500 dark:text-gray-400">
-                                                    No support tickets logged for this asset
-                                                </td>
-                                            </tr>
+                                            <x-empty-state columns="6" variant="activity" :filterable="false" title="No tickets linked"
+                                                description="Support requests linked to this asset appear here."
+                                                action-label="Create Ticket"
+                                                :action-href="$isItStaff || $ticketHolder?->is(auth()->user()) ? route('tickets.create', ['asset_id' => $asset->id]) : null" />
                                         @endforelse
                                     </tbody>
                                 </table>
@@ -1045,11 +1043,8 @@
                                                 </td>
                                             </tr>
                                         @empty
-                                            <tr>
-                                                <td colspan="4" class="px-4 py-8 text-center text-xs text-gray-500 dark:text-gray-400">
-                                                    No system activity logs recorded
-                                                </td>
-                                            </tr>
+                                            <x-empty-state columns="4" variant="activity" :filterable="false" title="No activity yet"
+                                                description="Changes to this asset are logged automatically." />
                                         @endforelse
                                     </tbody>
                                 </table>

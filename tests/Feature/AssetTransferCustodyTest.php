@@ -43,6 +43,10 @@ test('an approved transfer records custody and updates the asset together', func
 
     $this->post(route('asset-transfers.approve', $transfer))->assertRedirect();
     expect($asset->custodyEvents()->count())->toBe(1);
+
+    $this->get(route('assets.show', $asset))->assertOk()
+        ->assertSee('Asset transferred')->assertDontSee('No movement yet')
+        ->assertDontSee('Total Utilization Time');
 });
 
 test('transfer destinations must belong to the selected company', function () {

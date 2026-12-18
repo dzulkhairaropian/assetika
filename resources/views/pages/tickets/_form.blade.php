@@ -22,6 +22,11 @@
     })->values()->toArray();
 
     $isStaff = (bool) auth()->user()?->hasAnyRole(['it_admin', 'super_admin']);
+    $sourceAsset = !$ticket && request()->filled('asset_id')
+        ? collect($allAssetItems)->firstWhere('id', request()->integer('asset_id'))
+        : null;
+    $sourceAssetId = $sourceAsset && ($isStaff || $sourceAsset['user_id'] === auth()->id()) ? $sourceAsset['id'] : null;
+    $selectedAssetId = old('asset_id', $ticket?->asset_id ?? $sourceAssetId);
     $selTypeId = old('ticket_type_id', $ticket?->ticket_type_id ?? ($ticketTypes->where('name', 'Incident')->first()?->id ?? ''));
     $selRequesterId = old('requester_user_id', $ticket?->requester_user_id);
     $selAssignedId = old('assigned_to_id', $ticket?->assigned_to_id ?? ($isStaff ? auth()->id() : ''));
@@ -43,7 +48,8 @@
     completedTime: '{{ old('completed_time', $ticket?->completed_time?->format('H:i')) }}',
     allAssets: {{ json_encode($allAssetItems) }},
     currentRequesterId: '{{ $initialRequesterId }}',
-    currentAssetId: '{{ old('asset_id', $ticket?->asset_id) }}',
+    currentAssetId: @js($selectedAssetId),
+    sourceAssetId: @js($sourceAssetId),
 
     init() {
         if (this.currentRequesterId) {
@@ -61,14 +67,14 @@
             return;
         }
 
-        const userAssets = this.allAssets.filter(a => a.user_id == userId);
+        const userAssets = this.allAssets.filter(a => a.user_id == userId || a.id === this.sourceAssetId);
         let options = [{ id: '', text: 'No Asset Linked' }];
 
         if (userAssets.length > 0) {
             options = [...options, ...userAssets.map(a => ({ id: a.id, text: a.text }))];
 
             let selectId = this.currentAssetId;
-            if (autoSelectFirst || !userAssets.some(a => a.id == selectId)) {
+            if ((autoSelectFirst && selectId != this.sourceAssetId) || !userAssets.some(a => a.id == selectId)) {
                 selectId = userAssets[0].id;
                 this.currentAssetId = selectId;
             }
@@ -190,7 +196,7 @@
                 </div>
 
                 <div class="sm:col-span-2">
-                    <x-form.searchable-select name="asset_id" label="Linked IT Asset (ITAM Device)" :options="[['id' => '', 'text' => 'No Asset Linked'], ...$allAssetItems]" :selected="old('asset_id', $ticket?->asset_id)" placeholder="No Asset Linked" />
+                    <x-form.searchable-select name="asset_id" label="Linked IT Asset (ITAM Device)" :options="[['id' => '', 'text' => 'No Asset Linked'], ...$allAssetItems]" :selected="$selectedAssetId" placeholder="No Asset Linked" />
                 </div>
             </div>
         @else
@@ -221,7 +227,7 @@
                 </div>
 
                 <div class="sm:col-span-2">
-                    <x-form.searchable-select name="asset_id" label="Affected Hardware Device (Optional)" :options="[['id' => '', 'text' => 'No Asset Linked / Not Device Specific'], ...$allAssetItems]" :selected="old('asset_id', $ticket?->asset_id)" placeholder="Select Device" />
+                    <x-form.searchable-select name="asset_id" label="Affected Hardware Device (Optional)" :options="[['id' => '', 'text' => 'No Asset Linked / Not Device Specific'], ...$allAssetItems]" :selected="$selectedAssetId" placeholder="Select Device" />
                 </div>
             </div>
         @endif

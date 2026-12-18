@@ -263,6 +263,38 @@ test('failed maintenance honors chosen broken or retired status instead of forci
     expect(Ticket::where('asset_id', $asset2->id)->whereHas('status', fn ($q) => $q->where('is_closed', false))->count())->toBe(0);
 });
 
+test('empty asset tabs show one illustrated state each and only available actions', function () {
+    Role::firstOrCreate(['name' => 'it_admin']);
+    $asset = Asset::withoutEvents(fn () => Asset::create([
+        'asset_tag' => 'ACM/NB/261201/099',
+        'product_id' => $this->product->id,
+        'department_id' => $this->dept->id,
+        'location_id' => $this->location->id,
+        'status_id' => $this->statusReady->id,
+    ]));
+
+    $response = $this->get(route('assets.show', [$asset, 'tab' => 'history']))->assertOk()
+        ->assertSee('No components installed')->assertSee(route('components.index', ['tab' => 'ready']))
+        ->assertSee('No movement yet')->assertSee(route('asset-transfers.create', ['asset_id' => $asset->id]))
+        ->assertSee('No maintenance records yet')->assertSee('Start Maintenance')
+        ->assertSee('No tickets linked')->assertSee(route('tickets.create', ['asset_id' => $asset->id]))
+        ->assertSee('No activity yet')
+        ->assertDontSee('No matching results')->assertDontSee('No custody events recorded yet.');
+    expect(substr_count($response->getContent(), 'data-empty-state="activity"'))->toBe(5);
+
+    $this->get(route('tickets.create', ['asset_id' => $asset->id]))->assertOk()
+        ->assertSee('currentAssetId: '.$asset->id.',', false);
+
+    $viewer = User::factory()->create(['company_id' => $this->company->id]);
+    $this->actingAs($viewer)->get(route('assets.show', $asset))->assertOk()
+        ->assertDontSee('Browse Components')->assertDontSee('Create Transfer')->assertDontSee('Start Maintenance')
+        ->assertDontSee(route('tickets.create', ['asset_id' => $asset->id]));
+
+    $asset->update(['assigned_to_user_id' => $viewer->id]);
+    $this->get(route('assets.show', $asset))->assertOk()
+        ->assertSee(route('tickets.create', ['asset_id' => $asset->id]));
+});
+
 test('asset show page displays comprehensive last user details after checkin and supports legacy holder fallback', function () {
     $holder = User::factory()->create([
         'name' => 'Rina Accounting',
@@ -295,6 +327,7 @@ test('asset show page displays comprehensive last user details after checkin and
 
     $showResponse = $this->get(route('assets.show', $asset));
     $showResponse->assertOk();
+    $showResponse->assertDontSee('No movement yet')->assertDontSee('No custody events recorded yet.');
     $showResponse->assertSee('Last User');
     $showResponse->assertSee('Rina Accounting');
     $showResponse->assertSee('rina@example.com');
