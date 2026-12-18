@@ -48,6 +48,48 @@ test('license forms and inventory expose the appropriate actions for each seat s
     $this->get($url)->assertOk()->assertDontSee($detail.'#assign-seat')->assertSee($detail.'#active-seats')->assertSee($detail.'#history');
 });
 
+test('license counts respect the active filters and both renewal boundaries', function () {
+    $this->travelTo(today()->setTime(10, 0));
+    $company = auth()->user()->company_id;
+    $other = Company::create(['name' => 'Second Company', 'code' => 'SC']);
+    foreach ([-1, 0, 30, 31, null] as $i => $days) {
+        License::create([
+            'name' => 'Office '.$i, 'company_id' => $company, 'seats' => 3,
+            'manufacturer' => $i % 2 ? 'Acme' : 'Example',
+            'expiration_date' => $days === null ? null : today()->addDays($days),
+        ]);
+    }
+    $base = ['company_id' => $company, 'name' => 'Office', 'seats' => 1, 'manufacturer' => 'Acme', 'expiration_date' => today()];
+    License::create(['company_id' => $other->id] + $base);
+    License::create(['name' => 'Designer'] + $base);
+    License::create(['manufacturer' => 'Other'] + $base);
+
+    $filters = [
+        'tab' => 'expiring', 'company_id' => [$company], 'manufacturer' => ['Acme', 'Example'],
+        'created_from' => today()->toDateString(), 'created_to' => today()->toDateString(),
+        'search' => 'Office', 'per_page' => 10, 'sort_by' => 'expiration_date', 'sort_dir' => 'asc',
+    ];
+    $this->get(route('licenses.index', $filters))->assertOk()
+        ->assertViewHas('summary', ['total' => 5, 'today' => 5, 'expiring' => 2, 'expired' => 1])
+        ->assertViewHas('licenses', fn ($rows) => $rows->pluck('name')->all() === ['Office 1', 'Office 2'])
+        ->assertSee('Due today')->assertSee('30 days left')
+        ->assertSee('data-label="Seats"', false)->assertSee('aria-label="Sort records"', false);
+    $this->get(route('licenses.index', ['created_to' => today()->subDay()->toDateString()]))
+        ->assertOk()->assertSee('No matching results')->assertDontSee('aria-label="Sort records"', false);
+});
+
+test('partial seats allow both actions and expired assignments can still be checked in', function () {
+    $license = License::create(['name' => 'Test Suite', 'seats' => 2, 'expiration_date' => today()]);
+    $license->seats()->create(['assigned_to_type' => User::class, 'assigned_to_id' => auth()->id(), 'checked_out_at' => now()]);
+    $url = route('licenses.show', $license);
+    $this->get(route('licenses.index'))->assertOk()
+        ->assertSee('1 available')->assertSee($url.'#assign-seat')->assertSee($url.'#active-seats');
+
+    $license->update(['expiration_date' => today()->subDay()]);
+    $this->get(route('licenses.index'))->assertOk()
+        ->assertSee('1 unused')->assertDontSee($url.'#assign-seat')->assertSee($url.'#active-seats');
+});
+
 test('changing the owning company regenerates an automatic license tag', function () {
     $license = License::create([
         'name' => 'Office Suite',
@@ -154,6 +196,10 @@ test('license keys are disclosed individually to authorized staff and stay hidde
     $license = License::create(['name' => 'Test Suite', 'seats' => 1, 'product_key' => 'SAMPLE-PRIVATE-0001']);
     $other = License::create(['name' => 'Other Suite', 'seats' => 1, 'product_key' => 'SAMPLE-PRIVATE-0002']);
     $url = route('licenses.product-key', $license);
+    $this->get(route('licenses.index'))->assertOk()
+        ->assertViewHas('licenses', fn ($rows) => $rows->every(
+            fn ($row) => $row->has_product_key && ! array_key_exists('product_key', $row->getAttributes())
+        ));
 
     foreach ([route('licenses.index'), route('licenses.show', $license)] as $page) {
         $this->get($page)->assertOk()->assertSee($url)->assertSee('Show product key')

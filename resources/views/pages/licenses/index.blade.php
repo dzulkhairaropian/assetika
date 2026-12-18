@@ -1,227 +1,142 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Software Licenses'])
 
 @section('content')
+    @php
+        $tabs = [
+            ['key' => null, 'label' => 'All Licenses', 'count' => $summary['total'], 'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
+            ['key' => 'today', 'label' => 'Added Today', 'count' => $summary['today'], 'badge' => 'bg-blue-light-50 text-blue-light-700 dark:bg-blue-light-500/15 dark:text-blue-light-300'],
+            ['key' => 'expiring', 'label' => 'Expiring Soon', 'count' => $summary['expiring'], 'badge' => 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-300'],
+            ['key' => 'expired', 'label' => 'Expired', 'count' => $summary['expired'], 'badge' => 'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-300'],
+        ];
+        $sorts = ['license_tag' => 'License Tag', 'name' => 'Software', 'seats' => 'Seats', 'manufacturer' => 'Manufacturer', 'expiration_date' => 'Expiration'];
+    @endphp
+
     <div class="space-y-4" x-data="{
-        selectedItems: [],
-        selectAll: false,
-        toggleAll() {
-            this.selectAll = !this.selectAll;
-            if (this.selectAll) {
-                this.selectedItems = Array.from(document.querySelectorAll('.row-checkbox')).map(el => Number(el.value));
-            } else {
-                this.selectedItems = [];
-            }
-        },
-        toggleItem(id) {
-            if (this.selectedItems.includes(id)) {
-                this.selectedItems = this.selectedItems.filter(i => i !== id);
-            } else {
-                this.selectedItems.push(id);
-            }
-            this.selectAll = this.selectedItems.length === document.querySelectorAll('.row-checkbox').length;
-        }
+        ids: @js($licenses->getCollection()->modelKeys()),
+        selected: [],
+        get selectAll() { return this.ids.length > 0 && this.selected.length === this.ids.length },
+        toggleAll() { this.selected = this.selectAll ? [] : [...this.ids] }
     }">
-        <x-common.page-breadcrumb pageTitle="Software Licenses" />
+        <x-assets.page-header heading="Software Licenses"
+            description="Track software licenses, seat assignments and renewals due in the next 30 days." />
 
-        <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
-            Track software licenses, seat assignments and renewals.
-        </p>
+        <div class="asset-surface">
+            <x-assets.list-toolbar :tabs="$tabs" :current="request('tab')" :mobile-grid="true"
+                placeholder="Search licenses..." :filter-keys="['company_id', 'manufacturer', 'created_from', 'created_to']"
+                :sorts="$licenses->isNotEmpty() ? $sorts : []" :selectable="$licenses->isNotEmpty()">
+                <x-slot:actions>
+                    <a href="{{ route('licenses.create') }}" class="asset-primary">
+                        <i data-lucide="plus" class="size-4" aria-hidden="true"></i> Add License
+                    </a>
+                </x-slot:actions>
+                <x-form.searchable-select name="company_id" label="Company" placeholder="All companies"
+                    :options="$companies->map(fn ($company) => ['id' => $company->id, 'text' => $company->name])->all()"
+                    :selected="request('company_id')" :multiple="true" class="min-w-0" input-class="asset-input" />
+                <x-form.searchable-select name="manufacturer" label="Manufacturer" placeholder="All manufacturers"
+                    :options="$manufacturers->map(fn ($brand) => ['id' => $brand, 'text' => $brand])->all()"
+                    :selected="request('manufacturer')" :multiple="true" class="min-w-0" input-class="asset-input" />
+                <label class="asset-field">
+                    Added from
+                    <input type="date" name="created_from" class="asset-input min-w-0" value="{{ request('created_from') }}">
+                </label>
+                <label class="asset-field">
+                    Added to
+                    <input type="date" name="created_to" class="asset-input min-w-0" value="{{ request('created_to') }}">
+                </label>
+            </x-assets.list-toolbar>
 
-        @if(session('success'))
-            <x-ui.alert variant="success" message="{{ session('success') }}" />
-        @endif
-        @if(session('error'))
-            <x-ui.alert variant="error" message="{{ session('error') }}" />
-        @endif
+            <form action="{{ route('licenses.bulk-delete') }}" method="POST" x-show="selected.length" x-cloak
+                  @submit="if (!confirm('Delete ' + selected.length + ' selected licenses?')) $event.preventDefault()"
+                  class="flex flex-wrap items-center gap-3 border-t border-brand-100 bg-brand-50 px-4 py-2 dark:border-gray-800 dark:bg-brand-500/10">
+                @csrf
+                <template x-for="id in selected" :key="id"><input type="hidden" name="ids[]" :value="id"></template>
+                <span class="text-theme-sm font-medium" aria-live="polite"><span x-text="selected.length"></span> selected</span>
+                <button type="button" class="asset-link" @click="selected = []">Clear selection</button>
+                <x-ui.button type="submit" size="sm" variant="danger" class="ml-auto">
+                    <i data-lucide="trash-2" class="size-4" aria-hidden="true"></i> Delete Selected
+                </x-ui.button>
+            </form>
 
-        {{-- Bulk Delete Form --}}
-        <form id="bulkDeleteForm" action="{{ route('licenses.bulk-delete') }}" method="POST" class="hidden">
-            @csrf
-            <template x-for="id in selectedItems" :key="id">
-                <input type="hidden" name="ids[]" :value="id">
-            </template>
-        </form>
-
-        {{-- Bulk Action Bar --}}
-        <div x-show="selectedItems.length > 0"
-            x-transition
-            class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 p-3 shadow-xs dark:border-brand-900/50 dark:bg-brand-950/40"
-            style="display: none;">
-            <div class="flex items-center gap-2">
-                <i data-lucide="info" class="w-4 h-4 text-brand-500"></i>
-                <span class="text-xs font-semibold text-brand-700 dark:text-brand-400">
-                    <span x-text="selectedItems.length"></span> licenses selected.
-                </span>
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="button" @click="if (confirm('Are you sure you want to delete the selected licenses?')) { document.getElementById('bulkDeleteForm').submit(); }"
-                    class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-rose-700 transition">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    Delete Selected
-                </button>
-            </div>
-        </div>
-
-        {{-- Main Table Container (Exact Asset Index Layout) --}}
-        <div class="overflow-hidden xl:overflow-visible rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-            {{-- Card Header: Tabs + Toolbar --}}
-            <div class="space-y-3 border-b border-gray-100 p-4 dark:border-gray-800 sm:p-4">
-                @php
-                    $currentTab = request('tab');
-                    $tabFilters = array_filter(request()->except(['page', 'tab']));
-                    $tabs = [
-                        ['key' => null,       'label' => 'All Licenses',  'count' => $summary['total'] ?? 0,    'icon' => 'layers',        'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
-                        ['key' => 'today',    'label' => 'Added Today',   'count' => $summary['today'] ?? 0,    'icon' => 'calendar',      'badge' => 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'],
-                        ['key' => 'expiring', 'label' => 'Expiring Soon', 'count' => $summary['expiring'] ?? 0, 'icon' => 'shield-off',    'badge' => 'bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-500'],
-                        ['key' => 'expired',  'label' => 'Expired',       'count' => $summary['expired'] ?? 0,  'icon' => 'shield-alert',  'badge' => 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500'],
-                    ];
-                @endphp
-                <nav class="inline-flex max-w-full overflow-x-auto rounded-lg bg-gray-100 p-1 dark:bg-gray-950 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-200 dark:[&::-webkit-scrollbar-thumb]:bg-gray-700 [&::-webkit-scrollbar-track]:bg-transparent">
-                    @foreach($tabs as $tab)
-                        @php
-                            $isActive = $currentTab === $tab['key'];
-                            $tabUrl = route('licenses.index', $tab['key'] ? array_merge($tabFilters, ['tab' => $tab['key']]) : $tabFilters);
-                        @endphp
-                        <a href="{{ $tabUrl }}"
-                           class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 {{ $isActive ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white font-semibold' : 'bg-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200' }}">
-                            <i data-lucide="{{ $tab['icon'] }}" class="w-3.5 h-3.5"></i>
-                            {{ $tab['label'] }}
-                            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $tab['badge'] }}">{{ number_format($tab['count']) }}</span>
-                        </a>
-                    @endforeach
-                </nav>
-
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <form action="{{ route('licenses.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
-                        @if(request('tab')) <input type="hidden" name="tab" value="{{ request('tab') }}"> @endif
-                        @if(request('per_page')) <input type="hidden" name="per_page" value="{{ request('per_page') }}"> @endif
-
-                        <div class="relative flex items-center">
-                            <span class="absolute left-2.5 text-gray-400 pointer-events-none">
-                                <i data-lucide="search" class="w-3.5 h-3.5"></i>
-                            </span>
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search tag, software, account…" aria-label="Search licenses"
-                                class="h-9 w-60 sm:w-64 rounded-lg border border-gray-200 bg-gray-50/70 pl-8 pr-3 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 dark:focus:bg-gray-900 transition-all">
-                        </div>
-
-                        @foreach(['sort_by', 'sort_dir'] as $field)
-                            @if(request()->filled($field))
-                                <input type="hidden" name="{{ $field }}" value="{{ request($field) }}">
-                            @endif
-                        @endforeach
-                        <select name="manufacturer" aria-label="Manufacturer" class="h-9 max-w-full rounded-lg border border-gray-200 bg-white px-3 text-xs dark:border-gray-700 dark:bg-gray-950 dark:text-gray-200">
-                            <option value="">All manufacturers</option>
-                            @foreach($manufacturers as $manufacturer)
-                                <option @selected(request('manufacturer') === $manufacturer)>{{ $manufacturer }}</option>
-                            @endforeach
-                        </select>
-                        <button class="h-9 rounded-lg border border-gray-200 px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Apply</button>
-                        @if(request()->anyFilled(['search', 'manufacturer']))
-                            <a href="{{ route('licenses.index', request('tab') ? ['tab' => request('tab')] : []) }}" class="text-xs font-medium text-gray-500 hover:text-brand-600 dark:text-gray-400 transition">
-                                Clear
-                            </a>
-                        @endif
-                    </form>
-
-                    <div class="flex items-center gap-2">
-                        <a href="{{ route('licenses.create') }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-brand-500/20 hover:bg-brand-600 active:scale-[0.98] transition">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            Add License
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Table --}}
-            <div class="max-w-full overflow-x-auto">
-                <table class="min-w-full text-xs">
+            <div class="lg:overflow-x-auto">
+                <table class="asset-grid ui-table">
+                    <caption class="sr-only">Software licenses and seat assignments</caption>
                     <thead>
-                        <tr class="sticky top-0 z-10 border-b border-gray-100 bg-gray-50/95 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95">
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">
-                                <label class="flex cursor-pointer items-center select-none">
-                                    <div class="relative">
-                                        <input type="checkbox" aria-label="Select all licenses on this page" :checked="selectAll" @click="toggleAll()" class="accent-brand-500 h-4 w-4">
-
-                                    </div>
-                                </label>
+                        <tr>
+                            <th scope="col" class="w-10 text-center">
+                                <input type="checkbox" class="asset-select" aria-label="Select all licenses on this page"
+                                       :checked="selectAll" @change="toggleAll()" x-effect="$el.indeterminate = selected.length > 0 && !selectAll">
                             </th>
-                            <th class="px-4 py-3 text-start">
-                                <x-common.sortable-header column="license_tag" label="License Tag / Company" />
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400"><x-common.sortable-header column="name" label="Software / Account" /></th>
-                            <th class="px-4 py-3 text-start">
-                                <x-common.sortable-header column="seats" label="Seat Allocation" />
-                            </th>
-                            <th class="px-4 py-3 text-start">
-                                <x-common.sortable-header column="manufacturer" label="Manufacturer" />
-                            </th>
-                            <th class="px-4 py-3 text-start">
-                                <x-common.sortable-header column="expiration_date" label="Expiration Date" />
-                            </th>
-                            <th class="px-4 py-3 text-end font-medium text-gray-500 dark:text-gray-400">Actions</th>
+                            @foreach($sorts as $column => $label)
+                                <th scope="col"><x-common.sortable-header :column="$column" :label="$label" /></th>
+                            @endforeach
+                            <th scope="col" class="asset-controls lg:pr-4!">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                    <tbody>
                         @forelse($licenses as $license)
                             @php
-                                $isExpired = $license->expiration_date && $license->expiration_date->lt(today());
-                                $availSeats = max(0, $license->seats - $license->active_seats_count);
+                                $detail = route('licenses.show', $license);
+                                $used = $license->active_seats_count;
+                                $available = max(0, $license->seats - $used);
+                                $expires = $license->expiration_date;
+                                $expired = $expires && $expires->lt($today);
+                                $canAssign = !$expired && $available > 0;
                             @endphp
-                            <tr class="hover:bg-gray-50/80 dark:hover:bg-white/[0.02] transition-colors duration-150">
-                                <td class="px-4 py-2.5">
-                                    <label class="flex cursor-pointer items-center select-none">
-                                        <div class="relative">
-                                            <input type="checkbox" aria-label="Select {{ $license->license_tag }}" value="{{ $license->id }}" class="row-checkbox accent-brand-500 h-4 w-4"
-                                                :checked="selectedItems.includes({{ $license->id }})" @click="toggleItem({{ $license->id }})">
-
-                                        </div>
+                            <tr :aria-selected="selected.includes({{ $license->id }})">
+                                <td class="asset-pick">
+                                    <label class="flex size-10 cursor-pointer items-center justify-center">
+                                        <input type="checkbox" value="{{ $license->id }}" x-model.number="selected"
+                                               class="asset-select" aria-label="Select {{ $license->license_tag }}">
                                     </label>
                                 </td>
-                                <td class="px-4 py-2.5 whitespace-nowrap">
-                                    <div class="flex flex-col">
-                                        <a href="{{ route('licenses.show', $license) }}" class="font-mono font-semibold tracking-tight text-brand-600 hover:underline dark:text-brand-400">
-                                            {{ $license->license_tag }}
-                                        </a>
-                                        @if($license->company)
-                                            <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $license->company->name }}</span>
-                                        @else
-                                            <span class="text-[10px] font-medium text-amber-700 dark:text-amber-400">Set company</span>
-                                        @endif
-                                    </div>
-                                </td>
-                                <td class="px-4 py-2.5 whitespace-nowrap">
-                                    <a href="{{ route('licenses.show', $license) }}" class="block font-semibold text-gray-900 hover:text-brand-600 dark:text-white">{{ $license->name }}</a>
-                                    <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $license->license_email ?: '—' }}</span>
-                                    @if(filled($license->product_key))
-                                        <x-product-key :source="route('licenses.product-key', $license)" />
-                                    @endif
-                                </td>
-                                <td class="px-4 py-2.5 whitespace-nowrap">
-                                    <div class="flex items-center gap-2">
-                                        <span class="font-bold tabular-nums text-gray-900 dark:text-white">{{ $license->active_seats_count }} / {{ $license->seats }} used</span>
-                                        @if($availSeats <= 0)
-                                            <span class="inline-flex items-center rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">Full</span>
-                                        @endif
-                                    </div>
-                                </td>
-                                <td class="px-4 py-2.5 whitespace-nowrap text-gray-700 dark:text-gray-300">
-                                    {{ $license->manufacturer ?: '—' }}
-                                </td>
-                                <td class="px-4 py-2.5 whitespace-nowrap font-mono">
-                                    @if($license->expiration_date)
-                                        <span class="{{ $isExpired ? 'text-rose-600 font-bold' : 'text-gray-700 dark:text-gray-300' }}">
-                                            {{ $license->expiration_date->format('d/m/Y') }}
-                                        </span>
-                                        @if($isExpired)
-                                            <span class="ml-1 font-sans text-[11px] font-semibold text-rose-600 dark:text-rose-400">Expired</span>
-                                        @elseif($license->expiration_date->lte(today()->addDays(30)))
-                                            <span class="ml-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400">Soon</span>
-                                        @endif
+                                <td class="asset-identity wrap-anywhere max-lg:pr-0! lg:w-1/5">
+                                    <a href="{{ $detail }}" class="text-brand-600 hover:underline dark:text-brand-400">{{ $license->license_tag }}</a>
+                                    @if($license->company)
+                                        <p class="ui-meta">{{ $license->company->name }}</p>
                                     @else
-                                        <span class="text-gray-400 italic font-sans text-[11px]">Perpetual</span>
+                                        <a href="{{ route('licenses.edit', $license) }}" class="asset-link block">Set company</a>
                                     @endif
                                 </td>
-                                <td class="px-4 py-2.5 text-end whitespace-nowrap">
+                                <td data-label="Software / Account" class="asset-wide wrap-anywhere lg:w-1/4">
+                                    <a href="{{ $detail }}" class="font-medium text-gray-900 hover:text-brand-600 hover:underline dark:text-white dark:hover:text-brand-400">
+                                        {{ $license->name }}
+                                    </a>
+                                    @if($license->license_email)
+                                        <p class="ui-meta">{{ $license->license_email }}</p>
+                                    @endif
+                                    @if($license->has_product_key)
+                                        <x-product-key :source="route('licenses.product-key', $license)" :label="'product key for '.$license->license_tag" />
+                                    @endif
+                                </td>
+                                <td data-label="Seats" class="tabular-nums lg:whitespace-nowrap">
+                                    <span class="font-medium">{{ number_format($used) }} / {{ number_format($license->seats) }} used</span>
+                                    @if(!$available)
+                                        <p class="text-theme-xs font-medium text-warning-700 dark:text-warning-300">Full</p>
+                                    @else
+                                        <p class="ui-meta">{{ number_format($available) }} {{ $expired ? 'unused' : 'available' }}</p>
+                                    @endif
+                                </td>
+                                <td data-label="Manufacturer" class="wrap-anywhere lg:max-w-40">{{ $license->manufacturer ?: '—' }}</td>
+                                <td data-label="Expiration" class="asset-wide lg:whitespace-nowrap">
+                                    <div class="flex flex-wrap items-center gap-2 lg:flex-col lg:items-start lg:gap-1">
+                                        @if($expires)
+                                            <time datetime="{{ $expires->toDateString() }}" class="tabular-nums">{{ $expires->format('d M Y') }}</time>
+                                            @if($expired)
+                                                <x-ui.badge size="sm" color="error" lucideIcon="circle-alert">Expired</x-ui.badge>
+                                            @elseif($expires->lte($renewalDeadline))
+                                                @php $days = (int) $today->diffInDays($expires); @endphp
+                                                <x-ui.badge size="sm" color="warning" lucideIcon="clock" class="normal-case!">
+                                                    {{ $days === 0 ? 'Due today' : $days.' '.Str::plural('day', $days).' left' }}
+                                                </x-ui.badge>
+                                            @endif
+                                        @else
+                                            <span class="inline-flex items-center gap-1.5 text-theme-sm text-gray-600 dark:text-gray-400">
+                                                <i data-lucide="infinity" class="size-4" aria-hidden="true"></i> Perpetual
+                                            </span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="asset-controls lg:pr-4!">
                                     @include('pages.licenses._actions')
                                 </td>
                             </tr>
@@ -234,8 +149,6 @@
                     </tbody>
                 </table>
             </div>
-
-            {{-- Pagination Footer --}}
             <x-common.table-pagination :paginator="$licenses" />
         </div>
     </div>

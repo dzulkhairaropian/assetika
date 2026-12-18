@@ -9,7 +9,6 @@ use App\Models\License;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 class LicenseController extends Controller
@@ -18,19 +17,9 @@ class LicenseController extends Controller
     {
         $query = License::query();
 
-        $tab = $request->input('tab');
-        $now = Carbon::now();
-
-        if ($tab === 'expiring') {
-            $query->whereNotNull('expiration_date')
-                ->whereBetween('expiration_date', [$now->format('Y-m-d'), $now->copy()->addDays(30)->format('Y-m-d')]);
-        } elseif ($tab === 'expired') {
-            $query->whereNotNull('expiration_date')
-                ->where('expiration_date', '<', $now->format('Y-m-d'));
-        } elseif ($tab === 'today') {
-            $query->whereDate('created_at', Carbon::today());
+        if ($request->filled('company_id')) {
+            $query->whereIn('company_id', $request->array('company_id'));
         }
-
         if ($request->filled('created_from')) {
             $query->whereDate('created_at', '>=', $request->created_from);
         }
@@ -53,41 +42,42 @@ class LicenseController extends Controller
             });
         }
 
-        $summary = [
-            'total' => License::count(),
-            'today' => License::whereDate('created_at', Carbon::today())->count(),
-            'expiring' => License::whereNotNull('expiration_date')
-                ->whereBetween('expiration_date', [$now->format('Y-m-d'), $now->copy()->addDays(30)->format('Y-m-d')])
-                ->count(),
-            'expired' => License::whereNotNull('expiration_date')
-                ->where('expiration_date', '<', $now->format('Y-m-d'))
-                ->count(),
+        $today = today();
+        $renewalDeadline = $today->copy()->addDays(30);
+        $tabs = [
+            'today' => (clone $query)->whereDate('created_at', $today),
+            'expiring' => (clone $query)->where('expiration_date', '>=', $today->toDateString())
+                ->where('expiration_date', '<', $renewalDeadline->copy()->addDay()->toDateString()),
+            'expired' => (clone $query)->where('expiration_date', '<', $today->toDateString()),
         ];
+        $summary = ['total' => $query->count()];
+        foreach ($tabs as $key => $tabQuery) {
+            $summary[$key] = $tabQuery->count();
+        }
+        $tab = $request->string('tab')->toString();
+        $query = $tabs[$tab] ?? $query;
 
         $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100, 250, 500]) ? (int) $request->input('per_page') : 50;
         $sortBy = $request->input('sort_by');
-        $sortDir = strtolower($request->input('sort_dir')) === 'asc' ? 'asc' : 'desc';
-
-        if ($sortBy === 'name') {
-            $query->orderBy('name', $sortDir);
-        } elseif ($sortBy === 'license_tag') {
-            $query->orderBy('license_tag', $sortDir);
-        } elseif ($sortBy === 'seats') {
-            $query->orderBy('seats', $sortDir);
-        } elseif ($sortBy === 'manufacturer') {
-            $query->orderBy('manufacturer', $sortDir);
-        } elseif ($sortBy === 'expiration_date' || $sortBy === 'expiration') {
-            $query->orderBy('expiration_date', $sortDir);
-        } elseif ($sortBy === 'created_at') {
-            $query->orderBy('created_at', $sortDir)->orderBy('id', $sortDir);
-        } else {
-            $query->latest()->orderByDesc('id');
+        $sortBy = $sortBy === 'expiration' ? 'expiration_date' : $sortBy;
+        $sortable = ['name', 'license_tag', 'seats', 'manufacturer', 'expiration_date', 'created_at'];
+        $sortDir = $request->input('sort_dir') === 'asc' ? 'asc' : 'desc';
+        if (! in_array($sortBy, $sortable, true)) {
+            $sortBy = 'created_at';
+            $sortDir = 'desc';
         }
 
-        $licenses = $query->with('company')->withCount('activeSeats')->paginate($perPage)->withQueryString();
-        $manufacturers = License::whereNotNull('manufacturer')->select('manufacturer')->distinct()->pluck('manufacturer');
+        // Only the dedicated reveal endpoint needs to return the key.
+        $licenses = $query->select(['id', 'license_tag', 'company_id', 'name', 'license_email', 'seats', 'manufacturer', 'expiration_date'])
+            ->selectRaw("CASE WHEN NULLIF(TRIM(product_key), '') IS NULL THEN 0 ELSE 1 END AS has_product_key")
+            ->with('company:id,name')->withCount('activeSeats')
+            ->orderBy($sortBy, $sortDir)->orderBy('id', $sortDir)
+            ->paginate($perPage)->withQueryString();
+        $manufacturers = License::whereNotNull('manufacturer')->where('manufacturer', '!=', '')
+            ->distinct()->orderBy('manufacturer')->pluck('manufacturer');
+        $companies = Company::whereIn('id', License::select('company_id'))->orderBy('name')->get(['id', 'name']);
 
-        return view('pages.licenses.index', compact('licenses', 'summary', 'manufacturers'));
+        return view('pages.licenses.index', compact('licenses', 'summary', 'manufacturers', 'companies', 'today', 'renewalDeadline'));
     }
 
     public function create()
