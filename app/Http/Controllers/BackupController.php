@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,11 +20,8 @@ class BackupController extends Controller
     protected function getSettings()
     {
         $path = $this->getSettingsPath();
-        if (file_exists($path)) {
-            return json_decode(file_get_contents($path), true);
-        }
-
-        return [
+        $saved = file_exists($path) ? json_decode(file_get_contents($path), true) : [];
+        $defaults = [
             'db_backup_enabled' => true,
             'db_backup_frequency' => 'daily',
             'db_backup_time' => '02:00',
@@ -31,9 +29,11 @@ class BackupController extends Controller
             'full_backup_frequency' => 'weekly',
             'full_backup_time' => '03:00',
         ];
+
+        return array_replace($defaults, is_array($saved) ? $saved : []);
     }
 
-    public function index()
+    public function index(Request $request)
     {
         $backupName = config('backup.backup.name', env('BACKUP_NAME', 'laravel-backup'));
         $disk = Storage::disk('local');
@@ -50,8 +50,7 @@ class BackupController extends Controller
                     $backups[] = [
                         'name' => $baseName,
                         'size' => $this->formatBytes($disk->size($file)),
-                        'date' => Carbon::createFromTimestamp($disk->lastModified($file))->setTimezone(config('app.timezone', 'Asia/Jakarta'))->format('Y-m-d H:i:s'),
-                        'raw_date' => $disk->lastModified($file),
+                        'date' => Carbon::createFromTimestamp($disk->lastModified($file), config('app.timezone')),
                     ];
                     $addedNames[$baseName] = true;
                 }
@@ -68,21 +67,28 @@ class BackupController extends Controller
                     $backups[] = [
                         'name' => $baseName,
                         'size' => $this->formatBytes(filesize($file)),
-                        'date' => Carbon::createFromTimestamp(filemtime($file))->setTimezone(config('app.timezone', 'Asia/Jakarta'))->format('Y-m-d H:i:s'),
-                        'raw_date' => filemtime($file),
+                        'date' => Carbon::createFromTimestamp(filemtime($file), config('app.timezone')),
                     ];
                 }
             }
         }
 
-        // Sort by newest first
-        usort($backups, function ($a, $b) {
-            return $b['raw_date'] <=> $a['raw_date'];
-        });
-
+        $fileCount = count($backups);
+        $search = $request->string('search')->trim()->toString();
+        $files = collect($backups)
+            ->filter(fn ($file) => $search === '' || stripos($file['name'], $search) !== false)
+            ->sortBy([['date', 'desc'], ['name', 'asc']]);
+        $perPage = $request->integer('per_page', 10);
+        if (! in_array($perPage, [10, 25, 50, 100, 250, 500], true)) {
+            $perPage = 10;
+        }
+        $page = min(max(1, $request->integer('page', 1)), max(1, (int) ceil($files->count() / $perPage)));
+        $backups = new LengthAwarePaginator($files->forPage($page, $perPage)->values(), $files->count(), $perPage, $page, [
+            'path' => $request->url(), 'query' => $request->query(),
+        ]);
         $settings = $this->getSettings();
 
-        return view('pages.backups.index', compact('backups', 'settings'));
+        return view('pages.backups.index', compact('backups', 'settings', 'fileCount', 'search'));
     }
 
     public function create(Request $request)
@@ -110,9 +116,7 @@ class BackupController extends Controller
 
                 // Fallback to PDO database backup if type is 'db' or if Spatie fails
                 try {
-                    $this->fallbackDbBackup();
-
-                    return redirect()->back()->with('success', 'Backup generated successfully (via PDO fallback).');
+                    return $this->runDatabaseFallback($request);
                 } catch (\Exception $fallbackException) {
                     Log::error('PDO Fallback backup also failed: '.$fallbackException->getMessage());
 
@@ -133,13 +137,20 @@ class BackupController extends Controller
 
             // Try PDO fallback for DB backups
             try {
-                $this->fallbackDbBackup();
-
-                return redirect()->back()->with('success', 'Backup generated successfully (via PDO fallback).');
+                return $this->runDatabaseFallback($request);
             } catch (\Exception $fallbackException) {
                 return redirect()->back()->with('error', 'Backup failed: '.$e->getMessage());
             }
         }
+    }
+
+    private function runDatabaseFallback(Request $request)
+    {
+        $this->fallbackDbBackup();
+
+        return $request->type === 'full'
+            ? back()->with('warning', 'Only the database was backed up. The full backup failed, so this archive does not include application files.')
+            : back()->with('success', 'Database backup created using the fallback method.');
     }
 
     protected function fallbackDbBackup()
@@ -277,15 +288,15 @@ class BackupController extends Controller
         ]);
 
         $settings = [
-            'db_backup_enabled' => $request->has('db_backup_enabled'),
+            'db_backup_enabled' => $request->boolean('db_backup_enabled'),
             'db_backup_frequency' => $validated['db_backup_frequency'],
             'db_backup_time' => $validated['db_backup_time'],
-            'full_backup_enabled' => $request->has('full_backup_enabled'),
+            'full_backup_enabled' => $request->boolean('full_backup_enabled'),
             'full_backup_frequency' => $validated['full_backup_frequency'],
             'full_backup_time' => $validated['full_backup_time'],
         ];
 
-        file_put_contents($this->getSettingsPath(), json_encode($settings, JSON_PRETTY_PRINT));
+        file_put_contents($this->getSettingsPath(), json_encode($settings, JSON_PRETTY_PRINT), LOCK_EX);
 
         return redirect()->back()->with('success', 'Backup schedule settings updated successfully.');
     }

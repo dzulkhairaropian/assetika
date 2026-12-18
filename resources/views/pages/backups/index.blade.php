@@ -1,200 +1,166 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Backup Management'])
 
 @section('content')
-    <div class="space-y-6">
-        <x-common.page-breadcrumb pageTitle="Backup Management" />
-
-        <p class="-mt-3 text-sm text-gray-500 dark:text-gray-400">
-            Create, download, and manage system database backups.
-        </p>
-
-        @if(session('success'))
-            <x-ui.alert variant="success" message="{{ session('success') }}" />
+    <div class="space-y-4" x-data="{ deleting: null }">
+        <x-assets.page-header heading="Backup Management" description="Create database or full backups, manage schedules and download saved archives." />
+        @if(session('warning'))
+            <x-ui.alert variant="warning" :message="session('warning')" :auto-close="false" />
         @endif
 
-        @if(session('error'))
-            <x-ui.alert variant="error" message="{{ session('error') }}" />
-        @endif
-
-        <div class="grid gap-6 xl:grid-cols-[minmax(0,1.75fr)_380px]">
-            <!-- Main Content Area: Manual Trigger & Backup History -->
-            <div class="space-y-6">
-                <!-- Manual Actions Card -->
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90 mb-3 flex items-center gap-2">
-                        <i data-lucide="play" class="w-5 h-5 text-brand-500"></i>
-                        Manual Backup Trigger
-                    </h3>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">
-                        Trigger an on-demand backup immediately. Backing up the whole application may take a minute or two depending on files size.
-                    </p>
-
-                    <div class="flex flex-wrap gap-4">
-                        <form action="{{ route('backups.create') }}" method="POST" class="inline">
-                            @csrf
-                            <input type="hidden" name="type" value="db">
-                            <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 active:scale-[0.98] dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-900 transition-all duration-150 ease-out">
-                                <i data-lucide="database" class="w-4 h-4 text-brand-500"></i>
-                                Backup Database Only
-                            </button>
-                        </form>
-
-                        <form action="{{ route('backups.create') }}" method="POST" class="inline">
-                            @csrf
-                            <input type="hidden" name="type" value="full">
-                            <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-600 active:scale-[0.98] transition-all duration-150 ease-out focus:outline-none focus:ring-4 focus:ring-brand-500/20">
-                                <i data-lucide="archive" class="w-4 h-4"></i>
-                                Backup Application & Database
-                            </button>
-                        </form>
+        <div class="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_352px]">
+            <div class="min-w-0 space-y-4">
+                <section class="ui-panel ui-panel-body" aria-labelledby="manual-heading"
+                         x-data="{ running: '' }" @pageshow.window="running = ''">
+                    <h2 id="manual-heading" class="ui-title">Create Backup</h2>
+                    <p class="ui-muted mt-1">A full backup includes application files and may take several minutes.</p>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        @foreach(['db' => ['database', 'Database Only'], 'full' => ['archive', 'Application & Database']] as $type => [$icon, $label])
+                            <form method="POST" action="{{ route('backups.create') }}" class="max-sm:w-full"
+                                  @submit="if (running) $event.preventDefault(); else running = '{{ $type }}'">
+                                @csrf
+                                <input type="hidden" name="type" value="{{ $type }}">
+                                <x-ui.button type="submit" :variant="$type === 'db' ? 'primary' : 'outline'" class="max-sm:w-full"
+                                             x-bind:disabled="!!running" x-bind:aria-busy="running === '{{ $type }}'">
+                                    <i data-lucide="{{ $icon }}" class="size-4" aria-hidden="true"></i>
+                                    <span x-text="running === '{{ $type }}' ? 'Creating backup…' : @js($label)">{{ $label }}</span>
+                                </x-ui.button>
+                            </form>
+                        @endforeach
                     </div>
-                </div>
+                </section>
 
-                <!-- Backup History List (Unified Table Card) -->
-                <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-                    {{-- Card Header Toolbar --}}
-                    <div class="border-b border-gray-100 p-4 dark:border-gray-800 sm:p-5 flex items-center justify-between">
+                <section class="asset-surface" aria-labelledby="history-heading">
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-4">
                         <div class="flex items-center gap-2">
-                            <i data-lucide="rotate-cw" class="w-5 h-5 text-brand-500"></i>
-                            <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Backup History</h3>
+                            <h2 id="history-heading" class="ui-title">Backup History</h2>
+                            <x-ui.badge size="sm" color="secondary">{{ number_format($fileCount) }}</x-ui.badge>
                         </div>
-                        <span class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
-                            {{ count($backups) }} files found
-                        </span>
+                        <form action="{{ route('backups.index') }}" role="search" method="GET" class="flex min-w-0 items-center gap-2 max-sm:w-full">
+                            <input type="hidden" name="per_page" value="{{ $backups->perPage() }}">
+                            <label class="relative min-w-0 grow sm:w-48">
+                                <span class="sr-only">Search backup files</span>
+                                <i data-lucide="search" class="pointer-events-none absolute top-3 left-3 size-4 text-gray-400" aria-hidden="true"></i>
+                                <input type="search" name="search" value="{{ $search }}" placeholder="Search files..." class="asset-input pl-9">
+                            </label>
+                            <button type="submit" class="asset-action">Search</button>
+                            @if($search !== '')
+                                <a href="{{ route('backups.index', ['per_page' => $backups->perPage()]) }}" class="asset-link">Clear</a>
+                            @endif
+                        </form>
                     </div>
-
-                    {{-- Table --}}
-                    <div class="max-w-full overflow-x-auto">
-                        <table class="min-w-full text-xs">
-                            <thead class="border-b border-gray-100 dark:border-gray-800">
+                    <div class="lg:overflow-x-auto">
+                        <table class="asset-grid ui-table">
+                            <caption class="sr-only">Backup archives, newest first</caption>
+                            <thead>
                                 <tr>
-                                    <th class="px-5 py-3 sm:px-6 text-start font-medium text-gray-500 dark:text-gray-400">File Name</th>
-                                    <th class="px-5 py-3 sm:px-6 text-start font-medium text-gray-500 dark:text-gray-400">Size</th>
-                                    <th class="px-5 py-3 sm:px-6 text-start font-medium text-gray-500 dark:text-gray-400">Created At</th>
-                                    <th class="px-5 py-3 sm:px-6 text-end font-medium text-gray-500 dark:text-gray-400">Actions</th>
+                                    <th scope="col" class="lg:pl-4!">File Name</th>
+                                    <th scope="col">Size</th>
+                                    <th scope="col">Last Modified</th>
+                                    <th scope="col" class="asset-controls lg:pr-4!">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                            <tbody>
                                 @forelse($backups as $backup)
-                                    <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
-                                        <td class="px-5 py-4 sm:px-6">
-                                            <span class="block font-mono font-medium text-gray-900 dark:text-white">
-                                                {{ $backup['name'] }}
-                                            </span>
+                                    <tr>
+                                        <td class="asset-identity lg:pl-4!">
+                                            <div class="flex items-center gap-2.5">
+                                                <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+                                                    <i data-lucide="file-archive" class="size-5" aria-hidden="true"></i>
+                                                </span>
+                                                <span class="min-w-0 font-medium wrap-anywhere text-gray-900 dark:text-white">{{ $backup['name'] }}</span>
+                                            </div>
                                         </td>
-                                        <td class="px-5 py-4 sm:px-6 text-gray-600 dark:text-gray-400">
-                                            {{ $backup['size'] }}
+                                        <td data-label="Size" class="tabular-nums lg:whitespace-nowrap">{{ $backup['size'] }}</td>
+                                        <td data-label="Last modified" class="tabular-nums lg:whitespace-nowrap">
+                                            <time datetime="{{ $backup['date']->toIso8601String() }}">
+                                                {{ $backup['date']->format('d M Y') }}
+                                                <span class="ui-meta block">{{ $backup['date']->format('H:i:s') }}</span>
+                                            </time>
                                         </td>
-                                        <td class="px-5 py-4 sm:px-6 text-gray-600 dark:text-gray-400">
-                                            {{ $backup['date'] }}
-                                        </td>
-                                        <td class="px-5 py-4 sm:px-6 text-end">
-                                            <div class="flex items-center justify-end gap-3 text-gray-500">
-                                                <a href="{{ route('backups.download', $backup['name']) }}" class="transition-colors hover:text-brand-500" title="Download">
-                                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                        <td class="asset-controls lg:pr-4!">
+                                            <div class="flex items-center justify-end gap-2 lg:flex-nowrap!">
+                                                <a href="{{ route('backups.download', $backup['name']) }}" class="asset-action max-lg:grow"
+                                                   aria-label="Download {{ $backup['name'] }}">
+                                                    <i data-lucide="download" class="size-4" aria-hidden="true"></i> Download
                                                 </a>
-                                                <form action="{{ route('backups.destroy', $backup['name']) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this backup file?')" class="inline-flex">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="transition-colors hover:text-error-500" title="Delete">
-                                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                                    </button>
-                                                </form>
+                                                <button type="button" aria-haspopup="dialog" aria-label="Delete {{ $backup['name'] }}"
+                                                        data-file="{{ $backup['name'] }}" data-url="{{ route('backups.destroy', $backup['name']) }}"
+                                                        @click="deleting = $el.dataset; $dispatch('delete-backup')"
+                                                        class="asset-action w-10 px-0 text-error-700 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/10">
+                                                    <i data-lucide="trash-2" class="size-4" aria-hidden="true"></i>
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>
                                 @empty
                                     <x-empty-state columns="4" variant="activity" title="No backups yet"
-                                        description="Run a backup above or wait for the next scheduled backup." />
+                                        description="Create a backup above to save your first archive." />
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
-                </div>
+                    <x-common.table-pagination :paginator="$backups" />
+                </section>
             </div>
 
-            <!-- Sidebar Panel: Backup Schedules Settings -->
-            <div class="space-y-6">
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 space-y-6">
-                    <div>
-                        <h3 class="text-base font-medium text-gray-800 dark:text-white/90 mb-5 flex items-center gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
-                            <i data-lucide="clock" class="w-5 h-5 text-brand-500"></i>
-                            Backup Schedules
-                        </h3>
-
-                        <form action="{{ route('backups.settings') }}" method="POST" class="space-y-6">
-                            @csrf
-
-                            <!-- Database Backup Schedule -->
-                            <div class="space-y-4">
-                                <div class="flex items-center justify-between">
-                                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                                        Database Backup
-                                    </label>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" name="db_backup_enabled" value="1" class="sr-only peer" {{ !empty($settings['db_backup_enabled']) ? 'checked' : '' }}>
-                                        <div class="w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-700 peer-focus:ring-4 peer-focus:ring-brand-500/20 dark:peer-focus:ring-brand-500/30 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-brand-500"></div>
-                                    </label>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Frequency</label>
-                                        <div class="relative">
-                                            <select name="db_backup_frequency" class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 pr-8 text-xs outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20stroke%3D%22%236B7280%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.5%22%20d%3D%22m6%208%204%204%204-4%22%2F%3E%3C%2Fsvg%3E')] bg-[position:right_0.5rem_center] bg-[size:1.25em_1.25em] bg-no-repeat">
-                                                <option value="daily" {{ ($settings['db_backup_frequency'] ?? '') === 'daily' ? 'selected' : '' }}>Daily</option>
-                                                <option value="weekly" {{ ($settings['db_backup_frequency'] ?? '') === 'weekly' ? 'selected' : '' }}>Weekly</option>
-                                                <option value="monthly" {{ ($settings['db_backup_frequency'] ?? '') === 'monthly' ? 'selected' : '' }}>Monthly</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Run Time</label>
-                                        <input type="time" name="db_backup_time" value="{{ $settings['db_backup_time'] ?? '02:00' }}" class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <hr class="border-gray-100 dark:border-gray-800">
-
-                            <!-- Full Backup Schedule -->
-                            <div class="space-y-4">
-                                <div class="flex items-center justify-between">
-                                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                                        Full Backup (App + DB)
-                                    </label>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" name="full_backup_enabled" value="1" class="sr-only peer" {{ !empty($settings['full_backup_enabled']) ? 'checked' : '' }}>
-                                        <div class="w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-700 peer-focus:ring-4 peer-focus:ring-brand-500/20 dark:peer-focus:ring-brand-500/30 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-brand-500"></div>
-                                    </label>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Frequency</label>
-                                        <div class="relative">
-                                            <select name="full_backup_frequency" class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 pr-8 text-xs outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20stroke%3D%22%236B7280%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.5%22%20d%3D%22m6%208%204%204%204-4%22%2F%3E%3C%2Fsvg%3E')] bg-[position:right_0.5rem_center] bg-[size:1.25em_1.25em] bg-no-repeat">
-                                                <option value="daily" {{ ($settings['full_backup_frequency'] ?? '') === 'daily' ? 'selected' : '' }}>Daily</option>
-                                                <option value="weekly" {{ ($settings['full_frequency'] ?? '') === 'weekly' ? 'selected' : '' }}>Weekly</option>
-                                                <option value="monthly" {{ ($settings['full_frequency'] ?? '') === 'monthly' ? 'selected' : '' }}>Monthly</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label class="mb-1.5 block text-xs font-medium text-gray-500 dark:text-gray-400">Run Time</label>
-                                        <input type="time" name="full_backup_time" value="{{ $settings['full_backup_time'] ?? '03:00' }}" class="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-600 active:scale-[0.98] transition-all duration-150 ease-out focus:outline-none focus:ring-4 focus:ring-brand-500/20">
-                                <i data-lucide="save" class="w-4 h-4"></i>
-                                Save Schedule
-                            </button>
-                        </form>
-                    </div>
+            <form method="POST" action="{{ route('backups.settings') }}" class="ui-panel divide-y divide-gray-100 dark:divide-gray-800">
+                @csrf
+                <div class="p-5">
+                    <h2 class="ui-title">Backup Schedules</h2>
+                    <p class="ui-muted mt-1">Time zone · {{ config('app.timezone') }}</p>
                 </div>
-            </div>
+                @foreach(['db' => 'Database Only', 'full' => 'Application & Database'] as $type => $title)
+                    @php
+                        $enabled = $type.'_backup_enabled';
+                        $frequency = $type.'_backup_frequency';
+                        $time = $type.'_backup_time';
+                        $checked = session()->hasOldInput($frequency) ? old($enabled) : ($settings[$enabled] ?? false);
+                    @endphp
+                    <fieldset class="min-w-0 space-y-4 p-5">
+                        <legend class="sr-only">{{ $title }}</legend>
+                        <label class="flex cursor-pointer items-center justify-between gap-2 text-theme-sm font-semibold text-gray-900 dark:text-white">
+                            {{ $title }}
+                            <input type="checkbox" role="switch" name="{{ $enabled }}" value="1" @checked($checked) class="peer sr-only">
+                            <span aria-hidden="true" class="flex h-6 w-11 shrink-0 items-center rounded-full bg-gray-300 p-0.5 peer-checked:justify-end peer-checked:bg-brand-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2 dark:bg-gray-700 dark:peer-checked:bg-brand-500 dark:ring-offset-gray-900">
+                                <span class="size-5 rounded-full bg-white shadow-theme-xs"></span>
+                            </span>
+                        </label>
+                        <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+                            <label class="asset-field">
+                                Frequency
+                                <select name="{{ $frequency }}" class="asset-input" required>
+                                    @foreach(['daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly'] as $key => $label)
+                                        <option value="{{ $key }}" @selected(old($frequency, $settings[$frequency]) === $key)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            <label class="asset-field">
+                                Run time
+                                <input type="time" class="asset-input min-w-0" name="{{ $time }}" required value="{{ old($time, $settings[$time]) }}">
+                            </label>
+                        </div>
+                    </fieldset>
+                @endforeach
+                <div class="space-y-4 p-5">
+                    <p class="ui-meta">Weekly backups run on Monday. Monthly backups run on the first day of the month.</p>
+                    <x-ui.button type="submit" class="w-full">
+                        <i data-lucide="save" class="size-4" aria-hidden="true"></i> Save Schedule
+                    </x-ui.button>
+                </div>
+            </form>
         </div>
+
+        <x-ui.modal label="Delete backup" @delete-backup.window="open = true" class="max-w-md">
+            <form method="POST" :action="deleting?.url" class="space-y-4 p-5 sm:p-6">
+                @csrf
+                @method('DELETE')
+                <h2 class="ui-title pr-12">Delete backup?</h2>
+                <p class="ui-muted wrap-anywhere">This will permanently delete <strong class="font-medium text-gray-900 dark:text-white" x-text="deleting?.file"></strong>.</p>
+                <div class="flex flex-wrap justify-end gap-2">
+                    <x-ui.button variant="outline" @click="open = false">Cancel</x-ui.button>
+                    <x-ui.button variant="danger" type="submit">Delete Backup</x-ui.button>
+                </div>
+            </form>
+        </x-ui.modal>
     </div>
 @endsection

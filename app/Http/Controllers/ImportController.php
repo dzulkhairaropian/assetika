@@ -3,63 +3,107 @@
 namespace App\Http\Controllers;
 
 use App\Services\ImportService;
+use Carbon\Exceptions\InvalidFormatException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ImportController extends Controller
 {
+    private const TYPES = [
+        'Core Modules' => [
+            'assets' => 'IT Assets',
+            'consumables' => 'Consumables',
+            'components' => 'Components & Parts',
+            'licenses' => 'Software Licenses',
+            'users' => 'User Accounts',
+        ],
+        'Master Data' => [
+            'companies' => 'Companies',
+            'departments' => 'Departments',
+            'locations' => 'Locations',
+            'positions' => 'Positions',
+            'brands' => 'Brands',
+            'categories' => 'Categories',
+            'products' => 'Products / Models',
+            'vendors' => 'Vendors',
+        ],
+    ];
+
     public function __construct(protected ImportService $importService) {}
 
     public function index(): View
     {
-        return view('pages.import.index');
+        $type = old('type', request('type'));
+        $group = is_string($type) ? collect(self::TYPES)->search(fn ($types) => isset($types[$type])) : null;
+
+        return view('pages.import.index', [
+            'groups' => self::TYPES,
+            'selected' => $group ? $type : 'assets',
+            'selectedGroup' => $group ?: array_key_first(self::TYPES),
+        ]);
     }
 
     public function preview(Request $request): View|RedirectResponse
     {
+        $types = array_merge(...array_values(self::TYPES));
         $request->validate([
-            'file' => 'required|file|mimes:csv,txt,xlsx|max:10240',
-            'type' => 'required|in:assets,users,consumables,companies,departments,locations,brands,categories,positions,vendors,products,components,licenses',
+            'file' => 'required|file|mimes:csv,txt|extensions:csv,txt|max:10240',
+            'type' => ['required', 'string', Rule::in(array_keys($types))],
         ]);
 
         $file = $request->file('file');
-        $ext = $file->getClientOriginalExtension();
-
-        if ($ext !== 'csv' && $ext !== 'txt') {
-            return back()->with('error', 'XLSX not supported yet. Use CSV.');
-        }
-
         $parsed = $this->importService->parseCsvFile($file);
         $header = $parsed['header'];
         $rows = $parsed['rows'];
 
-        if (empty($header) && empty($rows)) {
-            return back()->with('error', 'Empty file.');
+        if (! array_filter($header, fn ($value) => filled($value))) {
+            return back()->withInput()->with('error', 'The file needs a header row with column names.');
         }
 
-        if (isset($header[0])) {
-            $header[0] = preg_replace('/\x{EF}\x{BB}\x{BF}/', '', $header[0]);
+        if (! mb_check_encoding([$header, $rows], 'UTF-8')) {
+            return back()->withInput()->with('error', 'Save the file as UTF-8 and upload it again.');
         }
 
+        $fields = array_map($this->normalizeColumn(...), $header);
+        $supported = array_intersect($fields, $this->importService->supportedFields($request->type));
+        $ignored = array_diff_key($header, $supported);
+        $canImport = $supported && ! in_array('', $fields, true) && count($fields) === count(array_unique($fields));
         $preview = array_slice($rows, 0, 100);
         $totalRows = count($rows);
 
+        $previewId = Str::random(32);
+        session()->flash('import_preview_id', $previewId);
         session()->flash('import_rows', json_encode($rows));
-        session()->flash('import_header', json_encode($header));
+        session()->flash('import_header', json_encode($canImport ? $supported : []));
         session()->flash('import_type', $request->type);
 
         return view('pages.import.preview', [
             'header' => $header,
+            'fields' => $fields,
+            'ignored' => $ignored,
+            'canImport' => $canImport,
             'preview' => $preview,
-            'errors' => [],
-            'maxPreview' => 100,
+            'type' => $request->type,
+            'label' => $types[$request->type],
+            'fileName' => $file->getClientOriginalName(),
+            'previewId' => $previewId,
+            'unevenRows' => collect($rows)->filter(fn ($row) => count($row) !== count($header))->count(),
             'totalRows' => $totalRows,
         ]);
     }
 
     public function process(Request $request): RedirectResponse
     {
+        if (! session('import_preview_id') || session('import_preview_id') !== $request->input('preview_id')) {
+            session()->keep(['import_preview_id', 'import_header', 'import_rows', 'import_type']);
+
+            return redirect()->route('import.index')->with('error', 'This preview has expired or was replaced. Please upload the file again.');
+        }
+
         $header = json_decode(session('import_header'), true);
         $rows = json_decode(session('import_rows'), true);
         $type = session('import_type');
@@ -69,133 +113,58 @@ class ImportController extends Controller
         }
 
         $formattedData = [];
-        $headerCount = count($header);
-
         foreach ($rows as $row) {
-            if (empty($row) || (count($row) === 1 && $row[0] === null)) {
-                continue;
+            $item = [];
+            foreach ($header as $index => $field) {
+                if (isset($row[$index])) {
+                    $item[$field] = $field === 'password' ? $row[$index] : trim($row[$index]);
+                }
             }
-
-            $minCount = min($headerCount, count($row));
-            if ($minCount === 0) {
-                continue;
-            }
-
-            $keys = array_slice($header, 0, $minCount);
-            $values = array_slice($row, 0, $minCount);
-            $formattedData[] = array_combine($keys, $values);
+            $formattedData[] = $item;
         }
 
-        $imported = $this->importService->processImport($type, $formattedData);
+        try {
+            $imported = $this->importService->processImport($type, $formattedData);
+        } catch (QueryException|InvalidFormatException $e) {
+            // Avoid exposing uploaded credentials or product keys in SQL errors.
+            return redirect()->route('import.index', ['type' => $type])
+                ->with('error', 'No rows were imported. Check for duplicate values, invalid dates or missing references and try again.');
+        }
 
-        session()->forget(['import_header', 'import_rows', 'import_type']);
+        session()->forget(['import_preview_id', 'import_header', 'import_rows', 'import_type']);
+        $redirect = redirect()->route('import.index', ['type' => $type]);
+        $skipped = count($formattedData) - $imported;
+        if ($skipped > 0) {
+            return $redirect->with('warning', "Processed {$imported} rows. Skipped {$skipped} rows. Check required values and company or department references.");
+        }
 
-        return redirect()->route('import.index')->with('success', "Imported {$imported} records successfully.");
+        return $redirect->with('success', "Processed {$imported} rows successfully.");
     }
 
-    private function formatAssetTagStandard(?string $rawTag, string $categoryCode): string
+    private function normalizeColumn(?string $column): string
     {
-        $catCode = strtoupper(trim($categoryCode));
-        if (empty($rawTag)) {
-            return "DB/{$catCode}/220101/001";
-        }
+        $name = trim((string) $column);
+        $key = str($name)->replaceMatches('/([a-z])([A-Z])/', '$1_$2')->lower()
+            ->replaceMatches('/[\\s_-]+/', '_')->trim('_')->toString();
 
-        $cleanTag = trim($rawTag);
-
-        // Pattern 1: DB/NB/210801/014 or DB/NB/210801/14
-        if (preg_match('/^([A-Z0-9]+)\/([A-Z0-9]+)\/(\d{6})\/(\d+)$/i', $cleanTag, $matches)) {
-            $comp = strtoupper($matches[1]);
-            $cat = in_array(strtoupper($matches[2]), ['NO', 'NOT']) ? $catCode : strtoupper($matches[2]);
-            $dateCode = $matches[3];
-            $seq = str_pad((string) ((int) $matches[4]), 3, '0', STR_PAD_LEFT);
-
-            return "{$comp}/{$cat}/{$dateCode}/{$seq}";
-        }
-
-        // Pattern 2: DB/NB/181200046, DB/NB/21080114, DB/NB/201201006, DB/NB/23030017
-        if (preg_match('/^([A-Z0-9]+)\/([A-Z0-9]+)\/(\d{2})(\d{2})(\d{2}|\d{3})(\d{1,5})$/i', $cleanTag, $matches)) {
-            $comp = strtoupper($matches[1]);
-            $cat = in_array(strtoupper($matches[2]), ['NO', 'NOT']) ? $catCode : strtoupper($matches[2]);
-            $year = $matches[3];
-            $month = $matches[4];
-            $seq = str_pad((string) ((int) $matches[6]), 3, '0', STR_PAD_LEFT);
-
-            return "{$comp}/{$cat}/{$year}{$month}01/{$seq}";
-        }
-
-        // Pattern 3: DB/15050029 -> DB/NB/150501/029
-        if (preg_match('/^([A-Z0-9]+)\/(\d{2})(\d{2})(\d{4,5})$/i', $cleanTag, $matches)) {
-            $comp = strtoupper($matches[1]);
-            $cat = $catCode;
-            $year = $matches[2];
-            $month = $matches[3];
-            $seq = str_pad((string) ((int) $matches[4]), 3, '0', STR_PAD_LEFT);
-
-            return "{$comp}/{$cat}/{$year}{$month}01/{$seq}";
-        }
-
-        return $cleanTag;
-    }
-
-    private function formatDeviceNameStandard(?string $rawDeviceName, ?int $companyId, ?int $categoryId, ?int $departmentId, string $assetTag): string
-    {
-        if (! empty($rawDeviceName) && strlen(trim($rawDeviceName)) > 4 && strpos($rawDeviceName, '-') !== false) {
-            return trim($rawDeviceName);
-        }
-
-        $companyCode = $companyId ? (Company::find($companyId)?->code ?? 'DB') : 'DB';
-        $categoryCode = $categoryId ? (Category::find($categoryId)?->code ?? 'NB') : 'NB';
-        $deptCode = $departmentId ? (Department::find($departmentId)?->code ?? 'IT') : 'IT';
-
-        // Extract sequence digits from asset tag
-        $parts = explode('/', $assetTag);
-        $seq = end($parts);
-        if (! is_numeric($seq)) {
-            $seq = '001';
-        } else {
-            $seq = str_pad((string) ((int) $seq), 3, '0', STR_PAD_LEFT);
-        }
-
-        return "{$companyCode}{$categoryCode}{$deptCode}-{$seq}";
-    }
-
-    private function normalizeRowData(array $rawRow): array
-    {
-        $aliasMap = [
-            'brand' => 'brand_name',
-            'category' => 'category_name',
-            'model' => 'model_name',
-            'product_model' => 'model_name',
-            'status' => 'status_name',
-            'company' => 'company_name',
-            'department' => 'department_name',
-            'position' => 'position_name',
-            'location' => 'location_name',
-            'vendor' => 'vendor_name',
-            'holder' => 'assigned_user_email',
-            'assigned_user' => 'assigned_user_email',
-            'release_date' => 'release_date',
-            'release' => 'release_date',
-            'date_released' => 'release_date',
+        return match ($key) {
+            'brand', 'category', 'status', 'company', 'department', 'position',
+            'location', 'vendor', 'master_category' => $key.'_name',
+            'model', 'product_model', 'model_name' => 'product_name',
+            'component_name', 'consumable_name', 'license_name', 'full_name' => 'name',
+            'email_address' => 'email',
+            'phone_number' => 'phone',
+            'holder' => 'user_name',
+            'release', 'date_released' => 'release_date',
             'warranty_expiry' => 'warranty_expiry_date',
-            'master_category' => 'master_category_name',
-            'manufacturer' => 'manufacturer_name',
-            'license_key' => 'license_key',
             'serial' => 'serial_number',
-            'serial_number' => 'serial_number',
-            'quantity' => 'quantity',
             'qty' => 'quantity',
-        ];
-
-        $normalized = [];
-        foreach ($rawRow as $key => $value) {
-            $trimmedKey = trim($key);
-            $clean = strtolower(str_replace([' ', '-'], '_', preg_replace('/[^A-Za-z0-9 _-]/', '', $trimmedKey)));
-            $targetKey = $aliasMap[$clean] ?? $clean;
-            $normalized[$targetKey] = is_string($value) ? trim($value) : $value;
-        }
-
-        return $normalized;
+            'min_qty_alert' => 'low_threshold',
+            'license_key', 'activation_key' => 'product_key',
+            'windows_license', 'windows_license_key' => 'license_windows',
+            'office_license', 'office_license_key' => 'license_office',
+            default => $key,
+        };
     }
 
     public function downloadTemplate($type)
@@ -269,7 +238,7 @@ class ImportController extends Controller
                         'PN-XPS15-9530',
                         'Deployed',
                         'PT Diastika Biotekindo',
-                        'Finance, Accounting & Tax',
+                        'Finance & Accounting',
                         'Head Office Jakarta',
                         'Dian',
                         'Global IT Solution',
@@ -437,8 +406,8 @@ class ImportController extends Controller
             case 'components':
                 $headers = ['Component Name', 'Category', 'Brand', 'Serial Number', 'Quantity', 'Min Qty Alert', 'Purchase Cost', 'Location', 'Notes'];
                 $rows = [
-                    ['DDR5 32GB RAM SODIMM', 'Memory RAM', 'Corsair', 'SN-RAM-001', '20', '5', '1850000', 'Head Office Jakarta', 'DDR5 Laptop Memory'],
-                    ['Samsung 990 PRO 2TB SSD', 'Storage SSD', 'Samsung', 'SN-SSD-002', '15', '3', '2450000', 'Head Office Jakarta', 'NVMe M.2 SSD'],
+                    ['DDR5 32GB RAM SODIMM', 'Memory RAM', 'Corsair', 'SN-RAM-001', '1', '1', '1850000', 'Head Office Jakarta', 'DDR5 Laptop Memory'],
+                    ['Samsung 990 PRO 2TB SSD', 'Storage SSD', 'Samsung', 'SN-SSD-002', '1', '1', '2450000', 'Head Office Jakarta', 'NVMe M.2 SSD'],
                 ];
                 break;
 
