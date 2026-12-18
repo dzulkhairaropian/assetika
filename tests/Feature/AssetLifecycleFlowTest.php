@@ -311,12 +311,19 @@ test('asset show page displays comprehensive last user details after checkin and
         'location_id' => $this->location->id,
         'status_id' => $this->statusBroken->id,
         'user_name' => 'Legacy Finance Staff',
+        'notes' => 'Previous holder: Alex & Sam',
     ]);
 
     $legacyResponse = $this->get(route('assets.show', $legacyAsset));
     $legacyResponse->assertOk();
     $legacyResponse->assertSee('Recorded Holder');
     $legacyResponse->assertSee('Legacy Finance Staff');
+    $legacyResponse->assertSeeTextInOrder(['Internal Notes', 'Previous Holder', 'Alex & Sam']);
+
+    $legacyAsset->update(['notes' => "Previous holder: Alex\nCheck the <adapter>"]);
+    $this->get(route('assets.show', $legacyAsset))->assertOk()
+        ->assertSee($legacyAsset->notes)
+        ->assertDontSee('<adapter>', false);
 });
 
 test('equipment loan form pdf can be downloaded blank, with selected assets, and for an existing checkout', function () {

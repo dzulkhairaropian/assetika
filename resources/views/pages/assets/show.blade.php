@@ -684,12 +684,21 @@
                             </div>
 
                             <!-- Section: Internal Notes -->
-                            @if($asset->notes)
-                                <div class="border-t border-gray-100 pt-4 dark:border-gray-800">
-                                    <h4 class="asset-heading mb-2">Internal Notes</h4>
-                                    <div class="rounded-lg border-l-2 border-brand-500 bg-gray-50/70 p-3 text-xs text-gray-700 dark:bg-gray-950 dark:text-gray-300">
-                                        {{ $asset->notes }}
-                                    </div>
+                            @if(filled($asset->notes))
+                                <div class="border-t border-gray-100 pt-4 wrap-anywhere dark:border-gray-800">
+                                    <h4 class="asset-heading mb-3">
+                                        <i data-lucide="notebook-pen" class="size-4 text-brand-500" aria-hidden="true"></i>
+                                        Internal Notes
+                                    </h4>
+                                    {{-- Only the single-line legacy import uses this label and value format. --}}
+                                    @if(preg_match('/^Previous holder: ([^\r\n]+)$/', trim($asset->notes), $holderNote))
+                                        <dl class="text-xs">
+                                            <dt class="text-gray-500 dark:text-gray-400">Previous Holder</dt>
+                                            <dd class="mt-0.5 font-semibold text-gray-900 dark:text-white">{{ $holderNote[1] }}</dd>
+                                        </dl>
+                                    @else
+                                        <p class="text-xs leading-relaxed whitespace-pre-line text-gray-700 dark:text-gray-300">{{ $asset->notes }}</p>
+                                    @endif
                                 </div>
                             @endif
                         </div>
