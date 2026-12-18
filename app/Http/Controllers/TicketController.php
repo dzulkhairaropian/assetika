@@ -37,108 +37,28 @@ class TicketController extends Controller
 
     public function index(Request $request): View
     {
-        $query = Ticket::visibleTo(auth()->user())->with(['ticketCategory', 'priority', 'status', 'slaStatus', 'assignedTo.department', 'requesterUser.department', 'requesterDepartment']);
+        $user = $request->user();
+        $isStaff = $user->hasAnyRole(['it_admin', 'super_admin']);
+        $query = Ticket::visibleTo($user)->filter($request->all());
+        $currentTab = match ($request->input('tab')) {
+            'my_assigned' => 'assigned_to_me',
+            'today' => 'created_today',
+            'all' => null,
+            default => $request->input('tab'),
+        };
 
-        if ($search = $request->string('search')->trim()->toString()) {
-            $query->where(function ($q) use ($search): void {
-                $q->where('request_id', 'like', "%{$search}%")
-                    ->orWhere('subject', 'like', "%{$search}%")
-                    ->orWhere('requester_name', 'like', "%{$search}%")
-                    ->orWhere('problem_description', 'like', "%{$search}%");
-            });
+        $tabs = $isStaff
+            ? ['open', 'assigned_to_me', 'unassigned', 'created_today', 'new', 'in_progress', 'pending', 'closed']
+            : ['open', 'closed'];
+        $ticketSummary = ['total' => (clone $query)->count()];
+        foreach ($tabs as $tab) {
+            $ticketSummary[$tab] = (clone $query)->forTab($tab, $user->id)->count();
         }
 
-        $dateType = $request->input('date_type', 'created_at');
-        if ($startDate = ($request->input('start_date') ?: $request->input('from_date') ?: $request->input('created_from'))) {
-            if ($dateType === 'request_date') {
-                $query->whereDate('request_date', '>=', $startDate);
-            } elseif ($dateType === 'both') {
-                $query->where(function ($q) use ($startDate) {
-                    $q->whereDate('tickets.created_at', '>=', $startDate)
-                        ->orWhereDate('request_date', '>=', $startDate);
-                });
-            } else {
-                $query->whereDate('tickets.created_at', '>=', $startDate);
-            }
-        }
-
-        if ($endDate = ($request->input('end_date') ?: $request->input('to_date') ?: $request->input('created_to'))) {
-            if ($dateType === 'request_date') {
-                $query->whereDate('request_date', '<=', $endDate);
-            } elseif ($dateType === 'both') {
-                $query->where(function ($q) use ($endDate) {
-                    $q->whereDate('tickets.created_at', '<=', $endDate)
-                        ->orWhereDate('request_date', '<=', $endDate);
-                });
-            } else {
-                $query->whereDate('tickets.created_at', '<=', $endDate);
-            }
-        }
-
-        if ($status = $request->input('status_id')) {
-            $query->where('status_id', $status);
-        }
-
-        if ($priority = $request->input('priority_id')) {
-            $query->where('priority_id', $priority);
-        }
-
-        if ($catId = ($request->input('ticket_category_id') ?: $request->input('category_id'))) {
-            if ($catId === 'general') {
-                $query->whereNull('ticket_category_id');
-            } else {
-                $query->where('ticket_category_id', $catId);
-            }
-        }
-
-        if ($companyId = $request->input('company_id')) {
-            $query->where('requester_company_id', $companyId);
-        }
-
-        if ($deptId = $request->input('department_id')) {
-            $query->where('requester_department_id', $deptId);
-        }
-
-        $ticketSummary = [
-            'total' => (clone $query)->count(),
-            'assigned_to_me' => (clone $query)->where('assigned_to_id', auth()->id())->whereHas('status', fn ($q) => $q->where('is_closed', false))->count(),
-            'unassigned' => (clone $query)->whereNull('assigned_to_id')->whereHas('status', fn ($q) => $q->where('is_closed', false))->count(),
-            'created_today' => (clone $query)->whereDate('tickets.created_at', Carbon::today())->count(),
-            'new' => (clone $query)->whereHas('status', fn ($q) => $q->where('name', 'New'))->count(),
-            'in_progress' => (clone $query)->whereHas('status', fn ($q) => $q->where('name', 'In Progress'))->count(),
-            'pending' => (clone $query)->whereHas('status', fn ($q) => $q->where('name', 'Pending'))->count(),
-            'open' => (clone $query)->whereHas('status', fn ($q) => $q->where('is_closed', false))->count(),
-            'closed' => (clone $query)->whereHas('status', fn ($q) => $q->whereIn('name', ['Resolved', 'Closed'])->orWhere('is_closed', true))->count(),
-        ];
-
-        switch ($request->input('tab')) {
-            case 'assigned_to_me':
-            case 'my_assigned':
-                $query->where('assigned_to_id', auth()->id())->whereHas('status', fn ($q) => $q->where('is_closed', false));
-                break;
-            case 'unassigned':
-                $query->whereNull('assigned_to_id')->whereHas('status', fn ($q) => $q->where('is_closed', false));
-                break;
-            case 'created_today':
-            case 'today':
-                $query->whereDate('tickets.created_at', Carbon::today());
-                break;
-            case 'new':
-                $query->whereHas('status', fn ($q) => $q->where('name', 'New'));
-                break;
-            case 'in_progress':
-                $query->whereHas('status', fn ($q) => $q->where('name', 'In Progress'));
-                break;
-            case 'pending':
-                $query->whereHas('status', fn ($q) => $q->where('name', 'Pending'));
-                break;
-            case 'open':
-                $query->whereHas('status', fn ($q) => $q->where('is_closed', false));
-                break;
-            case 'closed':
-                $query->whereHas('status', fn ($q) => $q->whereIn('name', ['Resolved', 'Closed'])->orWhere('is_closed', true));
-                break;
-        }
+        $query->forTab($currentTab, $user->id)->with([
+            'ticketCategory', 'category', 'priority', 'status', 'slaStatus',
+            'assignedTo.department', 'requesterUser.department', 'requesterDepartment',
+        ]);
 
         $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100, 250, 500]) ? (int) $request->input('per_page') : 50;
         $sortBy = $request->input('sort_by');
@@ -167,9 +87,9 @@ class TicketController extends Controller
         $companies = Company::all();
         $departments = Department::all();
         $categories = TicketCategory::all();
-        $users = User::all();
+        $users = $isStaff ? User::orderBy('name')->get(['id', 'name']) : collect();
 
-        return view('pages.tickets.index', compact('tickets', 'statuses', 'priorities', 'search', 'ticketSummary', 'companies', 'departments', 'categories', 'users'));
+        return view('pages.tickets.index', compact('tickets', 'statuses', 'priorities', 'currentTab', 'ticketSummary', 'companies', 'departments', 'categories', 'users', 'isStaff'));
     }
 
     public function create(): View

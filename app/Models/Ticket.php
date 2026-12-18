@@ -126,10 +126,10 @@ class Ticket extends Model
             ->orWhere('created_by_id', $user->id));
     }
 
-    public function scopeFilter($query, array $filters)
+    public function scopeFilter(Builder $query, array $filters): Builder
     {
-        if (! empty($filters['search'])) {
-            $search = $filters['search'];
+        $search = trim($filters['search'] ?? '');
+        if ($search !== '') {
             $like = '%'.$search.'%';
             $query->where(function ($q) use ($like) {
                 $q->where('request_id', 'like', $like)
@@ -140,23 +140,66 @@ class Ticket extends Model
             });
         }
 
-        if (! empty($filters['status_id'])) {
-            $query->where('status_id', $filters['status_id']);
+        foreach ([
+            'status_id' => 'status_id',
+            'priority_id' => 'priority_id',
+            'assigned_to_id' => 'assigned_to_id',
+            'created_by_id' => 'created_by_id',
+            'company_id' => 'requester_company_id',
+            'department_id' => 'requester_department_id',
+        ] as $key => $column) {
+            if ($ids = array_filter((array) ($filters[$key] ?? []))) {
+                $query->whereIn($column, $ids);
+            }
         }
 
-        if (! empty($filters['priority_id'])) {
-            $query->where('priority_id', $filters['priority_id']);
+        $categories = array_filter((array) ($filters['ticket_category_id'] ?? $filters['category_id'] ?? []));
+        if ($categories) {
+            $query->where(function ($q) use ($categories) {
+                $q->whereIn('ticket_category_id', array_diff($categories, ['general']));
+                if (in_array('general', $categories, true)) {
+                    $q->orWhereNull('ticket_category_id');
+                }
+            });
         }
 
-        if (! empty($filters['assigned_to_id'])) {
-            $query->where('assigned_to_id', $filters['assigned_to_id']);
-        }
-
-        if (! empty($filters['ticket_category_id'])) {
-            $query->where('ticket_category_id', $filters['ticket_category_id']);
+        $start = $filters['start_date'] ?? $filters['from_date'] ?? $filters['created_from'] ?? null;
+        $end = $filters['end_date'] ?? $filters['to_date'] ?? $filters['created_to'] ?? null;
+        if ($start || $end) {
+            $columns = match ($filters['date_type'] ?? null) {
+                'request_date' => ['request_date'],
+                'both' => ['created_at', 'request_date'],
+                default => ['created_at'],
+            };
+            // A single date must satisfy both bounds, even when either date can match.
+            $query->where(function ($dates) use ($columns, $start, $end) {
+                foreach ($columns as $column) {
+                    $dates->orWhere(function ($range) use ($column, $start, $end) {
+                        if ($start) {
+                            $range->whereDate($column, '>=', $start);
+                        }
+                        if ($end) {
+                            $range->whereDate($column, '<=', $end);
+                        }
+                    });
+                }
+            });
         }
 
         return $query;
+    }
+
+    public function scopeForTab(Builder $query, ?string $tab, int $userId): Builder
+    {
+        return match ($tab) {
+            'assigned_to_me', 'my_assigned' => $query->where('assigned_to_id', $userId)->forTab('open', $userId),
+            'unassigned' => $query->whereNull('assigned_to_id')->forTab('open', $userId),
+            'created_today', 'today' => $query->whereDate('created_at', today()),
+            'new', 'in_progress', 'pending' => $query->whereHas('status', fn ($q) => $q->where('name', Str::headline($tab))),
+            'open' => $query->whereHas('status', fn ($q) => $q->where('is_closed', false)),
+            'closed' => $query->whereHas('status', fn ($q) => $q->whereIn('name', ['Resolved', 'Closed'])->orWhere('is_closed', true)),
+            default => $query,
+        };
     }
 
     // Relationships

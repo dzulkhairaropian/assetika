@@ -1,8 +1,11 @@
 <?php
 
+use App\Exports\TicketsExport;
 use App\Models\Ticket;
+use App\Models\TicketCategory;
 use App\Models\TicketStatus;
 use App\Models\User;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Spatie\Permission\Models\Role;
 
 test('it_staff_can_take_ticket_and_transition_to_in_progress', function () {
@@ -79,6 +82,63 @@ test('ticket_search_matches_subject', function () {
     $response = $this->get(route('tickets.index', ['search' => 'Kernel Panic']));
     $response->assertOk();
     $response->assertSee('MacBook Kernel Panic Crash');
+});
+
+test('ticket filters, tab counts and the downloaded workbook agree across multiple selections', function () {
+    $staff = User::factory()->create();
+    $staff->assignRole(Role::firstOrCreate(['name' => 'it_admin']));
+    $this->actingAs($staff);
+    $new = TicketStatus::create(['name' => 'New', 'code' => 'NEW', 'is_closed' => false]);
+    $pending = TicketStatus::create(['name' => 'Pending', 'code' => 'PENDING', 'is_closed' => false]);
+    $closed = TicketStatus::create(['name' => 'Closed', 'code' => 'CLOSED', 'is_closed' => true]);
+    $network = TicketCategory::create(['name' => 'Network', 'code' => 'NET']);
+    $other = TicketCategory::create(['name' => 'Software', 'code' => 'SW']);
+
+    $defaults = ['subject' => 'VPN access', 'status_id' => $new->id, 'assigned_to_id' => $staff->id];
+    Ticket::create(['request_id' => 'REQ-GENERAL'] + $defaults);
+    Ticket::create(['request_id' => 'REQ-NET', 'ticket_category_id' => $network->id, 'status_id' => $pending->id] + $defaults);
+    Ticket::create(['request_id' => 'REQ-OTHER', 'ticket_category_id' => $other->id] + $defaults);
+    Ticket::create(['request_id' => 'REQ-CLOSED', 'status_id' => $closed->id] + $defaults);
+    Ticket::create(['request_id' => 'REQ-FREE', 'assigned_to_id' => null] + $defaults);
+    Ticket::create(['request_id' => 'REQ-PRINTER', 'subject' => 'Printer repair'] + $defaults);
+
+    $filters = [
+        'status_id' => [$new->id, $pending->id],
+        'ticket_category_id' => ['general', $network->id],
+        'search' => 'VPN', 'tab' => 'assigned_to_me', 'per_page' => 10,
+    ];
+    $page = $this->get(route('tickets.index', $filters))->assertOk()
+        ->assertSee('aria-current="page"', false)->assertSee('data-label="SLA"', false)
+        ->assertSee('Actions for ticket #REQ-NET')->assertSee('Actions for ticket #REQ-GENERAL')
+        ->assertDontSee('Actions for ticket #REQ-FREE');
+    expect($page->viewData('ticketSummary'))->toMatchArray(['total' => 3, 'assigned_to_me' => 2, 'unassigned' => 1])
+        ->and($page->viewData('tickets')->pluck('request_id')->all())->toEqualCanonicalizing(['REQ-NET', 'REQ-GENERAL']);
+
+    $response = $this->get(route('tickets.export', $filters))->assertOk()->assertDownload();
+    $path = $response->baseResponse->getFile()->getPathname();
+    try {
+        $rows = IOFactory::load($path)->getActiveSheet()->toArray();
+        expect(array_column(array_slice($rows, 1), 0))->toEqualCanonicalizing(['REQ-NET', 'REQ-GENERAL']);
+    } finally {
+        unlink($path);
+    }
+});
+
+test('either date requires a complete match within the range and preserves ticket visibility', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    $defaults = ['requester_user_id' => $user->id, 'request_date' => '2026-04-01', 'created_at' => '2026-04-30'];
+    Ticket::create(['request_id' => 'REQ-OUTSIDE'] + $defaults);
+    Ticket::create(['request_id' => 'REQ-REQUEST', 'request_date' => '2026-04-10'] + $defaults);
+    Ticket::create(['request_id' => 'REQ-CREATED', 'created_at' => '2026-04-20'] + $defaults);
+    Ticket::create(['request_id' => 'REQ-PRIVATE', 'request_date' => '2026-04-15']);
+    $filters = ['date_type' => 'both', 'start_date' => '2026-04-10', 'end_date' => '2026-04-20'];
+    $page = $this->get(route('tickets.index', $filters))->assertOk();
+    expect($page->viewData('tickets')->pluck('request_id')->all())->toEqualCanonicalizing(['REQ-REQUEST', 'REQ-CREATED'])
+        ->and((new TicketsExport($filters))->query()->pluck('request_id')->all())->toEqualCanonicalizing(['REQ-REQUEST', 'REQ-CREATED']);
+
+    $this->get(route('tickets.index', ['search' => 'REQ-PRIVATE']))->assertOk()
+        ->assertSee('No matching results')->assertSee('Clear Filters')->assertDontSee('No tickets yet');
 });
 
 test('it_staff_can_create_and_resolve_ticket_directly', function () {
@@ -160,6 +220,10 @@ test('ticket list only offers bulk deletion to staff and detail surfaces SLA sta
         ->assertOk()
         ->assertDontSee('Delete Selected')
         ->assertDontSee('Select all tickets')
+        ->assertDontSee('Export Excel')
+        ->assertDontSee('Update Status')
+        ->assertSee('My Support Tickets')
+        ->assertSee(route('tickets.show', $ticket).'#reply')
         ->assertSee('Laptop will not boot');
     $this->get(route('tickets.show', $ticket))->assertOk()->assertSee('SLA On Track');
 
@@ -167,7 +231,9 @@ test('ticket list only offers bulk deletion to staff and detail surfaces SLA sta
     $this->get(route('tickets.index'))
         ->assertOk()
         ->assertSee('Delete Selected')
-        ->assertSee('Select all tickets');
+        ->assertSee('Select all tickets')
+        ->assertSee('Export Excel')
+        ->assertSee('Update Status');
 });
 
 test('ticket replies isolate internal notes and navigation and track public responses', function () {
