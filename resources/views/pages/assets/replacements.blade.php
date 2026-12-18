@@ -203,31 +203,31 @@
             </x-assets.list-toolbar>
             @include('pages.assets.partials.replacement-alerts')
             <div class="lg:overflow-x-auto">
-                <table class="asset-grid">
+                <table class="asset-grid wrap-anywhere lg:table-fixed lg:[&_th]:whitespace-normal">
                     <thead>
                         <tr>
                             <th scope="col" class="w-10">
                                 <input type="checkbox" class="asset-select" :checked="selectAll" @change="toggleAll()" aria-label="Select all assets on this page">
                             </th>
-                            <th scope="col">
+                            <th scope="col" class="w-36">
                                 <x-common.sortable-header column="asset_tag" label="Asset Tag & Device" />
                             </th>
                             <th scope="col">Hardware & Serial</th>
-                            <th scope="col">Eligibility & Urgency</th>
-                            <th scope="col">
+                            <th scope="col" class="w-[13%]">Eligibility & Urgency</th>
+                            <th scope="col" class="w-[7.5%]">
                                 <x-common.sortable-header column="age" label="Age" />
                             </th>
                             <th scope="col">
                                 <x-common.sortable-header column="holder" label="Holder" />
                             </th>
                             <th scope="col">Company & Dept</th>
-                            <th scope="col">
+                            <th scope="col" class="w-[11.5%]">
                                 <x-common.sortable-header column="status" label="Status & Notes" />
                             </th>
-                            <th scope="col">
+                            <th scope="col" class="w-[12%]">
                                 <x-common.sortable-header column="purchase_cost" label="Value & Repairs" />
                             </th>
-                            <th scope="col" class="asset-controls">Actions</th>
+                            <th scope="col" class="w-26 text-right 2xl:w-40">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -300,7 +300,7 @@
                                 </td>
 
                                 {{-- Asset Tag & Device --}}
-                                <td class="asset-identity lg:whitespace-nowrap">
+                                <td class="asset-identity">
                                     <div class="flex flex-col">
                                         <a href="{{ route('assets.show', $asset) }}" class="asset-link font-mono tracking-tight">
                                             {{ $asset->asset_tag }}
@@ -325,8 +325,8 @@
 
                                 {{-- Eligibility & Urgency --}}
                                 <td class="asset-wide" data-label="Eligibility &amp; urgency">
-                                    <div class="flex flex-col gap-1.5 lg:min-w-36">
-                                        <div class="flex items-center gap-2">
+                                    <div class="flex flex-col gap-1.5">
+                                        <div class="flex flex-wrap items-center gap-1.5">
                                             @if($isCritical)
                                                 <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700 dark:bg-red-500/15 dark:text-red-400">
                                                     <i data-lucide="alert-circle" class="w-3 h-3"></i>
@@ -343,7 +343,7 @@
                                                     {{ $tier }} ({{ $score }})
                                                 </span>
                                             @endif
-                                            <div class="h-1.5 w-14 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800" title="Urgency Score: {{ $score }}/100">
+                                            <div class="h-1.5 min-w-6 max-w-14 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800" title="Urgency Score: {{ $score }}/100">
                                                 <div class="h-full rounded-full {{ $isCritical ? 'bg-red-500' : ($isHigh ? 'bg-amber-500' : 'bg-brand-500') }}" style="width: {{ $score }}%"></div>
                                             </div>
                                         </div>
@@ -371,11 +371,11 @@
                                 </td>
 
                                 {{-- Age & Acquisition --}}
-                                <td class="lg:whitespace-nowrap" data-label="Age">
+                                <td data-label="Age">
                                     <div class="flex flex-col">
                                         <span class="font-semibold text-gray-900 dark:text-white tabular-nums">
                                             {{ $acquisitionDate ? $acquisitionDate->diff(today())->format('%yy %mm') : '—' }}
-                                            <span class="text-[11px] font-normal text-gray-400">(Tgt: {{ $asset->useful_life_years ?? 4 }}y)</span>
+                                            <span class="text-[11px] font-normal text-gray-500 lg:block dark:text-gray-400">(Tgt: {{ $asset->useful_life_years ?? 4 }}y)</span>
                                         </span>
                                         @if($dueSoon)
                                             @php $daysLeft = (int) today()->diffInDays($dueDate); @endphp
@@ -390,33 +390,33 @@
                                     </div>
                                 </td>
 
-                                {{-- Assigned Holder (Exact Asset Index Pattern) --}}
-                                <td class="lg:whitespace-nowrap" data-label="Assigned holder">
+                                {{-- Assigned holder --}}
+                                <td data-label="Assigned holder">
                                     @if($placement = $asset->activePlacement)
                                         <a class="placement-link" href="{{ route('placements.show', $placement) }}">{{ $placement->site->customer->name }} / {{ $placement->site->name }}</a>
                                     @elseif($isCheckedOut)
                                         @php $holderName = $asset->currentCheckout->checkedOutToUser->name ?? '-'; @endphp
-                                        <div class="flex items-center gap-2">
-                                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-100 text-[11px] font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                        <div class="@container flex items-center gap-2">
+                                            <span class="hidden h-6 w-6 shrink-0 items-center justify-center rounded-full @min-[8rem]:flex bg-gray-100 text-[11px] font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
                                                 {{ strtoupper(substr($holderName, 0, 1)) }}
                                             </span>
                                             <div class="flex flex-col min-w-0">
-                                                <div class="flex items-center gap-1">
-                                                    <span class="font-medium text-gray-900 dark:text-white lg:max-w-[140px] lg:truncate">{{ $holderName }}</span>
+                                                <div class="flex flex-wrap items-center gap-1">
+                                                    <span class="font-medium text-gray-900 dark:text-white lg:line-clamp-2" title="{{ $holderName }}">{{ $holderName }}</span>
                                                     @if($asset->isOverdue())
                                                         <span class="inline-flex items-center rounded bg-red-100 px-1 py-0.2 text-[9px] font-bold text-red-700 dark:bg-red-950/40 dark:text-red-400">
                                                             Overdue
                                                         </span>
                                                     @endif
                                                 </div>
-                                                <span class="text-[11px] text-gray-500 lg:max-w-[140px] lg:truncate dark:text-gray-400">
+                                                <span class="text-[11px] text-gray-500 dark:text-gray-400">
                                                     {{ $asset->currentCheckout->checkedOutToUser->department->name ?? '-' }}
                                                 </span>
                                             </div>
                                         </div>
                                     @else
-                                        <div class="flex items-center gap-2">
-                                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-50 text-[11px] text-gray-400 dark:bg-gray-800/40">
+                                        <div class="@container flex items-center gap-2">
+                                            <span class="hidden h-6 w-6 shrink-0 items-center justify-center rounded-full @min-[8rem]:flex bg-gray-50 text-[11px] text-gray-400 dark:bg-gray-800/40">
                                                 —
                                             </span>
                                             <div class="flex flex-col">
@@ -430,7 +430,7 @@
                                 </td>
 
                                 {{-- Company & Dept --}}
-                                <td class="lg:whitespace-nowrap" data-label="Company &amp; department">
+                                <td data-label="Company &amp; department">
                                     <div class="flex flex-col">
                                         <span class="font-medium text-gray-800 dark:text-gray-200">
                                             {{ $asset->department?->company?->name ?? '-' }}
@@ -460,8 +460,8 @@
                                 </td>
 
                                 {{-- Cost / Valuation & Repairs --}}
-                                <td class="lg:whitespace-nowrap" data-label="Value &amp; repairs">
-                                    <div class="flex flex-col font-mono">
+                                <td data-label="Value &amp; repairs">
+                                    <div class="flex flex-col">
                                         @if($asset->purchase_cost)
                                             <span class="font-semibold text-gray-900 dark:text-white tabular-nums">
                                                 Rp {{ number_format($asset->purchase_cost, 0, ',', '.') }}
@@ -485,13 +485,14 @@
                                 </td>
 
                                 {{-- Actions (Quick Swap + TailAdmin Action Dropdown) --}}
-                                <td class="asset-controls lg:whitespace-nowrap">
+                                <td class="col-span-full text-right">
                                     <div class="inline-flex items-center justify-end gap-1.5">
                                         @if($isCheckedOut)
                                             <button type="button" @click="openReplaceModal({{ json_encode($replacePayload) }})"
-                                                class="inline-flex min-h-10 items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 active:scale-[0.98] transition">
-                                                <i data-lucide="repeat" class="w-3 h-3"></i>
-                                                Replace
+                                                aria-label="Replace {{ $asset->asset_tag }}" title="Replace {{ $asset->asset_tag }}"
+                                                class="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-brand-500 px-2 py-1 text-xs font-semibold text-on-brand shadow-xs hover:bg-brand-hover lg:max-2xl:w-10">
+                                                <i data-lucide="repeat" class="size-4 shrink-0" aria-hidden="true"></i>
+                                                <span class="lg:max-2xl:hidden">Replace</span>
                                             </button>
                                         @endif
                                         <x-assets.row-actions :tag="$asset->asset_tag">
