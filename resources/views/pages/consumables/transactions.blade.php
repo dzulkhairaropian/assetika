@@ -1,12 +1,16 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Consumable Transactions'])
 
 @section('content')
+    @php
+        $sorts = ['transaction_date' => 'Date', 'quantity_after' => 'Ending Stock', 'total_cost' => 'Total Cost'];
+    @endphp
     <div class="space-y-4">
-        <x-common.page-breadcrumb pageTitle="Consumable Transactions" :items="[['label' => 'Consumables', 'url' => route('consumables.index')]]" />
-        <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">Review restocks, checkouts and the balance after each transaction.</p>
+        <x-assets.page-header heading="Consumable Transactions"
+            description="Review restocks, checkouts and the balance after each transaction."
+            :items="[['label' => 'Consumables', 'url' => route('consumables.index')]]" />
         @include('pages.consumables._sections')
-        @include('pages.consumables._feedback')
-        <div class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+
+        <div class="asset-surface">
             @include('pages.consumables._toolbar', ['history' => true])
             @include('pages.consumables._ledger', ['compact' => false])
             <x-common.table-pagination :paginator="$transactions" />

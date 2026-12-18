@@ -1,9 +1,9 @@
 @props([
     'tabs', 'current', 'placeholder', 'parameter' => 'tab', 'sorts' => [],
-    'filterKeys' => [], 'selectable' => false,
+    'filterKeys' => [], 'selectable' => false, 'tabAliases' => [], 'mobileGrid' => false,
 ])
 @php
-    $params = request()->except(['page', 'status', 'tab', 'priority']);
+    $params = request()->except(['page', 'status', 'tab', 'priority', $parameter, ...$tabAliases]);
     $base = array_filter([$parameter => $current, 'per_page' => request('per_page')]);
     $active = collect(request()->only($filterKeys))->filter(fn ($value, $key) =>
         is_array($value) ? collect($value)->contains(fn ($item) => filled($item))
@@ -14,7 +14,7 @@
     <div @class(['min-w-0', 'flex flex-wrap items-center justify-between gap-3' => isset($headerActions)])>
         <nav @class([
                 'asset-tabs w-fit sm:flex-wrap sm:gap-0.5 sm:[&>a]:gap-1 sm:[&>a]:px-2',
-                'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>a]:justify-between max-sm:[&>a]:px-1.5' => isset($headerActions),
+                'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>a]:justify-between max-sm:[&>a]:px-1.5' => isset($headerActions) || $mobileGrid,
             ]) aria-label="Filter records"
              x-data x-init="$nextTick(() => { const item = $el.querySelector('[aria-current]'); if (item) $el.scrollLeft = item.offsetLeft - 12 })">
             @foreach($tabs as $item)
@@ -75,25 +75,25 @@
         @isset($actions)
             <div class="flex flex-wrap items-center gap-1.5 max-sm:[&>*]:gap-1 max-sm:[&>*]:px-2 sm:ml-auto sm:gap-2">{{ $actions }}</div>
         @endisset
-    </div>
-    @if($selectable || $sorts)
-        <div class="flex flex-wrap items-center justify-between gap-2 lg:hidden lg:mt-0">
-            @if($selectable)
-                <label class="flex min-h-10 items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300">
-                    <input type="checkbox" class="asset-select" :checked="selectAll" @change="toggleAll()">Select page
-                </label>
-            @endif
-            @if($sorts)
-                <select class="asset-input w-auto max-w-full" aria-label="Sort records" x-data @change="if ($el.value) window.location.assign($el.value)">
-                    <option value="">Sort by</option>
-                    @foreach($sorts as $column => $label)
-                        @foreach(['asc' => '↑', 'desc' => '↓'] as $direction => $arrow)
-                            <option value="{{ url()->query(request()->url(), ['sort_by' => $column, 'sort_dir' => $direction] + request()->except('page')) }}"
-                                @selected(request('sort_by') === $column && request('sort_dir', 'asc') === $direction)>{{ $label }} {{ $arrow }}</option>
+        @if($selectable || $sorts)
+            <div @class(['flex flex-wrap items-center justify-between gap-2 lg:hidden', 'w-full' => $selectable, 'ml-auto' => !$selectable])>
+                @if($selectable)
+                    <label class="flex min-h-10 items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300">
+                        <input type="checkbox" class="asset-select" :checked="selectAll" @change="toggleAll()">Select page
+                    </label>
+                @endif
+                @if($sorts)
+                    <select class="asset-input w-auto max-w-full" aria-label="Sort records" x-data @change="if ($el.value) window.location.assign($el.value)">
+                        <option value="">Sort by</option>
+                        @foreach($sorts as $column => $label)
+                            @foreach(['asc' => '↑', 'desc' => '↓'] as $direction => $arrow)
+                                <option value="{{ url()->query(request()->url(), ['sort_by' => $column, 'sort_dir' => $direction] + request()->except('page')) }}"
+                                    @selected(request('sort_by') === $column && request('sort_dir', 'asc') === $direction)>{{ $label }} {{ $arrow }}</option>
+                            @endforeach
                         @endforeach
-                    @endforeach
-                </select>
-            @endif
-        </div>
-    @endif
+                    </select>
+                @endif
+            </div>
+        @endif
+    </div>
 </div>

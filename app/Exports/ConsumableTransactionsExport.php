@@ -31,7 +31,7 @@ class ConsumableTransactionsExport implements FromQuery, ShouldAutoSize, WithChu
         return ConsumableTransaction::with(['consumable.product.brand', 'user', 'checkedOutToUser'])
             ->historyFilters($this->filters)
             ->historyTab($this->filters['tab'] ?? $this->filters['type'] ?? null)
-            ->latest('transaction_date')->orderByDesc('id');
+            ->historyOrder($this->filters);
     }
 
     public function headings(): array
@@ -61,8 +61,8 @@ class ConsumableTransactionsExport implements FromQuery, ShouldAutoSize, WithChu
             $transaction->quantity,
             $transaction->quantity_before ?? '-',
             $transaction->quantity_after ?? '-',
-            $transaction->unit_cost ? number_format($transaction->unit_cost, 2, '.', '') : '0.00',
-            $transaction->total_cost ? number_format($transaction->total_cost, 2, '.', '') : '0.00',
+            $transaction->unit_cost === null ? null : number_format($transaction->unit_cost, 2, '.', ''),
+            $transaction->total_cost === null ? null : number_format($transaction->total_cost, 2, '.', ''),
             optional($transaction->checkedOutToUser)->name ?? '-',
             optional($transaction->user)->name ?? '-',
             $transaction->transaction_date ? $transaction->transaction_date->format('Y-m-d H:i:s') : ($transaction->created_at ? $transaction->created_at->format('Y-m-d H:i:s') : '-'),

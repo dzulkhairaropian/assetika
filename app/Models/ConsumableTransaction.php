@@ -67,6 +67,18 @@ class ConsumableTransaction extends Model
         };
     }
 
+    public function scopeHistoryOrder($query, array $filters)
+    {
+        $column = $filters['sort_by'] ?? null;
+        if (! in_array($column, ['transaction_date', 'quantity_after', 'total_cost'], true)) {
+            return $query->latest('transaction_date')->orderByDesc('id');
+        }
+
+        $direction = ($filters['sort_dir'] ?? 'asc') === 'asc' ? 'asc' : 'desc';
+
+        return $query->orderBy($column, $direction)->orderBy('id', $direction);
+    }
+
     public function consumable(): BelongsTo
     {
         return $this->belongsTo(Consumable::class);

@@ -28,8 +28,13 @@ class ConsumableTransactionController extends Controller
             : null;
 
         $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100, 250, 500]) ? (int) $request->input('per_page') : 50;
-        $transactions = $query->latest('transaction_date')->orderByDesc('id')->paginate($perPage)->withQueryString();
+        $transactions = $query->historyOrder($request->query())->paginate($perPage)->withQueryString();
+        $itemOptions = Consumable::join('products', 'products.id', '=', 'consumables.product_id')
+            ->whereNull('products.deleted_at')
+            ->orderBy('products.name')
+            ->get(['consumables.id', 'products.name as text'])
+            ->toArray();
 
-        return view('pages.consumables.transactions', compact('transactions', 'summary', 'item'));
+        return view('pages.consumables.transactions', compact('transactions', 'summary', 'item', 'itemOptions'));
     }
 }

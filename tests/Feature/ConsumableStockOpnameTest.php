@@ -60,10 +60,14 @@ test('it admin can download consumable stock opname csv template', function () {
     });
 });
 
-test('consumable index contains the download form opname trigger button', function () {
+test('inventory offers a stock count dialog with both download formats', function () {
     $response = $this->actingAs($this->admin)->get(route('consumables.index'));
 
     $response->assertSuccessful();
-    $response->assertSee('Download Form Opname');
-    $response->assertSee('opnameModalOpen');
+    $response->assertSeeText('Stock Count Sheet')
+        ->assertSee('aria-label="Download Stock Count Sheet"', false)
+        ->assertSee(route('consumables.opname-template'))
+        ->assertSee('name="opname_date"', false)
+        ->assertSee('Excel with formulas (.xlsx)')
+        ->assertSee('CSV (.csv)');
 });
