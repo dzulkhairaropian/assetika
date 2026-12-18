@@ -22,7 +22,6 @@ use App\Models\User;
 use App\Notifications\SystemNotification;
 use App\Services\AssetTicketService;
 use App\Services\NumberingService;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -36,26 +35,9 @@ class TicketController extends Controller
         return (new TicketsExport($request->all()))->download('tickets-'.now()->format('Y-m-d').'.xlsx');
     }
 
-    private function visibleTickets(): Builder
-    {
-        $user = auth()->user();
-        $isStaff = $user?->hasAnyRole(['it_admin', 'super_admin']);
-
-        $query = Ticket::query();
-
-        if (! $isStaff && $user) {
-            $query->where(function ($q) use ($user) {
-                $q->where('requester_user_id', $user->id)
-                    ->orWhere('created_by_id', $user->id);
-            });
-        }
-
-        return $query;
-    }
-
     public function index(Request $request): View
     {
-        $query = $this->visibleTickets()->with(['ticketCategory', 'priority', 'status', 'slaStatus', 'assignedTo.department', 'requesterUser.department', 'requesterDepartment']);
+        $query = Ticket::visibleTo(auth()->user())->with(['ticketCategory', 'priority', 'status', 'slaStatus', 'assignedTo.department', 'requesterUser.department', 'requesterDepartment']);
 
         if ($search = $request->string('search')->trim()->toString()) {
             $query->where(function ($q) use ($search): void {
@@ -467,7 +449,7 @@ class TicketController extends Controller
                     ->whereNull('description')->orWhere('description', '!=', 'Internal note added.'))),
         ]);
 
-        $navigation = $this->visibleTickets()
+        $navigation = Ticket::visibleTo(auth()->user())
             ->selectRaw('COUNT(*) AS total, COUNT(CASE WHEN id > ? THEN 1 END) AS newer', [$ticket->id])
             ->selectRaw('MIN(CASE WHEN id > ? THEN id END) AS previous_id', [$ticket->id])
             ->selectRaw('MAX(CASE WHEN id < ? THEN id END) AS next_id', [$ticket->id])

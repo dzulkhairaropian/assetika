@@ -20,9 +20,11 @@
             {{ $hasRows ? 'No matching records. Try another search.' : $empty }}
         </div>
     </div>
-    <div class="mt-auto border-t border-gray-100 px-5 dark:border-gray-800">
-        <a class="it-link inline-flex min-h-12 items-center gap-1" href="{{ $href }}">
-            {{ $action }} <i data-lucide="arrow-right" aria-hidden="true"></i>
-        </a>
-    </div>
+    @if($href)
+        <div class="mt-auto border-t border-gray-100 px-5 dark:border-gray-800">
+            <a class="dashboard-link inline-flex min-h-12 items-center gap-1" href="{{ $href }}">
+                {{ $action }} <i data-lucide="arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    @endif
 </section>

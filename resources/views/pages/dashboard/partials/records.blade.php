@@ -7,7 +7,7 @@
             <tr>
                 <td class="asset-identity">
                     @if($asset)
-                        <a href="{{ route('assets.show', $asset) }}" class="it-link">{{ $asset->asset_tag ?? $asset->name }}</a>
+                        <a href="{{ route('assets.show', $asset) }}" class="dashboard-link">{{ $asset->asset_tag ?? $asset->name }}</a>
                         <small>{{ $asset->product?->brand?->name }} {{ $asset->product?->name }}</small>
                     @else
                         Unknown asset
@@ -37,7 +37,7 @@
             @php($assignedUser = $asset->checkedOutToUser ?? $asset->currentCheckout?->checkedOutToUser)
             <tr>
                 <td class="asset-identity">
-                    <a href="{{ route('assets.show', $asset) }}" class="it-link">{{ $asset->asset_tag ?? $asset->name }}</a>
+                    <a href="{{ route('assets.show', $asset) }}" class="dashboard-link">{{ $asset->asset_tag ?? $asset->name }}</a>
                     <small>{{ $asset->product?->brand?->name }} {{ $asset->product?->name }}</small>
                 </td>
                 <td data-label="Status">
@@ -60,12 +60,12 @@
         @foreach($recentComponentInstallations as $comp)
             <tr>
                 <td class="asset-identity">
-                    <a href="{{ route('components.show', $comp) }}" class="it-link">{{ $comp->name }}</a>
+                    <a href="{{ route('components.show', $comp) }}" class="dashboard-link">{{ $comp->name }}</a>
                     <small>{{ $comp->component_tag ?? '—' }}</small>
                 </td>
                 <td data-label="Installed Asset">
                     @if($comp->assignedAsset)
-                        <a href="{{ route('assets.show', $comp->assignedAsset) }}" class="it-link">{{ $comp->assignedAsset->asset_tag }}</a>
+                        <a href="{{ route('assets.show', $comp->assignedAsset) }}" class="dashboard-link">{{ $comp->assignedAsset->asset_tag }}</a>
                         <small>{{ $comp->assignedAsset->product?->name ?? $comp->assignedAsset->device_name }}</small>
                     @else
                         Unassigned

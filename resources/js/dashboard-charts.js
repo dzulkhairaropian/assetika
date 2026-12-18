@@ -1,10 +1,12 @@
-import '../css/it-dashboard.css';
+import '../css/dashboard.css';
 import { brandColor } from './brand';
 
 const number = new Intl.NumberFormat('en-US');
+const rupiah = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const font = { size: 12 };
 
-function renderTimeline(container, type, labels, series) {
+function renderTimeline(container, type, labels, series, format, currency) {
     const dark = document.documentElement.classList.contains('dark');
     const foreground = dark ? '#d0d5dd' : '#475467';
     const ticks = { font, color: foreground, precision: 0, maxRotation: 0 };
@@ -50,7 +52,10 @@ function renderTimeline(container, type, labels, series) {
             interaction: { intersect: false, mode: 'index' },
             plugins: {
                 legend: { display: false },
-                tooltip: { padding: 10, cornerRadius: 8, titleFont: font, bodyFont: font },
+                tooltip: {
+                    padding: 10, cornerRadius: 8, titleFont: font, bodyFont: font,
+                    callbacks: { label: ctx => ctx.dataset.label + ': ' + format(ctx.parsed.y) },
+                },
             },
             scales: {
                 x: { grid, border, ticks: { ...ticks, autoSkipPadding: 16 } },
@@ -58,14 +63,14 @@ function renderTimeline(container, type, labels, series) {
                     beginAtZero: true,
                     grid: { color: dark ? '#344054' : '#eaecf0' },
                     border: { display: false, dash: [4, 4] },
-                    ticks: { ...ticks, maxTicksLimit: 6 },
+                    ticks: { ...ticks, maxTicksLimit: 6, ...(currency && { callback: value => compact.format(value) }) },
                 },
             },
         },
     });
 }
 
-function renderDataTable(table, labels, series) {
+function renderDataTable(table, labels, series, format) {
     const heading = table.tHead;
     const body = table.tBodies[0];
     heading.replaceChildren();
@@ -80,7 +85,7 @@ function renderDataTable(table, labels, series) {
     labels.forEach((label, index) => {
         const row = body.insertRow();
         row.insertCell().textContent = label;
-        series.forEach(item => row.insertCell().textContent = number.format(item.data[index]));
+        series.forEach(item => row.insertCell().textContent = format(item.data[index]));
     });
 }
 
@@ -91,12 +96,14 @@ function initTimeline(root) {
     const toggle = root.querySelector('[data-toggle-table]');
     const totals = root.querySelector('[data-totals]');
     const title = root.querySelector('h2').textContent;
+    const currency = root.dataset.currency === 'IDR';
+    const format = currency ? value => 'Rp ' + rupiah.format(value) : number.format;
     let chart;
 
     function update() {
-        const view = root.querySelector('[data-view][aria-pressed="true"]').dataset.view;
-        const period = root.querySelector('[data-period][aria-pressed="true"]').dataset.period;
+        const view = root.querySelector('[data-view][aria-pressed="true"]')?.dataset.view ?? Object.keys(views)[0];
         const [, columns, periods] = views[view];
+        const period = root.querySelector('[data-period][aria-pressed="true"]')?.dataset.period ?? Object.keys(periods)[0];
         const data = periods[period];
         const colors = [brandColor(), '#12b76a'];
         const series = Object.entries(columns).map(([key, label], index) => ({
@@ -106,13 +113,13 @@ function initTimeline(root) {
         totals.replaceChildren();
         for (const { label, data, color } of series) {
             const item = document.createElement('span');
-            item.className = 'inline-flex items-center gap-1.5 text-sm';
+            item.className = 'inline-flex items-center gap-1.5 text-theme-xs sm:text-theme-sm';
             const dot = document.createElement('span');
             dot.className = 'size-2 rounded-full';
             dot.style.backgroundColor = color;
             const value = document.createElement('strong');
             value.className = 'font-semibold tabular-nums';
-            value.textContent = number.format(data.reduce((sum, count) => sum + Number(count), 0));
+            value.textContent = format(data.reduce((sum, count) => sum + Number(count), 0));
             item.append(dot, label, value);
             totals.append(item);
         }
@@ -120,9 +127,9 @@ function initTimeline(root) {
         chart?.destroy();
         chart = null;
         if (values.hidden) {
-            chart = renderTimeline(plot, root.dataset.timeline, data.labels, series);
+            chart = renderTimeline(plot, root.dataset.timeline, data.labels, series, format, currency);
         } else {
-            renderDataTable(values.querySelector('table'), data.labels, series);
+            renderDataTable(values.querySelector('table'), data.labels, series, format);
             values.scrollTop = 0;
         }
     }

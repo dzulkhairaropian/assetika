@@ -23,7 +23,7 @@ class TicketsExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapp
 
     public function query()
     {
-        $query = Ticket::with([
+        $query = Ticket::visibleTo(auth()->user())->with([
             'ticketType',
             'requesterUser',
             'requesterCompany',
@@ -115,10 +115,10 @@ class TicketsExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapp
             $query->where('assigned_to_id', $this->filters['assigned_to_id']);
         }
         if (! empty($this->filters['year']) && $this->filters['year'] !== 'all') {
-            $query->whereRaw('YEAR(created_at) = ?', [$this->filters['year']]);
+            $query->whereYear('created_at', $this->filters['year']);
         }
         if (! empty($this->filters['month']) && $this->filters['month'] !== 'all') {
-            $query->whereRaw('MONTH(created_at) = ?', [$this->filters['month']]);
+            $query->whereMonth('created_at', $this->filters['month']);
         }
 
         return $query->latest('request_date');

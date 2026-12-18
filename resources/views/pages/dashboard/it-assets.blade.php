@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'IT Dashboard'])
 
 @section('content')
-<div class="it-dashboard space-y-4 xl:space-y-5">
+<div class="ui-dashboard space-y-4 xl:space-y-5">
     <header class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="ui-page-title">IT Fleet Operations</h1>
@@ -35,18 +35,7 @@
         ];
     @endphp
 
-    <section aria-label="IT asset summary" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 xl:gap-5">
-        @foreach($metrics as [$label, $icon, $count, $url, $detail, $urgent])
-            <a href="{{ $url }}" class="ui-panel group flex flex-col gap-1.5 p-3 hover:border-brand-300 sm:p-5 dark:hover:border-brand-500">
-                <div class="flex items-center justify-between gap-1">
-                    <h2 class="ui-muted font-medium max-sm:text-theme-xs group-hover:text-brand-600 dark:group-hover:text-brand-300">{{ $label }}</h2>
-                    <span class="it-icon max-sm:hidden"><i data-lucide="{{ $icon }}" aria-hidden="true"></i></span>
-                </div>
-                <div class="ui-metric">{{ number_format($count) }}</div>
-                <p @class(['text-theme-xs wrap-anywhere sm:text-theme-sm', $urgent ? 'font-medium text-error-700 dark:text-error-300' : 'text-gray-600 dark:text-gray-400'])>{{ $detail }}</p>
-            </a>
-        @endforeach
-    </section>
+    <x-dashboard.metrics label="IT asset summary" :items="$metrics" />
 
     @include('pages.dashboard.partials.attention')
 
@@ -61,21 +50,9 @@
                 <h2 class="ui-title">Deployment Ratio</h2>
                 <p class="ui-muted mt-1">{{ number_format($deployed) }} of {{ number_format($totalAssets) }} {{ Str::plural('asset', $totalAssets) }} deployed</p>
                 <div class="my-auto pt-4">
-                    <div class="relative mx-auto w-full max-w-56">
-                        <svg viewBox="0 0 220 116" aria-hidden="true" class="w-full fill-none stroke-15">
-                            <path d="M10 108a100 100 0 0 1 200 0" stroke-linecap="round" class="stroke-gray-100 dark:stroke-gray-800" />
-                            @if($deployed > 0 && $totalAssets > 0)
-                                <path d="M10 108a100 100 0 0 1 200 0" pathLength="100" stroke-linecap="round"
-                                    stroke-dasharray="{{ min(100, 100 * $deployed / $totalAssets) }} 100" class="stroke-brand-500" />
-                            @endif
-                        </svg>
-                        <div class="absolute inset-x-0 bottom-0 text-center">
-                            <p class="ui-metric">{{ $deploymentRate }}%</p>
-                            <p class="ui-muted">Allocated</p>
-                        </div>
-                    </div>
+                    <x-dashboard.gauge :rate="$deploymentRate" label="Allocated" class="max-w-56" />
                     @hasanyrole('super_admin|group_admin|it_admin')
-                        <a href="{{ route('placements.index', ['tab' => 'active']) }}" class="it-link mt-2 flex items-center justify-center gap-1.5">
+                        <a href="{{ route('placements.index', ['tab' => 'active']) }}" class="dashboard-link mt-2 flex items-center justify-center gap-1.5">
                             <i data-lucide="map-pin" aria-hidden="true"></i> {{ number_format($placedCount) }} at customer sites
                             <i data-lucide="chevron-right" aria-hidden="true"></i>
                         </a>
@@ -126,7 +103,7 @@
                     ['Ready for Sale', 'shopping-bag', $readyForSale, 'Approved for sale', route('assets.index', ['status_id' => $readyForSaleStatusId])],
                 ] as [$label, $icon, $count, $detail, $link])
                     <a href="{{ $link }}" class="group flex items-center gap-3 py-4">
-                        <span class="it-icon"><i data-lucide="{{ $icon }}" aria-hidden="true"></i></span>
+                        <span class="dashboard-icon"><i data-lucide="{{ $icon }}" aria-hidden="true"></i></span>
                         <span class="flex-1">
                             <span class="block font-medium group-hover:text-brand-600 dark:group-hover:text-brand-300">{{ $label }}</span>
                             <span class="mt-1 block text-theme-xs text-gray-600 dark:text-gray-400">{{ $detail }}</span>

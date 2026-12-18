@@ -1,44 +1,47 @@
 @reference './app.css';
 
 @layer components {
-  .it-dashboard {
+  .ui-dashboard {
     @apply text-theme-sm text-gray-800 dark:text-gray-100;
   }
-  .it-dashboard :is(a, button, summary, select) {
+  .ui-dashboard :is(a, button, summary, select) {
     @apply cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500;
   }
-  .it-dashboard .lucide {
+  .ui-dashboard .lucide {
     @apply size-4 shrink-0;
   }
-  .it-link {
+  .dashboard-link {
     @apply font-medium text-brand-600 hover:underline dark:text-brand-400;
   }
-  .it-icon {
+  .dashboard-icon {
     @apply grid size-10 shrink-0 place-items-center rounded-xl bg-gray-100 dark:bg-gray-800;
   }
-  .it-icon .lucide {
+  .dashboard-icon .lucide {
     @apply size-5;
   }
-  .it-dashboard .asset-tabs {
+  .ui-dashboard .asset-tabs {
     @apply gap-0.5 p-0.5 dark:bg-gray-950;
   }
-  .it-dashboard .asset-tabs button {
+  .ui-dashboard .asset-tabs button {
     @apply justify-center rounded-md px-2 text-xs font-medium sm:text-sm;
   }
-  .it-dashboard .asset-tabs [aria-pressed="true"] {
+  .ui-dashboard .asset-tabs [aria-pressed="true"] {
     @apply bg-white text-gray-900 shadow-xs dark:bg-gray-800 dark:text-white;
   }
-  .it-dashboard .asset-grid {
+  .ui-dashboard .asset-grid {
     @apply lg:table-fixed;
   }
-  .it-dashboard .asset-grid :is(th, td) {
+  .ui-dashboard .asset-grid :is(th, td) {
     @apply wrap-anywhere lg:px-2 lg:py-3 lg:first:pl-5 lg:last:pr-5;
   }
-  .it-dashboard .asset-grid th:first-child {
+  .ui-dashboard .asset-grid th:first-child {
     @apply w-[35%];
   }
+  .ui-dashboard .asset-grid th {
+    @apply whitespace-normal;
+  }
   @media (pointer: coarse) {
-    .it-dashboard :is(button, select, .it-link) {
+    .ui-dashboard :is(button, select, .dashboard-link) {
       @apply min-h-11;
     }
   }

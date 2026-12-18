@@ -67,7 +67,9 @@ describe('system brand color', function () {
             ->and(AppSetting::get('logo_light'))->toBe('/images/custom-logo.png');
         $this->get(route('settings.index'))->assertOk()->assertSee('value="#0F766E"', false)
             ->assertSee('--color-brand-500: #0f766e;')->assertSee('--color-on-brand: #ffffff;');
-        $this->get(route('finance-dashboard'))->assertOk()->assertSee("const brand = '#0f766e';", false);
+        $this->get(route('finance-dashboard'))->assertOk()
+            ->assertSee('--color-brand-500: #0f766e;')
+            ->assertSee('data-timeline="bar"', false);
         auth()->logout();
         $this->get(route('login'))->assertOk()->assertSee('--color-brand-500: #0f766e;');
     });

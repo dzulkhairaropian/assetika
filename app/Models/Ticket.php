@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\LogsActivity;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -113,6 +114,16 @@ class Ticket extends Model
         }
 
         return $this->created_at !== null && $this->created_at->diffInDays(now()) >= 3;
+    }
+
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->hasAnyRole(['it_admin', 'super_admin'])) {
+            return $query;
+        }
+
+        return $query->where(fn ($tickets) => $tickets->where('requester_user_id', $user->id)
+            ->orWhere('created_by_id', $user->id));
     }
 
     public function scopeFilter($query, array $filters)
