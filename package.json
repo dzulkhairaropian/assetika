@@ -14,8 +14,6 @@
         "vite": "^8.0.0"
     },
     "dependencies": {
-        "@fontsource-variable/jetbrains-mono": "^5.3.1",
-        "@fontsource-variable/outfit": "^5.3.1",
         "@fullcalendar/core": "^6.1.20",
         "@fullcalendar/daygrid": "^6.1.20",
         "@fullcalendar/interaction": "^6.1.20",

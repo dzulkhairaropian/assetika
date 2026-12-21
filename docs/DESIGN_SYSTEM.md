@@ -16,7 +16,7 @@ The theme switch uses the existing browser preference. The sample controls do no
 
 ## Typography
 
-Use **Outfit** for the shell, content, controls and charts. Use **JetBrains Mono** for asset tags, serial numbers and other identifiers. Vite bundles variable fonts from Fontsource. Keep both families local so the interface works on an intranet.
+Use **Outfit** for the shell, content, controls and charts. Use **JetBrains Mono** for asset tags, serial numbers and other identifiers. The [local WOFF2 files and licenses](../resources/fonts/) come from Fontsource Variable 5.3.1. Keep the paths in [design-system.css](../resources/css/design-system.css) relative to the stylesheet so Vite bundles the fonts for intranet and production builds.
 
 | Role | Size / line height | Weight | Shared class |
 | --- | --- | --- | --- |
