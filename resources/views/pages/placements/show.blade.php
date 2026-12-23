@@ -5,7 +5,7 @@
     $record = $placement->handover_snapshot;
     $today = today()->toDateString();
 @endphp
-<div class="space-y-4" x-data>
+<div class="space-y-4" x-data="{ placementPeople: @js($people) }">
     <x-common.page-breadcrumb :pageTitle="$record['tag']" :items="[['label' => 'Customer Placements', 'url' => route('placements.index')]]" />
     <div class="-mt-3 flex flex-wrap items-center justify-between gap-2">
         <a class="placement-link inline-flex items-center gap-1.5" href="{{ route('placements.index') }}"><i data-lucide="arrow-left" class="size-3.5"></i>Back to Placements</a>

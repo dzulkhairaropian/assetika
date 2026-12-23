@@ -6,6 +6,7 @@
     'placeholder' => 'Select Option',
     'required' => false,
     'multiple' => false,
+    'detailed' => false, // Search and display each option's description on a second line.
     'class' => '',
     'inputClass' => 'h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition',
 ])
@@ -55,8 +56,18 @@
         }
     },
     get filteredOptions() {
-        if (!this.search) return this.options;
-        return this.options.filter(o => String(o.text).toLowerCase().includes(this.search.toLowerCase()));
+        @if($detailed)
+            if (!this.open) return [];
+            const terms = this.search.toLowerCase().trim().split(/\s+/).filter(Boolean);
+            if (!terms.length) return this.options;
+            return this.options.filter(item => {
+                const text = [item.text, item.description].join(' ').toLowerCase();
+                return terms.every(term => text.includes(term));
+            });
+        @else
+            if (!this.search) return this.options;
+            return this.options.filter(o => String(o.text).toLowerCase().includes(this.search.toLowerCase()));
+        @endif
     },
     isSelected(id) {
         if (this.multiple) {
@@ -148,7 +159,7 @@
         <div class="p-1 sticky top-0 bg-white dark:bg-gray-900 z-10 space-y-1.5">
             <input type="text" x-ref="searchInput" x-model="search" @click.stop aria-label="Search {{ $label ?: $placeholder }}"
                 @keydown.enter.prevent="if (!multiple && filteredOptions.length === 1) { selectOption(filteredOptions[0].id); $refs.trigger.focus() }"
-                placeholder="Search..." 
+                placeholder="{{ $detailed ? 'Name, email, job or department' : 'Search...' }}"
                 class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200">
             
             <template x-if="multiple">
@@ -170,7 +181,14 @@
                 <button type="button" @click.stop="selectOption(item.id); if (!multiple) $refs.trigger.focus()" :aria-pressed="isSelected(item.id)"
                      :class="isSelected(item.id) ? 'bg-brand-50 text-brand-600 font-semibold dark:bg-brand-500/10 dark:text-brand-400' : 'text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800'"
                      class="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors">
-                    <span x-text="item.text" class="truncate pr-2"></span>
+                    @if($detailed)
+                        <span class="min-w-0 wrap-anywhere">
+                            <span class="block font-medium" x-text="item.text"></span>
+                            <span class="mt-0.5 block text-gray-500 dark:text-gray-400" x-text="item.description"></span>
+                        </span>
+                    @else
+                        <span x-text="item.text" class="truncate pr-2"></span>
+                    @endif
                     <template x-if="multiple">
                         <span :class="isSelected(item.id) ? 'border-brand-500 bg-brand-500' : 'border-gray-300 dark:border-gray-600'"
                              class="h-4 w-4 shrink-0 rounded border flex items-center justify-center transition-colors">

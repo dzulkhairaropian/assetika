@@ -7,7 +7,7 @@
             @foreach(array_keys(App\Models\PlacementDocument::HANDOVERS) as $kind)
                 @include('pages.placements.participants', ['kind' => $kind, 'compact' => true])
             @endforeach
-            <button class="placement-primary w-full" @disabled($people->isEmpty())>Create Both Handovers</button>
+            <button class="placement-primary w-full" @disabled($people->doesntContain('active', true))>Create Both Handovers</button>
         </form>
     @endif
 

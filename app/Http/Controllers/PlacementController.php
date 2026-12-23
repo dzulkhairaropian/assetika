@@ -70,11 +70,16 @@ class PlacementController extends Controller
 
     private function people(int $company)
     {
-        return User::where('company_id', $company)->where('is_active', true)->orderBy('name')
-            ->with('position:id,name')->get(['id', 'name', 'email', 'position_id'])
-            ->map(fn ($person) => [
+        return User::where('company_id', $company)->orderByDesc('is_active')->orderBy('name')
+            ->with(['position:id,name', 'department:id,name'])
+            ->get(['id', 'name', 'email', 'position_id', 'department_id', 'is_active'])
+            ->map(fn (User $person) => [
                 'id' => $person->id,
-                'text' => implode(' · ', array_filter([$person->name, $person->position?->name, $person->email], 'filled')),
+                'active' => (bool) $person->is_active,
+                'text' => implode(' · ', array_filter([
+                    $person->is_active ? null : 'Inactive', $person->name, $person->position?->name,
+                ], 'filled')),
+                'description' => implode(' · ', array_filter([$person->department?->name, $person->email], 'filled')),
             ]);
     }
 

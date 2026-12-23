@@ -334,8 +334,9 @@ test('signers require explicit choices and knowing parties are optional per docu
     expect(AssetPlacement::count())->toBe(0);
     $witness = User::factory()->create(['company_id' => $this->company->id, 'is_active' => false, 'name' => 'Selected Witness']);
     $data = $this->payload + ['requester_witness_id' => $witness->id];
-    $this->post(route('placements.store'), $data)->assertSessionHasErrors('requester_witness_id');
-    $witness->update(['is_active' => true]);
+    foreach (['requester_it_id', 'internal_pic_id', 'logistics_it_id', 'logistics_recipient_id'] as $field) {
+        $this->post(route('placements.store'), [$field => $witness->id] + $this->payload)->assertSessionHasErrors($field);
+    }
     $this->post(route('placements.store'), $data)->assertSessionHas('success');
     $placement = AssetPlacement::sole();
     $witness->update(['name' => 'Changed Name']);
@@ -349,6 +350,43 @@ test('signers require explicit choices and knowing parties are optional per docu
     $this->post(route('placements.return', $placement), Arr::except($this->receipt, ['return_receiver_id']))
         ->assertSessionHasErrors('return_receiver_id');
     expect($placement->refresh()->active)->toBeTrue();
+});
+
+test('knowing lists and accepts inactive staff only from the asset company across handover, edit and return', function () {
+    $department = Department::create(['name' => 'Field Service', 'code' => 'FS', 'company_id' => $this->company->id]);
+    $witness = User::factory()->create([
+        'company_id' => $this->company->id, 'name' => 'Example Witness', 'is_active' => false,
+        'department_id' => $department->id, 'email' => 'witness@example.test',
+        'position_id' => Position::create(['name' => 'Service Manager'])->id,
+    ]);
+    $other = User::factory()->create([
+        'company_id' => Company::create(['name' => 'Other', 'code' => 'OTH'])->id,
+        'name' => 'External Witness', 'is_active' => false,
+    ]);
+    $this->get(route('placements.create', ['asset_id' => $this->asset->id]))->assertOk()
+        ->assertViewHas('people', function ($people) use ($witness, $other) {
+            $entry = $people->firstWhere('id', $witness->id);
+
+            return ! $entry['active'] && $entry['text'] === 'Inactive · Example Witness · Service Manager'
+                && $entry['description'] === 'Field Service · witness@example.test'
+                && ! $people->contains('id', $other->id);
+        });
+    $this->post(route('placements.store'), $this->payload + ['logistics_receiver_witness_id' => $other->id])
+        ->assertSessionHasErrors('logistics_receiver_witness_id');
+    $this->post(route('placements.store'), $this->payload + ['logistics_receiver_witness_id' => $witness->id])
+        ->assertSessionHas('success');
+    $placement = AssetPlacement::sole();
+    $logistics = $placement->handovers->firstWhere('kind', 'logistics');
+    expect($logistics->parties['receiver_witness']['name'])->toBe('Example Witness');
+    $edit = Arr::except($this->payload, 'asset_id');
+    $this->put(route('placements.update', $placement), ['requester_witness_id' => $witness->id] + $edit)->assertSessionHas('success');
+    expect($placement->refresh()->handovers->firstWhere('kind', 'requester')->parties['witness']['id'])->toBe($witness->id);
+    $this->post(route('placements.return', $placement), ['return_sender_id' => $witness->id] + $this->receipt)
+        ->assertSessionHasErrors('return_sender_id');
+    $this->post(route('placements.return', $placement), $this->receipt + ['return_receiver_witness_id' => $witness->id])
+        ->assertSessionHas('success');
+    expect($placement->documents()->where('kind', 'return')->sole()->parties['receiver_witness']['position'])->toBe('Service Manager')
+        ->and($witness->fresh()->is_active)->toBeFalse();
 });
 
 test('each side can select a different witness and signatures use the recorded job positions only', function () {

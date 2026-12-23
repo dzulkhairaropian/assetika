@@ -11,7 +11,7 @@
 @endphp
 <form method="POST" action="{{ $placement ? route('placements.update', $placement) : route('placements.store') }}"
       class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_310px] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_340px]"
-      x-data="{ mode: @js($mode), purpose: @js($purpose), placed: @js($placed) }">
+      x-data="{ mode: @js($mode), purpose: @js($purpose), placed: @js($placed), placementPeople: @js($people) }">
     @csrf
     @if($placement)
         @method('PUT')
@@ -116,13 +116,14 @@
             <h2 class="flex items-center gap-2 font-semibold"><i data-lucide="users" class="size-4 text-brand-500"></i>Handover participants</h2>
             @if($placement && $placement->handovers->isEmpty())
                 <x-form.searchable-select name="internal_pic_id" label="Internal PIC" :required="true"
-                    :options="$people->all()" :selected="old('internal_pic_id', $placement->internal_pic_id)"
+                    x-effect="options = placementPeople.filter(person => person.active)" :detailed="true"
+                    :selected="old('internal_pic_id', $placement->internal_pic_id)"
                     placeholder="Select employee" input-class="placement-input w-full" />
                 <p class="ui-muted">This placement has a single handover. You can create separate requester and logistics handovers in
                     <a class="placement-link" href="{{ route('placements.show', $placement) }}#documents">Handover Documents</a>.
                 </p>
             @else
-                <p class="ui-muted">Select a witness for either side if needed. Job titles come from employee profiles. Uploading a signed copy locks that document.</p>
+                <p class="ui-muted">Knowing can include inactive employees. Senders and recipients must be active. Uploading a signed copy locks that document.</p>
                 @foreach(array_keys(App\Models\PlacementDocument::HANDOVERS) as $kind)
                     @php($document = $placement?->handovers->firstWhere('kind', $kind))
                     @if($document?->signed_path)
@@ -138,7 +139,7 @@
                     @endif
                 @endforeach
             @endif
-            @if($people->isEmpty())
+            @if($people->doesntContain('active', true))
                 <p class="text-xs text-amber-800 dark:text-amber-300">No active employees found for {{ $company->name }}.</p>
             @endif
         </section>
@@ -184,7 +185,7 @@
         @else
             <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">Saving reserves this unit and creates two numbered PDFs. Upload the requester and logistics copies separately after signing.</p>
             <div class="flex flex-col gap-2">
-                <button class="placement-primary" @disabled($people->isEmpty())><i data-lucide="file-check" class="size-4"></i>Place &amp; Create Handovers</button>
+                <button class="placement-primary" @disabled($people->doesntContain('active', true))><i data-lucide="file-check" class="size-4"></i>Place &amp; Create Handovers</button>
                 <a class="placement-action" href="{{ route('placements.index') }}">Cancel</a>
             </div>
         @endif

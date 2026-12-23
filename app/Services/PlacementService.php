@@ -62,12 +62,13 @@ class PlacementService
     {
         $fields = PlacementDocument::FIELDS[$kind];
         $ids = Arr::only($data, array_values($fields));
-        $people = User::where('company_id', $companyId)->where('is_active', true)
+        $people = User::where('company_id', $companyId)
             ->with(['department', 'position'])->whereKey(array_filter(array_values($ids)))->get()->keyBy('id');
         $parties = [];
         foreach ($fields as $role => $field) {
             $id = $ids[$field] ?? null;
-            if (isset(PlacementDocument::WITNESS_SIDES[$role]) && ! $id) {
+            $isWitness = isset(PlacementDocument::WITNESS_SIDES[$role]);
+            if ($isWitness && ! $id) {
                 continue;
             }
             if (in_array((int) $id, array_column($parties, 'id'), true)) {
@@ -81,8 +82,10 @@ class PlacementService
                 continue;
             }
             $person = $people->get($id);
-            if (! $person) {
-                throw ValidationException::withMessages([$field => 'Choose an active employee of the asset company.']);
+            if (! $person || (! $isWitness && ! $person->is_active)) {
+                throw ValidationException::withMessages([$field => $isWitness
+                    ? 'Choose a witness from the asset company.'
+                    : 'Choose an active employee of the asset company.']);
             }
 
             $parties[$role] = [

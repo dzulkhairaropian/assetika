@@ -16,7 +16,9 @@
             @endphp
             <div class="min-w-0">
                 <x-form.searchable-select :name="$input" :label="$side ? 'Knowing · '.$side.' (optional)' : $labels[$kind][$role]"
-                    :required="$side === null" :options="$people->all()" :selected="old($key, $savedParties[$role]['id'] ?? null)"
+                    :required="$side === null" :selected="old($key, $savedParties[$role]['id'] ?? null)"
+                    :x-effect="$side ? 'options = placementPeople' : 'options = placementPeople.filter(person => person.active)'"
+                    :detailed="true"
                     placeholder="Select employee" input-class="placement-input w-full" />
                 @error($key)<span class="mt-1 block text-xs text-error-600 dark:text-error-400">{{ $message }}</span>@enderror
             </div>
