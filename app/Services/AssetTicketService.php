@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Asset;
 use App\Models\AssetMaintenance;
+use App\Models\AssetPlacement;
 use App\Models\Priority;
 use App\Models\SlaStatus;
 use App\Models\Source;
@@ -14,6 +15,8 @@ use App\Models\TicketStatus;
 use App\Models\TicketSubcategory;
 use App\Models\TicketType;
 use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class AssetTicketService
 {
@@ -288,9 +291,81 @@ class AssetTicketService
         }
     }
 
-    private static function buildAndSaveTicket(array $data): Ticket
+    /** Record a swap once against the incoming asset. */
+    public static function recordPlacement(AssetPlacement $placement, bool $return = false, bool $correct = false): Ticket
     {
-        $ticketDate = now();
+        $event = $return ? 'return' : ($placement->replaces_id ? 'replacement' : 'placement');
+        $existing = $placement->tickets()->withTrashed()->where('placement_event', $event)->first();
+        if ($existing && (! $correct || $existing->trashed())) {
+            return $existing;
+        }
+
+        $record = $placement->handover_snapshot;
+        $asset = $placement->asset;
+        $requester = $placement->internalPic;
+        $tag = $record['tag'] ?? $asset?->asset_tag;
+        $previous = $placement->previousPlacement;
+        $label = match ($event) {
+            'replacement' => 'Customer replacement',
+            'return' => 'Customer return',
+            default => 'Customer placement',
+        };
+        $movement = $event === 'replacement' ? ($previous?->handover_snapshot['tag'] ?? 'Previous asset').' → '.$tag : $tag;
+        $description = [
+            $label.' · '.$movement,
+            'Customer: '.($record['customer'] ?? '—'),
+            'Site: '.($record['site'] ?? '—'),
+            'Handover: '.$placement->handover_number,
+        ];
+        if ($return || $previous) {
+            $description[] = 'Return: '.($return ? $placement->return_number : $previous->return_number);
+        }
+
+        $details = [
+            'subject' => Str::limit($label.' · '.$movement.' · '.($record['customer'] ?? ''), 250),
+            'problem_description' => implode("\n", $description),
+            'requester_user_id' => $placement->internal_pic_id,
+            'requester_name' => $requester?->name ?? $record['internal_pic'] ?? null,
+            'requester_email' => $requester?->email,
+            'requester_company_id' => $placement->company_id,
+            'requester_department_id' => $requester?->department_id,
+        ];
+        if ($existing) {
+            $existing->update($details);
+
+            return $existing;
+        }
+
+        $actor = $return ? $placement->returned_by : $placement->created_by;
+        $date = $return ? $placement->returned_at : $placement->placed_at;
+        $logged = $return ? $placement->updated_at : $placement->created_at;
+        $when = $logged?->isSameDay($date) ? $logged : $date;
+        $category = static::resolveTicketCategoryForAsset($asset);
+        $status = TicketStatus::where('is_closed', true)->orderByRaw("CASE WHEN name = 'Resolved' THEN 0 ELSE 1 END")->first()
+            ?? TicketStatus::firstOrCreate(['code' => 'RESOLVED'], ['name' => 'Resolved', 'is_closed' => true, 'color' => 'success']);
+
+        return static::buildAndSaveTicket([
+            ...$details,
+            'asset_placement_id' => $placement->id,
+            'placement_event' => $event,
+            'asset_id' => $placement->asset_id,
+            'ticket_type_id' => TicketType::where('code', 'REQ')->value('id') ?? TicketType::value('id'),
+            'ticket_category_id' => $category['category_id'],
+            'ticket_subcategory_id' => $category['subcategory_id'],
+            'assigned_to_id' => $actor,
+            'created_by_id' => $actor,
+            'priority_id' => Priority::where('name', 'Medium')->value('id'),
+            'source_id' => Source::value('id'),
+            'status_id' => $status->id,
+            'sla_status_id' => SlaStatus::where('code', 'FULFILLED')->value('id'),
+            'resolution_notes' => $label.' recorded.',
+            'is_completed' => true,
+        ], $when);
+    }
+
+    private static function buildAndSaveTicket(array $data, ?Carbon $ticketDate = null): Ticket
+    {
+        $ticketDate ??= now();
         $ticketType = ! empty($data['ticket_type_id']) ? TicketType::find($data['ticket_type_id']) : null;
         $requestCode = strtoupper($ticketType?->code ?: 'REQ');
         $prefix = $requestCode.'-'.$ticketDate->format('ymd').'-';

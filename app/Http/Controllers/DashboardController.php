@@ -44,9 +44,6 @@ class DashboardController extends Controller
             $totalAssets = Asset::count();
             $totalAssetsPrev = Asset::where('created_at', '<', $startOfMonth)->count();
 
-            $readyToDeploy = Asset::availableForCheckout()->whereHas('status', fn ($q) => $q->where('name', 'Ready to Deploy'))->count();
-            $readyToDeployPrev = Asset::availableForCheckout()->whereHas('status', fn ($q) => $q->where('name', 'Ready to Deploy'))->where('created_at', '<', $startOfMonth)->count();
-
             $deployed = Asset::whereHas('status', fn ($q) => $q->where('name', 'Deployed'))->count();
             $deployedPrev = Asset::whereHas('status', fn ($q) => $q->where('name', 'Deployed'))->where('created_at', '<', $startOfMonth)->count();
 
@@ -65,8 +62,6 @@ class DashboardController extends Controller
             return [
                 'totalAssets' => $totalAssets,
                 'totalAssetsTrend' => $this->calculateTrend($totalAssets, $totalAssetsPrev),
-                'readyToDeploy' => $readyToDeploy,
-                'readyToDeployTrend' => $this->calculateTrend($readyToDeploy, $readyToDeployPrev),
                 'deployed' => $deployed,
                 'deployedTrend' => $this->calculateTrend($deployed, $deployedPrev),
                 'broken' => $broken,
@@ -81,6 +76,11 @@ class DashboardController extends Controller
         });
 
         extract($metrics);
+
+        // Placements and returns change availability immediately, even within the cache window.
+        $readyQuery = Asset::availableForCheckout()->whereHas('status', fn ($q) => $q->whereIn('name', Asset::READY_STATUSES));
+        $readyToDeploy = (clone $readyQuery)->count();
+        $readyToDeployTrend = $this->calculateTrend($readyToDeploy, $readyQuery->where('created_at', '<', $startOfMonth)->count());
 
         $totalConsumables = Consumable::sum('quantity');
 
@@ -123,6 +123,7 @@ class DashboardController extends Controller
         // Chart Data 1: Status Distribution with Category filter
         $statusColorsPalette = [
             'Ready to Deploy' => '#12b76a', // Emerald Green
+            Asset::PLACED_STATUS => '#0891b2',
             'Deployed' => AppSetting::get('brand_color'), // Primary accent
             'Borrowed' => '#8b5cf6',        // Purple
             'Service' => '#f79009',         // Amber
@@ -141,20 +142,35 @@ class DashboardController extends Controller
 
         $fallbackColors = ['#a855f7', '#14b8a6', '#eab308', '#6366f1', '#d97706', '#ec4899', '#f43f5e'];
 
-        $chartDataByCategory = [];
-        $chartDataByCategory['all'] = [
-            'labels' => $statuses->pluck('name')->toArray(),
-            'data' => $statuses->map(fn ($status) => Asset::where('status_id', $status->id)->count())->toArray(),
-            'colors' => $statuses->map(function ($status, $idx) use ($statusColorsPalette, $fallbackColors) {
-                return $statusColorsPalette[$status->name] ?? $fallbackColors[$idx % count($fallbackColors)];
-            })->toArray(),
-        ];
+        // Read current custody once for the entire distribution, including each category.
+        $groups = Asset::query()
+            ->leftJoin('products as model', 'model.id', '=', 'assets.product_id')
+            ->leftJoin('statuses as condition_status', 'condition_status.id', '=', 'assets.status_id')
+            ->leftJoinSub(AssetPlacement::active()->select('asset_id')->distinct(), 'placed', 'placed.asset_id', '=', 'assets.id')
+            ->groupBy('model.category_id', 'condition_status.name')
+            ->select(['model.category_id', 'condition_status.name as condition_name'])
+            ->selectRaw('COUNT(*) as units, COUNT(placed.asset_id) as placed_units')
+            ->toBase()->get();
 
-        foreach ($categories as $cat) {
-            $chartDataByCategory[$cat->id] = [
-                'labels' => $statuses->pluck('name')->toArray(),
-                'data' => $statuses->map(fn ($status) => Asset::where('status_id', $status->id)->whereHas('product', fn ($q) => $q->where('category_id', $cat->id))->count())->toArray(),
-                'colors' => $chartDataByCategory['all']['colors'],
+        $labels = $statuses->pluck('name')->push(Asset::PLACED_STATUS)
+            ->merge($groups->map(fn ($group) => $group->condition_name ?? 'Unknown'))->unique()->values();
+        $colors = $labels->map(fn ($name, $index) => $statusColorsPalette[$name] ?? $fallbackColors[$index % count($fallbackColors)]);
+        $counts = [];
+        foreach ($groups as $group) {
+            $condition = $group->condition_name ?? 'Unknown';
+            $placed = in_array($condition, Asset::READY_STATUSES, true) ? (int) $group->placed_units : 0;
+            foreach (array_filter(['all', $group->category_id]) as $key) {
+                $counts[$key][$condition] = ($counts[$key][$condition] ?? 0) + $group->units - $placed;
+                $counts[$key][Asset::PLACED_STATUS] = ($counts[$key][Asset::PLACED_STATUS] ?? 0) + $placed;
+            }
+        }
+
+        $chartDataByCategory = [];
+        foreach (['all', ...$categories->pluck('id')->all()] as $key) {
+            $chartDataByCategory[$key] = [
+                'labels' => $labels->all(),
+                'data' => $labels->map(fn ($name) => $counts[$key][$name] ?? 0)->all(),
+                'colors' => $colors->all(),
             ];
         }
 

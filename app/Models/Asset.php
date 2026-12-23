@@ -19,6 +19,10 @@ class Asset extends Model
 {
     use HasDataScope, LogsActivity, SoftDeletes;
 
+    public const READY_STATUSES = ['Ready to Deploy', 'Ready'];
+
+    public const PLACED_STATUS = 'Placed at Customer';
+
     private const INACTIVE_REPLACEMENT_STATUSES = ['retired', 'disposed', 'disposal', 'sold', 'for sale'];
 
     private const AGE_SCORE_DUE = 25;
@@ -325,7 +329,7 @@ class Asset extends Model
                     $query->whereHas('status', fn ($q) => $q->whereIn('name', ['Draft']));
                     break;
                 case 'ready':
-                    $query->availableForCheckout()->whereHas('status', fn ($q) => $q->whereIn('name', ['Ready to Deploy']));
+                    $query->availableForCheckout()->whereHas('status', fn ($q) => $q->whereIn('name', self::READY_STATUSES));
                     break;
                 case 'placed':
                     $query->whereHas('activePlacement');
@@ -729,8 +733,8 @@ class Asset extends Model
     {
         $status = $this->status?->name ?? 'Unknown';
 
-        return $this->activePlacement && in_array($status, ['Ready to Deploy', 'Ready'], true)
-            ? 'Placed at Customer' : $status;
+        return $this->activePlacement && in_array($status, self::READY_STATUSES, true)
+            ? self::PLACED_STATUS : $status;
     }
 
     public function placements()
@@ -749,7 +753,7 @@ class Asset extends Model
             ->whereNotNull('department_id')->whereHas('department.company')
             ->whereNull('assigned_to_user_id')->whereNull('replacement_requested_at')
             ->whereNull('retired_at')->whereNull('sale_date')
-            ->whereHas('status', fn ($q) => $q->whereIn('name', ['Ready to Deploy', 'Ready']))
+            ->whereHas('status', fn ($q) => $q->whereIn('name', self::READY_STATUSES))
             ->whereDoesntHave('maintenances', fn ($q) => $q->whereNull('completion_date'))
             ->whereDoesntHave('transfers', fn ($q) => $q->where('status', 'pending'));
     }

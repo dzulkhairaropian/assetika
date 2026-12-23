@@ -200,6 +200,11 @@
                 @endif
             </section>
             <!-- Assetika ITAM Integration -->
+            @if($ticket->placement && auth()->user()->hasAnyRole(['super_admin', 'group_admin', 'it_admin']))
+                <a href="{{ route('placements.show', $ticket->placement) }}" class="asset-action w-full">
+                    <i data-lucide="map-pin" class="size-4" aria-hidden="true"></i>View Customer Placement
+                </a>
+            @endif
             @if($ticket->asset)
                 @php
                     $assetHolder = $ticket->asset->currentCheckout?->checkedOutToUser?->name ?? $ticket->asset->assignedToUser?->name;
@@ -215,7 +220,7 @@
                             <span class="font-bold text-brand-700 dark:text-brand-300 font-mono">{{ $ticket->asset->asset_tag }}</span>
                             @if($ticket->asset->status)
                                 <x-ui.badge :color="$ticket->asset->status->color" variant="light" size="sm" :featherIcon="$ticket->asset->status->icon">
-                                    {{ $ticket->asset->status->name }}
+                                    {{ $ticket->asset->placementStatus() }}
                                 </x-ui.badge>
                             @endif
                         </div>

@@ -2,7 +2,7 @@
 
 namespace App\Exports;
 
-use App\Models\AssetCheckout;
+use App\Services\AssetTransactionHistory;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -13,49 +13,21 @@ class AssetTransactionsExport implements FromQuery, ShouldAutoSize, WithHeadings
 {
     use Exportable;
 
-    protected $filters;
+    private AssetTransactionHistory $history;
 
-    public function __construct($filters = [])
+    public function __construct(array $filters = [])
     {
-        $this->filters = $filters;
+        $this->history = new AssetTransactionHistory($filters);
     }
 
     public function query()
     {
-        $query = AssetCheckout::with([
-            'asset.product.brand',
-            'checkedOutToUser',
-            'checkedOutByUser',
-            'checkedInByUser',
-            'department',
-            'location',
-        ]);
+        return $this->history->query();
+    }
 
-        if (! empty($this->filters['type'])) {
-            if ($this->filters['type'] === 'active') {
-                $query->whereNull('checked_in_at');
-            } elseif ($this->filters['type'] === 'returned') {
-                $query->whereNotNull('checked_in_at');
-            }
-        }
-
-        if (! empty($this->filters['search'])) {
-            $search = $this->filters['search'];
-            $query->where(function ($q) use ($search) {
-                $q->whereHas('asset', function ($aq) use ($search) {
-                    $aq->where('asset_tag', 'like', "%$search%")
-                        ->orWhere('serial_number', 'like', "%$search%")
-                        ->orWhereHas('product', function ($pq) use ($search) {
-                            $pq->where('model', 'like', "%$search%");
-                        });
-                })
-                    ->orWhereHas('checkedOutToUser', function ($uq) use ($search) {
-                        $uq->where('name', 'like', "%$search%");
-                    });
-            });
-        }
-
-        return $query->latest('checked_out_at');
+    public function prepareRows($rows)
+    {
+        return $this->history->rows(collect($rows));
     }
 
     public function headings(): array
@@ -65,7 +37,7 @@ class AssetTransactionsExport implements FromQuery, ShouldAutoSize, WithHeadings
             'Asset Name / Model',
             'Brand',
             'Serial Number',
-            'Assigned To (User)',
+            'Recipient',
             'Department',
             'Location',
             'Checked Out By',
@@ -76,29 +48,44 @@ class AssetTransactionsExport implements FromQuery, ShouldAutoSize, WithHeadings
             'Checked In At',
             'Condition Report',
             'Check-in Notes',
+            'Transaction Type',
+            'Expected Return',
+            'Requester',
+            'Handover Number',
+            'Return Number',
+            'Replaces Asset',
+            'Replaced By Asset',
         ];
     }
 
     public function map($transaction): array
     {
-        $status = $transaction->checked_in_at ? 'Returned' : 'Active (Checked Out)';
+        $placement = $transaction->placement;
+        $checkout = $transaction->checkout;
 
         return [
-            optional($transaction->asset)->asset_tag ?? '-',
-            optional($transaction->asset)->device_name ?? '-',
-            optional(optional(optional($transaction->asset)->product)->brand)->name ?? '-',
-            optional($transaction->asset)->serial_number ?? '-',
-            optional($transaction->checkedOutToUser)->name ?? '-',
-            optional($transaction->department)->name ?? '-',
-            optional($transaction->location)->name ?? '-',
-            optional($transaction->checkedOutByUser)->name ?? '-',
-            $transaction->checked_out_at ? $transaction->checked_out_at->format('Y-m-d H:i:s') : '-',
-            $transaction->checkout_notes ?? '',
-            $status,
-            optional($transaction->checkedInByUser)->name ?? '-',
-            $transaction->checked_in_at ? $transaction->checked_in_at->format('Y-m-d H:i:s') : '-',
-            $transaction->condition_report ?? '',
-            $transaction->checkin_notes ?? '',
+            $transaction->tag,
+            $transaction->asset?->device_name ?: $transaction->model,
+            $placement ? ($placement->handover_snapshot['brand'] ?? '-') : $transaction->asset?->product?->brand?->name,
+            $transaction->serial,
+            $transaction->recipient,
+            $transaction->department,
+            $transaction->location,
+            $transaction->issuedBy,
+            $transaction->out?->format($placement ? 'Y-m-d' : 'Y-m-d H:i:s'),
+            $transaction->notes,
+            $transaction->status(),
+            $transaction->receivedBy,
+            $transaction->in?->format($placement ? 'Y-m-d' : 'Y-m-d H:i:s'),
+            $placement?->return_condition ?? $checkout?->condition_report,
+            $checkout?->checkin_notes,
+            $transaction->kind,
+            $transaction->due?->toDateString(),
+            $placement?->handover_snapshot['internal_pic'] ?? null,
+            $placement?->handover_number ?? $checkout?->handover_number,
+            $placement?->return_number ?? $checkout?->return_number,
+            $placement?->previousPlacement?->handover_snapshot['tag'] ?? null,
+            $placement?->replacement?->handover_snapshot['tag'] ?? null,
         ];
     }
 }

@@ -121,6 +121,7 @@ class PlacementService
             $requester = $this->parties($current->company_id, 'requester', $data);
             $this->issueHandovers($current, $data, $requester);
             $current->update(['internal_pic_id' => $requester['receiver']['id']]);
+            AssetTicketService::recordPlacement($current, correct: true);
         });
     }
 
@@ -170,6 +171,7 @@ class PlacementService
             ],
         ]);
         $this->issueHandovers($placement, $data, $requester);
+        AssetTicketService::recordPlacement($placement);
 
         return $placement;
     }
@@ -211,6 +213,9 @@ class PlacementService
                 'notes' => $data['notes'] ?? null,
                 'handover_snapshot' => $record,
             ]);
+            if ($current->wasChanged(['internal_pic_id', 'customer_site_id'])) {
+                AssetTicketService::recordPlacement($current, correct: true);
+            }
         }, 3);
     }
 
@@ -312,6 +317,8 @@ class PlacementService
             ]);
 
             if (! $swap) {
+                AssetTicketService::recordPlacement($current, true);
+
                 return $current;
             }
 

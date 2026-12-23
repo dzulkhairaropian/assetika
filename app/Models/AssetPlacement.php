@@ -48,6 +48,11 @@ class AssetPlacement extends Model
         return $this->belongsTo(User::class, 'internal_pic_id');
     }
 
+    public function tickets()
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
     public function documents()
     {
         return $this->hasMany(PlacementDocument::class);

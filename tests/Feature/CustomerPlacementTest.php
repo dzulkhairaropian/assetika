@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Asset;
+use App\Models\AssetCheckout;
 use App\Models\AssetPlacement;
 use App\Models\Brand;
 use App\Models\Category;
@@ -12,12 +13,14 @@ use App\Models\MasterCategory;
 use App\Models\Position;
 use App\Models\Product;
 use App\Models\Status;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Services\AssetService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
@@ -62,6 +65,109 @@ beforeEach(function () {
         'placed_at' => '2026-12-10', 'expected_return_date' => '2026-12-24',
     ];
     $this->receipt = ['return_sender_id' => $this->logistics->id, 'return_receiver_id' => $this->user->id, 'returned_at' => '2026-12-17', 'return_condition' => 'Good, with charger'];
+});
+
+test('transactions combine employee and customer records without confusing overlapping IDs or actions', function () {
+    $loan = ($this->makeUnit)('EMPLOYEE-UNIT');
+    $checkout = AssetCheckout::create([
+        'asset_id' => $loan->id, 'checked_out_to_user_id' => $this->user->id,
+        'checked_out_by_user_id' => $this->sender->id, 'department_id' => $loan->department_id,
+        'checked_out_at' => '2026-12-09 10:30:00', 'expected_return_date' => '2026-12-16',
+    ]);
+    $loan->update(['current_checkout_id' => $checkout->id]);
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $placement = AssetPlacement::sole();
+
+    $this->get(route('asset-transactions.index'))->assertOk()
+        ->assertViewHas('transactions', fn ($rows) => $rows->total() === 2)
+        ->assertSee('Actions')->assertSee('Sample Hospital')->assertSee('Employee checkout')
+        ->assertSee(route('assets.checkin', $loan))->assertSee(route('assets.bast.edit', [$loan, $checkout]))
+        ->assertDontSee(route('assets.checkin', $this->asset))
+        ->assertSee(route('placements.show', $placement).'#placement-return')
+        ->assertSee(route('placements.edit', $placement))
+        ->assertSee(route('placements.document', [$placement, 'requester']))
+        ->assertSee(route('placements.document', [$placement, 'logistics']));
+    $this->get(route('asset-transactions.index', ['tab' => 'overdue']))->assertOk()
+        ->assertSee('EMPLOYEE-UNIT')->assertDontSee('Sample Hospital');
+    $this->get(route('asset-transactions.index', ['search' => 'Sample Hospital']))->assertOk()
+        ->assertSee('Customer placement')->assertDontSee('EMPLOYEE-UNIT');
+    $this->get(route('asset-transactions.index', ['tab' => 'customer', 'department_id' => [$loan->department_id]]))
+        ->assertOk()->assertSee($this->asset->asset_tag)->assertDontSee('EMPLOYEE-UNIT');
+    $this->get(route('asset-transactions.index', ['department_id' => [99999]]))
+        ->assertViewHas('transactions', fn ($rows) => $rows->total() === 0);
+});
+
+test('customer replacements link both movements and create one resolved support ticket for the swap', function () {
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $first = AssetPlacement::sole();
+    $spare = ($this->makeUnit)('SPARE-UNIT');
+    $this->post(route('placements.return', $first), $this->receipt + [
+        'replacement_asset_id' => $spare->id, 'replacement' => $this->participants,
+    ])->assertSessionHas('success');
+    $next = AssetPlacement::active()->sole();
+    $ticket = $next->tickets()->sole();
+    expect($ticket->placement_event)->toBe('replacement')
+        ->and($ticket->status->is_closed)->toBeTrue()
+        ->and($ticket->asset_id)->toBe($spare->id)
+        ->and($ticket->requester_user_id)->toBe($this->user->id)
+        ->and($ticket->subject)->toContain('SPARE-UNIT', $this->asset->asset_tag)
+        ->and(Ticket::count())->toBe(2);
+
+    $this->get(route('tickets.index', ['search' => 'Sample Hospital', 'tab' => 'closed']))->assertOk()
+        ->assertSee($ticket->request_id)->assertSee('Customer replacement')->assertSee('Customer placement');
+    $this->get(route('tickets.show', $ticket))->assertOk()->assertSee(route('placements.show', $next));
+    $this->get(route('tickets.index', ['tab' => 'open']))->assertOk()->assertDontSee($ticket->request_id);
+    $this->get(route('asset-transactions.index', ['tab' => 'today']))->assertOk()
+        ->assertSee('Replaces')->assertSee('Replaced by')->assertSee('SPARE-UNIT')
+        ->assertSee(route('tickets.show', $ticket))->assertSee(route('placements.document', [$first, 'return']))
+        ->assertDontSee(route('placements.edit', $first))->assertSee(route('placements.edit', $next))
+        ->assertViewHas('summary', fn ($counts) => $counts['customer'] === 2 && $counts['active'] === 1 && $counts['returned'] === 1);
+    $filter = ['start_date' => '2026-12-17', 'end_date' => '2026-12-17', 'date_type' => 'in_date'];
+    $this->get(route('asset-transactions.index', $filter))->assertOk()
+        ->assertViewHas('transactions', fn ($rows) => $rows->total() === 1 && $rows->first()->placement->is($first));
+    $export = $this->get(route('asset-transactions.export', $filter))->assertDownload();
+    $sheet = IOFactory::load($export->baseResponse->getFile()->getPathname())->getActiveSheet();
+    expect($sheet->getHighestDataRow())->toBe(2)
+        ->and($sheet->getCell('A2')->getValue())->toBe($this->asset->asset_tag)
+        ->and($sheet->getCell('E2')->getValue())->toBe('Sample Hospital')
+        ->and($sheet->getCell('V2')->getValue())->toBe('SPARE-UNIT');
+
+    $this->post(route('placements.return', $next), $this->receipt)->assertSessionHas('success');
+    expect($next->tickets()->where('placement_event', 'return')->sole()->asset_id)->toBe($spare->id);
+    $migration = require database_path('migrations/2026_12_23_000004_record_existing_customer_placement_tickets.php');
+    Ticket::whereIn('asset_placement_id', [$first->id, $next->id])->forceDelete();
+    $migration->up();
+    $migration->up();
+    expect(Ticket::count())->toBe(3)
+        ->and($first->tickets()->sole()->request_date->toDateString())->toBe('2026-12-10');
+});
+
+test('status distribution counts active placements exactly once and follows swaps between categories', function () {
+    $master = MasterCategory::where('name', 'IT Asset')->sole();
+    $category = Category::create(['master_category_id' => $master->id, 'name' => 'Monitor', 'code' => 'MON']);
+    $monitor = Product::create(['master_category_id' => $master->id, 'category_id' => $category->id, 'name' => 'Monitor A']);
+    $spare = ($this->makeUnit)('MONITOR-UNIT');
+    $spare->update(['product_id' => $monitor->id]);
+    $notebook = $this->asset->product->category_id;
+    $check = function ($ready, $laptops, $monitors) use ($category, $notebook) {
+        $response = $this->get(route('dashboard'))->assertOk()->assertViewHas('readyToDeploy', $ready);
+        $series = $response->viewData('chartDataByCategory');
+        foreach (['all' => $laptops + $monitors, $notebook => $laptops, $category->id => $monitors] as $key => $placed) {
+            $counts = array_combine($series[$key]['labels'], $series[$key]['data']);
+            expect($counts['Placed at Customer'])->toBe($placed)
+                ->and(array_sum($counts))->toBe($key === 'all' ? 2 : 1)
+                ->and($counts['Ready to Deploy'])->toBe(($key === 'all' ? 2 : 1) - $placed);
+        }
+    };
+    $check(2, 0, 0);
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $check(1, 1, 0);
+    $this->post(route('placements.return', AssetPlacement::active()->sole()), $this->receipt + [
+        'replacement_asset_id' => $spare->id, 'replacement' => $this->participants,
+    ])->assertSessionHas('success');
+    $check(1, 0, 1);
+    $this->post(route('placements.return', AssetPlacement::active()->sole()), $this->receipt)->assertSessionHas('success');
+    $check(2, 0, 0);
 });
 
 test('asset selection lists only eligible inventory and preserves the filtered result when switching units', function () {
@@ -282,6 +388,7 @@ test('instrument and contract swaps issue linked handovers and failed swaps roll
     $swap['replacement'] = ['requester_it_id' => $this->secondSender->id, 'requester_receiver_witness_id' => $this->logistics->id] + $this->participants;
     $this->post(route('placements.return', $p), $swap)->assertSessionHasErrors('asset_id');
     expect($p->refresh()->active)->toBeTrue()->and($p->return_number)->toBeNull();
+    expect(Ticket::count())->toBe(1);
     $spare->update(['retired_at' => null]);
     $this->post(route('placements.return', $p), $swap)->assertSessionHas('success');
     $next = AssetPlacement::active()->sole();
@@ -324,6 +431,12 @@ test('managers can only use their company sites, people and documents', function
     $this->get(route('placements.signed', $p))->assertNotFound();
     $this->post(route('placements.return', $p), $this->receipt)->assertNotFound();
     $this->get(route('placements.index'))->assertOk()->assertDontSee($p->handover_number);
+    $this->get(route('asset-transactions.index'))->assertOk()
+        ->assertViewHas('summary', fn ($counts) => $counts['total'] === 0)
+        ->assertDontSee('Sample Hospital');
+    $export = $this->get(route('asset-transactions.export'))->assertDownload();
+    $sheet = IOFactory::load($export->baseResponse->getFile()->getPathname())->getActiveSheet();
+    expect($sheet->getHighestDataRow())->toBe(1);
 });
 
 test('signers require explicit choices and knowing parties are optional per document', function () {
@@ -506,6 +619,7 @@ test('on-site name and contact are independently optional on create and edit', f
 test('active placements can be edited from row actions without reissuing the handovers', function () {
     $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
     $p = AssetPlacement::sole();
+    $ticket = $p->tickets()->sole();
     $numbers = $p->handovers()->pluck('number', 'id')->all();
     $edit = route('placements.edit', $p);
     $this->get(route('placements.index'))->assertOk()->assertSee('Actions for '.$this->asset->asset_tag)
@@ -525,6 +639,9 @@ test('active placements can be edited from row actions without reissuing the han
     expect(CustomerSite::count())->toBe(1);
     $this->put(route('placements.update', $p), $data)->assertRedirect(route('placements.show', $p))->assertSessionHas('success');
 
+    expect($p->tickets()->sole()->is($ticket))->toBeTrue()
+        ->and($ticket->refresh()->requester_user_id)->toBe($this->secondSender->id)
+        ->and($ticket->problem_description)->toContain('New lab');
     expect($p->refresh()->site->name)->toBe('New lab')
         ->and($p->customer_pic)->toBe('New contact')->and($p->contact)->toBe('lab@example.com')
         ->and($p->internal_pic_id)->toBe($this->secondSender->id)

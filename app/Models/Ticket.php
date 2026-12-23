@@ -30,6 +30,8 @@ class Ticket extends Model
         'requester_company_id',
         'requester_department_id',
         'asset_id',
+        'asset_placement_id',
+        'placement_event',
         'ticket_category_id',
         'ticket_subcategory_id',
         'priority_id',
@@ -221,6 +223,11 @@ class Ticket extends Model
     public function requesterDepartment(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'requester_department_id');
+    }
+
+    public function placement(): BelongsTo
+    {
+        return $this->belongsTo(AssetPlacement::class, 'asset_placement_id');
     }
 
     public function asset(): BelongsTo

@@ -359,7 +359,7 @@ class TicketController extends Controller
         $ticket->load([
             'ticketType', 'requesterUser', 'requesterCompany', 'requesterDepartment',
             'ticketCategory', 'priority', 'label', 'source', 'assignedTo', 'createdBy',
-            'status', 'slaStatus', 'asset.product.brand', 'asset.assignedToUser', 'asset.currentCheckout.checkedOutToUser', 'asset.department', 'asset.status',
+            'status', 'slaStatus', 'asset.product.brand', 'asset.assignedToUser', 'asset.currentCheckout.checkedOutToUser', 'asset.department', 'asset.status', 'asset.activePlacement', 'placement',
             'attachments',
             'comments' => fn ($query) => $query->with(['user', 'attachments'])
                 ->when(! $isStaff, fn ($q) => $q->where('is_internal', false))

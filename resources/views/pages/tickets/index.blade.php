@@ -118,7 +118,10 @@
                                 <td @class(['asset-identity wrap-anywhere max-lg:pr-14!', 'lg:pl-4!' => !$isStaff])>
                                     <a href="{{ route('tickets.show', $ticket) }}" class="group block">
                                         <span class="text-brand-600 group-hover:underline dark:text-brand-400">#{{ $ticket->request_id }}</span>
-                                        <span class="block font-sans text-theme-sm font-medium text-gray-900 group-hover:text-brand-600 lg:line-clamp-2 dark:text-white dark:group-hover:text-brand-400"
+                                        <span @class([
+                                            'block font-sans text-theme-sm font-medium text-gray-900 group-hover:text-brand-600 dark:text-white dark:group-hover:text-brand-400 wrap-anywhere',
+                                            'lg:line-clamp-2' => !$ticket->placement_event,
+                                        ])
                                               title="{{ $ticket->display_subject }}">{{ $ticket->display_subject }}</span>
                                     </a>
                                     <span class="ui-meta">{{ $ticket->ticketCategory?->name ?? $ticket->category?->name ?? 'General' }}</span>
