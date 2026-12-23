@@ -93,7 +93,9 @@
                         <td class="lg:px-4 lg:py-3">
                             <x-ui.badge size="sm" :color="match($p->state) { 'Overdue' => 'error', 'Due Soon' => 'warning', 'Active' => 'success', default => 'secondary' }">{{ $p->state }}</x-ui.badge>
                             @if($p->active && $p->expected_return_date)
-                                @php($days = (int) today()->diffInDays($p->expected_return_date))
+                                @php
+                                    $days = (int) today()->diffInDays($p->expected_return_date);
+                                @endphp
                                 <p class="mt-1 text-[11px] {{ $days < 0 ? 'text-error-700 dark:text-error-400' : 'text-gray-500 dark:text-gray-400' }}">
                                     {{ $days === 0 ? 'Due today' : abs($days).' '.Str::plural('day', abs($days)).($days < 0 ? ' late' : ' left') }}
                                 </p>
@@ -116,7 +118,22 @@
                             </a>
                         </td>
                         <td class="col-span-2 text-right lg:px-4 lg:py-3">
-                            <a class="placement-link inline-flex min-h-9 items-center gap-1" href="{{ route('placements.show', $p) }}" aria-label="Details for {{ $p->handover_number }}">Details <i data-lucide="chevron-right" class="size-3.5"></i></a>
+                            <x-assets.row-actions :tag="$p->handover_snapshot['tag']">
+                                @php
+                                    $details = route('placements.show', $p);
+                                    $actions = array_filter([
+                                        'View Details' => ['eye', $details],
+                                        'Edit Placement' => $p->active ? ['pencil', route('placements.edit', $p)] : null,
+                                        'Handover Documents' => ['files', $details.'#documents'],
+                                        'Return or Replace' => $p->active ? ['arrow-left-right', $details.'#placement-return'] : null,
+                                    ]);
+                                @endphp
+                                @foreach($actions as $label => [$icon, $url])
+                                    <a href="{{ $url }}" class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5">
+                                        <i data-lucide="{{ $icon }}" class="size-4 text-gray-400" aria-hidden="true"></i>{{ $label }}
+                                    </a>
+                                @endforeach
+                            </x-assets.row-actions>
                         </td>
                     </tr>
                 @empty

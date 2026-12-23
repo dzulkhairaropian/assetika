@@ -103,25 +103,37 @@ class PlacementController extends Controller
             return to_route('placements.create')->with('error', 'This unit is no longer available. Select another asset.');
         }
 
-        $company = $asset->department->company;
+        return $this->form($asset, $asset->department->company);
+    }
+
+    public function edit(AssetPlacement $placement)
+    {
+        abort_unless($placement->active, 404);
+        $placement->load('handovers', 'asset.product.brand', 'asset.department', 'asset.location');
+
+        return $this->form($placement->asset, Company::findOrFail($placement->company_id), $placement);
+    }
+
+    private function form(Asset $asset, Company $company, ?AssetPlacement $placement = null)
+    {
         $customers = Customer::where('company_id', $company->id)->orderBy('name')
             ->with(['sites' => fn ($q) => $q->orderBy('name')])->get();
         $people = $this->people($company->id);
 
-        return view('pages.placements.create', compact('asset', 'customers', 'people', 'company'));
+        $view = $placement ? 'pages.placements.edit' : 'pages.placements.create';
+
+        return view($view, compact('asset', 'customers', 'people', 'company', 'placement'));
     }
 
-    public function store(Request $request, PlacementService $service)
+    private function placementRules(): array
     {
-        $data = $request->validate([
-            'asset_id' => 'required|integer',
+        return [
             'destination' => 'sometimes|in:existing,site,customer',
             'customer_site_id' => 'exclude_if:destination,site,customer|required|integer',
             'customer_id' => 'exclude_unless:destination,site|required|integer',
             'customer_name' => 'exclude_unless:destination,customer|required|string|max:150',
             'site_name' => 'exclude_unless:destination,site,customer|required|string|max:150',
             'site_address' => 'exclude_unless:destination,site,customer|required|string|max:300',
-            ...$this->participantRules(array_keys(PlacementDocument::HANDOVERS)),
             'customer_pic' => 'required|string|max:100',
             'contact' => 'required|string|max:100',
             'purpose' => ['required', Rule::in(array_keys(AssetPlacement::PURPOSES))],
@@ -129,9 +141,36 @@ class PlacementController extends Controller
             'placed_at' => 'required|date_format:Y-m-d|before_or_equal:today',
             'expected_return_date' => 'nullable|required_if:purpose,temporary|date_format:Y-m-d|after_or_equal:placed_at',
             'notes' => 'nullable|string|max:500',
+        ];
+    }
+
+    public function store(Request $request, PlacementService $service)
+    {
+        $data = $request->validate([
+            'asset_id' => 'required|integer',
+            ...$this->placementRules(),
+            ...$this->participantRules(array_keys(PlacementDocument::HANDOVERS)),
         ]);
 
         return to_route('placements.show', $service->place($data))->with('success', 'Placement recorded. Download the requester and logistics handovers separately.');
+    }
+
+    public function update(Request $request, AssetPlacement $placement, PlacementService $service)
+    {
+        abort_unless($placement->active, 404);
+        $placement->load('handovers');
+        $rules = $this->placementRules();
+        if ($placement->handovers->isEmpty()) {
+            $rules['internal_pic_id'] = 'required|integer|min:1';
+        }
+        foreach ($placement->handovers as $document) {
+            $fields = $this->participantRules([$document->kind]);
+            $rules += $document->signed_path ? array_fill_keys(array_keys($fields), 'prohibited') : $fields;
+        }
+        $data = $request->validate($rules + ['asset_id' => 'prohibited', 'company_id' => 'prohibited']);
+        $service->update($placement, $data);
+
+        return to_route('placements.show', $placement)->with('success', 'Placement updated.');
     }
 
     public function show(AssetPlacement $placement)
@@ -190,6 +229,7 @@ class PlacementController extends Controller
             $number = $return ? $placement->return_number : $document?->number;
         }
         abort_unless($number, 404);
+        $placement = $placement->forDocument($kind);
 
         return Pdf::loadView('pdf.customer-handover', compact('placement', 'document', 'return', 'number'))
             ->setPaper('a4')->download(str_replace('/', '-', $number).'.pdf');

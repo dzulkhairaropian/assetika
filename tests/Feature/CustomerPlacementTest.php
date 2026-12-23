@@ -303,9 +303,18 @@ test('managers can only use their company sites, people and documents', function
     }
     $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
     $p = AssetPlacement::sole();
+    $edit = Arr::except($this->payload, 'asset_id');
+    foreach (['internal_pic_id' => $person->id, 'customer_site_id' => $site->id, 'asset_id' => $this->asset->id, 'company_id' => $other->id] as $field => $id) {
+        $this->put(route('placements.update', $p), [$field => $id] + $edit)->assertSessionHasErrors($field);
+    }
+
     $this->actingAs(User::factory()->create(['company_id' => $this->company->id]))->get(route('placements.show', $p))->assertForbidden();
+    $this->get(route('placements.edit', $p))->assertForbidden();
+    $this->put(route('placements.update', $p), $edit)->assertForbidden();
     $person->assignRole('it_admin');
     $this->actingAs($person)->get(route('placements.document', [$p, 'requester']))->assertNotFound();
+    $this->get(route('placements.edit', $p))->assertNotFound();
+    $this->put(route('placements.update', $p), $edit)->assertNotFound();
     $this->get(route('placements.document', [$p, 'logistics']))->assertNotFound();
     $this->post(route('placements.handovers', $p), $this->participants)->assertNotFound();
     $this->get(route('placements.signed', $p))->assertNotFound();
@@ -336,4 +345,95 @@ test('signers require explicit choices and knowing parties are optional per docu
     $this->post(route('placements.return', $placement), Arr::except($this->receipt, ['return_receiver_id']))
         ->assertSessionHasErrors('return_receiver_id');
     expect($placement->refresh()->active)->toBeTrue();
+});
+
+test('active placements can be edited from row actions without reissuing the handovers', function () {
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $p = AssetPlacement::sole();
+    $numbers = $p->handovers()->pluck('number', 'id')->all();
+    $edit = route('placements.edit', $p);
+    $this->get(route('placements.index'))->assertOk()->assertSee('Actions for '.$this->asset->asset_tag)
+        ->assertSee($edit)->assertSee('Edit Placement')->assertSee('Handover Documents')->assertSee('Return or Replace');
+    $this->get(route('placements.show', $p))->assertOk()->assertSee($edit);
+    $this->get($edit)->assertOk()->assertSee('Test Contact')->assertSee('Save Changes')
+        ->assertSee('2026-12-10')->assertDontSee('Change asset');
+
+    $data = [
+        'destination' => 'site', 'customer_id' => $this->customer->id, 'site_name' => 'New lab', 'site_address' => 'East wing',
+        'customer_pic' => 'New contact', 'contact' => 'lab@example.com', 'notes' => 'With charger',
+        'internal_pic_id' => $this->secondSender->id, 'requester_witness_id' => $this->user->id,
+        'purpose' => 'instrument', 'instrument' => 'Analyzer', 'placed_at' => '2026-12-12', 'expected_return_date' => null,
+    ] + Arr::except($this->payload, ['asset_id', 'customer_site_id']);
+    $this->put(route('placements.update', $p), ['logistics_recipient_id' => $this->secondSender->id] + $data)
+        ->assertSessionHasErrors('logistics_recipient_id');
+    expect(CustomerSite::count())->toBe(1);
+    $this->put(route('placements.update', $p), $data)->assertRedirect(route('placements.show', $p))->assertSessionHas('success');
+
+    expect($p->refresh()->site->name)->toBe('New lab')
+        ->and($p->customer_pic)->toBe('New contact')->and($p->contact)->toBe('lab@example.com')
+        ->and($p->internal_pic_id)->toBe($this->secondSender->id)
+        ->and($p->handover_snapshot)->toMatchArray(['site' => 'New lab', 'address' => 'East wing', 'internal_pic' => 'Second Sender', 'due' => null])
+        ->and($p->expected_return_date)->toBeNull()->and($p->instrument)->toBe('Analyzer')
+        ->and($p->placed_at->toDateString())->toBe('2026-12-12')->and($p->notes)->toBe('With charger')
+        ->and($p->handovers->firstWhere('kind', 'requester')->parties['witness']['id'])->toBe($this->user->id)
+        ->and($p->handovers()->pluck('number', 'id')->all())->toBe($numbers)
+        ->and($p->asset_id)->toBe($this->asset->id);
+    $this->get(route('placements.index', ['search' => 'New contact']))->assertSee('New lab');
+});
+
+test('editing keeps signed handovers intact while unsigned documents reflect corrections', function () {
+    Storage::fake('local');
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $p = AssetPlacement::sole();
+    $this->post(route('placements.upload', [$p, 'requester']), [
+        'signed' => UploadedFile::fake()->create('signed.pdf', 10, 'application/pdf'),
+    ])->assertSessionHas('success');
+    $signed = $p->handovers()->where('kind', 'requester')->sole();
+    $this->get(route('placements.edit', $p))->assertOk()->assertDontSee('name="requester_it_id"', false)
+        ->assertSee('name="logistics_it_id"', false);
+    $data = ['customer_pic' => 'Corrected contact', 'logistics_it_id' => $this->sender->id, 'placed_at' => '2026-12-11']
+        + Arr::except($this->payload, ['asset_id', 'internal_pic_id', 'requester_it_id']);
+    $this->put(route('placements.update', $p), ['internal_pic_id' => $this->secondSender->id] + $data)
+        ->assertSessionHasErrors('internal_pic_id');
+    $this->put(route('placements.update', $p), $data)->assertSessionHas('success');
+    $this->put(route('placements.update', $p), ['notes' => 'Updated again'] + $data)->assertSessionHas('success');
+
+    expect($p->refresh()->forDocument('requester')->customer_pic)->toBe('Test Contact')
+        ->and($p->forDocument('requester')->placed_at->toDateString())->toBe('2026-12-10')
+        ->and($p->forDocument('requester')->notes)->toBeNull()
+        ->and($p->forDocument('logistics')->customer_pic)->toBe('Corrected contact')
+        ->and($p->handovers->firstWhere('kind', 'logistics')->parties['sender']['id'])->toBe($this->sender->id)
+        ->and($signed->fresh()->parties)->toBe($signed->parties)
+        ->and($signed->fresh()->signed_path)->toBe($signed->signed_path);
+    Storage::disk('local')->assertExists($signed->signed_path);
+    $this->get(route('placements.document', [$p, 'requester']))->assertDownload();
+});
+
+test('a single original handover can be edited without assigning logistics or creating new documents', function () {
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $p = AssetPlacement::sole();
+    $p->documents()->delete();
+    $p->update(['handover_snapshot' => Arr::except($p->handover_snapshot, 'split_handovers')]);
+    $this->get(route('placements.edit', $p))->assertOk()->assertSee('Internal PIC')->assertDontSee('Logistics recipient');
+    $data = ['internal_pic_id' => $this->sender->id, 'customer_pic' => 'Site contact']
+        + Arr::except($this->payload, ['asset_id', ...array_keys($this->participants)]);
+    $this->put(route('placements.update', $p), $data)->assertSessionHas('success');
+    expect($p->refresh()->customer_pic)->toBe('Site contact')
+        ->and($p->handover_snapshot['internal_pic'])->toBe('First Sender')
+        ->and($p->handovers)->toBeEmpty();
+    $this->get(route('placements.document', [$p, 'handover']))->assertDownload('HANDOVER-CUST-2026-0001.pdf');
+});
+
+test('returned placements remain read-only and edits cannot overlap a previous placement', function () {
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+    $p = AssetPlacement::sole();
+    $data = Arr::except($this->payload, 'asset_id');
+    $this->post(route('placements.return', $p), $this->receipt)->assertSessionHas('success');
+    $this->get(route('placements.index'))->assertOk()->assertSee('View Details')->assertDontSee(route('placements.edit', $p));
+    $this->get(route('placements.edit', $p))->assertNotFound();
+    $this->put(route('placements.update', $p), $data)->assertNotFound();
+    $this->post(route('placements.store'), ['placed_at' => '2026-12-17'] + $this->payload)->assertSessionHas('success');
+    $current = AssetPlacement::active()->sole();
+    $this->put(route('placements.update', $current), $data)->assertSessionHasErrors('placed_at');
+    expect($current->fresh()->placed_at->toDateString())->toBe('2026-12-17');
 });

@@ -10,9 +10,14 @@
     <div class="-mt-3 flex flex-wrap items-center justify-between gap-2">
         <a class="placement-link inline-flex items-center gap-1.5" href="{{ route('placements.index') }}"><i data-lucide="arrow-left" class="size-3.5"></i>Back to Placements</a>
         @if($placement->active)
-            <button class="placement-action" type="button" aria-controls="placement-return" @click="$refs.receipt.open = true; $refs.receipt.querySelector('summary').focus()">
-                <i data-lucide="arrow-left-right" class="size-4"></i>Return or replace
-            </button>
+            <div class="flex flex-wrap gap-2">
+                <a class="placement-action" href="{{ route('placements.edit', $placement) }}">
+                    <i data-lucide="pencil" class="size-4" aria-hidden="true"></i>Edit Placement
+                </a>
+                <button class="placement-action" type="button" aria-controls="placement-return" @click="$refs.receipt.open = true; $refs.receipt.querySelector('summary').focus()">
+                    <i data-lucide="arrow-left-right" class="size-4"></i>Return or replace
+                </button>
+            </div>
         @endif
     </div>
     @include('pages.placements.feedback')
@@ -73,7 +78,8 @@
         @include('pages.placements.documents')
     </div>
     @if($placement->active)
-        <details id="placement-return" x-ref="receipt" class="placement-panel" @if($errors->hasAny(['returned_at','return_condition','replacement_asset_id','return_*','replacement.*'])) open @endif>
+        <details id="placement-return" x-ref="receipt" class="placement-panel scroll-mt-24"
+                 x-init="if (window.location.hash === '#placement-return') $el.open = true" @if($errors->hasAny(['returned_at','return_condition','replacement_asset_id','return_*','replacement.*'])) open @endif>
             <summary class="cursor-pointer font-semibold">Return or replace asset</summary>
             <form method="POST" action="{{ route('placements.return', $placement) }}" class="grid gap-4 md:grid-cols-2"
                 x-data="{ swapping: @js(filled(old('replacement_asset_id'))) }"

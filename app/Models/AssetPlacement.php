@@ -63,6 +63,14 @@ class AssetPlacement extends Model
         return ! ($this->handover_snapshot['split_handovers'] ?? false);
     }
 
+    /** Keep a signed handover printable with its original details after the live placement is corrected. */
+    public function forDocument(string $kind): self
+    {
+        $saved = $this->handover_snapshot['archived_details'][$kind] ?? null;
+
+        return $saved ? (clone $this)->fill($saved) : $this;
+    }
+
     public function previousPlacement()
     {
         return $this->belongsTo(self::class, 'replaces_id');

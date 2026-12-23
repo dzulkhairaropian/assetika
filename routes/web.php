@@ -178,7 +178,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('customers', CustomerController::class)->only(['index', 'store', 'update']);
         Route::post('customers/{customer}/sites', [CustomerController::class, 'storeSite'])->name('customers.sites.store');
         Route::patch('customers/{customer}/sites/{site}', [CustomerController::class, 'updateSite'])->name('customers.sites.update');
-        Route::resource('placements', PlacementController::class)->only(['index', 'create', 'store', 'show']);
+        Route::resource('placements', PlacementController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update']);
         Route::patch('placements/{placement}/extend', [PlacementController::class, 'extend'])->name('placements.extend');
         Route::post('placements/{placement}/return', [PlacementController::class, 'close'])->name('placements.return');
         Route::post('placements/{placement}/handovers', [PlacementController::class, 'addHandovers'])->name('placements.handovers');

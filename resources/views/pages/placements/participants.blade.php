@@ -15,7 +15,7 @@
             @endphp
             <div class="min-w-0">
                 <x-form.searchable-select :name="$input" :label="$labels[$kind][$role] ?? 'Knowing party (optional)'"
-                    :required="$role !== 'witness'" :options="$people->all()" :selected="old($key)"
+                    :required="$role !== 'witness'" :options="$people->all()" :selected="old($key, $savedParties[$role]['id'] ?? null)"
                     placeholder="Select employee" input-class="placement-input w-full" />
                 @error($key)<span class="mt-1 block text-xs text-error-600 dark:text-error-400">{{ $message }}</span>@enderror
             </div>
