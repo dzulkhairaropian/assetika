@@ -46,13 +46,21 @@ beforeEach(function () {
     ])->assertSessionHas('success');
     $this->customer = Customer::sole();
     $this->site = $this->customer->sites()->sole();
+    $this->sender = User::factory()->create(['name' => 'First Sender', 'company_id' => $this->company->id]);
+    $this->secondSender = User::factory()->create(['name' => 'Second Sender', 'company_id' => $this->company->id]);
+    $this->logistics = User::factory()->create(['name' => 'Logistics Person', 'company_id' => $this->company->id]);
+    $this->participants = [
+        'requester_it_id' => $this->sender->id, 'internal_pic_id' => $this->user->id,
+        'logistics_it_id' => $this->secondSender->id, 'logistics_recipient_id' => $this->logistics->id,
+    ];
     $this->payload = [
+        ...$this->participants,
         'asset_id' => $this->asset->id, 'customer_site_id' => $this->site->id,
-        'internal_pic_id' => $this->user->id, 'customer_pic' => 'Test Contact',
+        'customer_pic' => 'Test Contact',
         'contact' => 'pic@example.com', 'purpose' => 'temporary',
         'placed_at' => '2026-12-10', 'expected_return_date' => '2026-12-24',
     ];
-    $this->receipt = ['returned_at' => '2026-12-17', 'return_condition' => 'Good, with charger'];
+    $this->receipt = ['return_sender_id' => $this->logistics->id, 'return_receiver_id' => $this->user->id, 'returned_at' => '2026-12-17', 'return_condition' => 'Good, with charger'];
 });
 
 test('asset selection lists only eligible inventory and preserves the filtered result when switching units', function () {
@@ -78,8 +86,9 @@ test('the first customer, site and handover are saved together without leaving t
     $this->site->delete();
     $this->customer->delete();
     $this->get(route('placements.create', ['asset_id' => $this->asset->id]))->assertOk()
-        ->assertSee('Customer name')->assertSee('Site address')->assertSee('Customer PIC')
-        ->assertSee('Placement date')->assertSee('Place &amp; Create Handover', false);
+        ->assertSee('Customer name')->assertSee('Site address')->assertSee('On-site PIC')
+        ->assertSee('IT to requester')->assertSee('IT to logistics')->assertSee('Knowing party (optional)')
+        ->assertSee('Placement date')->assertSee('Place &amp; Create Handovers', false);
     $data = [
         'destination' => 'customer', 'customer_name' => 'Regional Hospital',
         'site_name' => 'Lab B', 'site_address' => 'South wing',
@@ -93,7 +102,7 @@ test('the first customer, site and handover are saved together without leaving t
     expect($placement->site->customer->company_id)->toBe($this->company->id)
         ->and($placement->handover_snapshot['customer'])->toBe('Regional Hospital')
         ->and($placement->handover_snapshot['address'])->toBe('South wing');
-    $this->get(route('placements.document', [$placement, 'handover']))->assertDownload();
+    $this->get(route('placements.document', [$placement, 'requester']))->assertDownload();
 });
 
 test('adding a site checks the owning company and prevents duplicate names', function () {
@@ -130,10 +139,21 @@ test('placement has a stable handover, private signed copy, extension and return
     $this->get(route('assets.show', $this->asset))->assertOk()->assertSee('Sample Hospital')->assertDontSee('Check-out Asset');
     $this->get(route('api.calendar.events'))->assertOk()->assertJsonFragment(['id' => 'placement_due_'.$p->id]);
     $this->get(route('placements.document', [$p, 'return']))->assertNotFound();
-    $this->get(route('placements.document', [$p, 'handover']))->assertDownload('HANDOVER-CUST-2026-0001.pdf');
-    $this->post(route('placements.upload', $p), ['signed' => UploadedFile::fake()->create('signed.pdf', 10, 'application/pdf')])->assertSessionHas('success');
-    Storage::disk('local')->assertExists($p->refresh()->signed_path);
-    $this->get(route('placements.signed', $p))->assertDownload();
+    $this->get(route('placements.document', [$p, 'handover']))->assertNotFound();
+    foreach (['requester' => 'REQ', 'logistics' => 'LOG'] as $kind => $suffix) {
+        $this->get(route('placements.document', [$p, $kind]))->assertDownload("HANDOVER-CUST-2026-0001-{$suffix}.pdf");
+        $this->get(route('placements.signed', [$p, $kind]))->assertNotFound();
+        $this->get(route('placements.index', ['unsigned' => 1]))->assertSee($p->handover_number);
+        $upload = route('placements.upload', [$p, $kind]);
+        $this->post($upload, ['signed' => UploadedFile::fake()->create('signed.pdf', 10, 'application/pdf')])->assertSessionHas('success');
+        $this->post($upload, ['signed' => UploadedFile::fake()->create('again.pdf', 10, 'application/pdf')])->assertSessionHasErrors('signed');
+        $this->get(route('placements.signed', [$p, $kind]))->assertDownload("Signed-HANDOVER-CUST-2026-0001-{$suffix}.pdf");
+    }
+    $paths = $p->handovers()->pluck('signed_path')->unique();
+    expect($paths)->toHaveCount(2);
+    Storage::disk('local')->assertExists($paths->all());
+    $this->get(route('placements.index', ['unsigned' => 1]))->assertDontSee($p->handover_number);
+    $this->get(route('placements.index', ['search' => $p->handover_number.'-LOG']))->assertSee($p->handover_number);
     $this->patch(route('placements.extend', $p), ['expected_return_date' => '2026-12-21'])->assertSessionHasErrors('expected_return_date');
     $this->patch(route('placements.extend', $p), ['expected_return_date' => '2027-03-01'])->assertSessionHas('success');
     $this->patch(route('customers.update', $this->customer), ['name' => 'New name'])->assertSessionHas('success');
@@ -187,24 +207,30 @@ test('customer handover and return use the IT minutes and keep their original pa
     $this->post(route('placements.return', $placement), $this->receipt)->assertSessionHas('success');
     $placement->refresh();
 
-    foreach (['handover', 'return'] as $kind) {
+    expect($placement->documents)->toHaveCount(3);
+    foreach ($placement->documents as $document) {
+        $kind = $document->kind;
         $return = $kind === 'return';
-        $number = $return ? $placement->return_number : $placement->handover_number;
-        $html = view('pdf.customer-handover', compact('placement', 'return', 'number'))->render();
-        expect($html)->toContain('diastikalogo.png', 'MINUTES OF '.strtoupper($kind), $number,
-            'As a FIRST PARTY', 'As a SECOND PARTY', 'Asset Specifications', 'Knowing',
+        $number = $document->number;
+        $html = view('pdf.customer-handover', compact('placement', 'document', 'return', 'number'))->render();
+        expect($html)->toContain('diastikalogo.png', $return ? 'MINUTES OF RETURN' : 'MINUTES OF HANDOVER', $number,
+            'As a FIRST PARTY', 'As a SECOND PARTY', 'Asset Specifications', 'Test Contact',
             'Example', 'Notebook N1', 'SN-1234', '16 GB RAM', 'Power adapter', 'OWNNBIT-011',
-            'Sample Hospital', 'West wing', 'pic@example.com', 'Original PIC')
+            'Sample Hospital', 'West wing', 'pic@example.com')
             ->not->toContain('32 GB RAM', '2027-01-15', 'employment termination');
         $signatures = strstr($html, '<div class="signature-area">');
-        expect($signatures)->toContain('(Test Contact)', $return ? '(Return Officer)' : '(Original PIC)');
+        [$sender, $recipient] = match ($kind) {
+            'return' => ['Logistics Person', 'Return Officer'],
+            'requester' => ['First Sender', 'Original PIC'],
+            'logistics' => ['Second Sender', 'Logistics Person'],
+        };
+        expect($signatures)->toContain("($sender)", "($recipient)")->not->toContain('(Test Contact)', 'Afrizal Rajab', 'Knowing');
+        expect(strpos($signatures, "($sender)"))->toBeLessThan(strpos($signatures, "($recipient)"));
         if ($return) {
             expect($html)->toContain('Good, with charger', $placement->handover_number, '17 December 2026');
-            expect(strpos($signatures, '(Test Contact)'))->toBeLessThan(strpos($signatures, '(Return Officer)'));
         } else {
             expect($html)->toContain('24 Dec 2026', 'Unit and bag', '10 December 2026')
                 ->not->toContain('Return Officer', '15 Jan 2027', 'Good, with charger');
-            expect(strpos($signatures, '(Original PIC)'))->toBeLessThan(strpos($signatures, '(Test Contact)'));
         }
         expect($this->get(route('placements.document', [$placement, $kind]))->assertOk()->getContent())
             ->toMatch('/\/Type\s*\/Pages\b[\s\S]*?\/Count\s+1\b/');
@@ -216,6 +242,7 @@ test('previously issued open-ended placements can still print from their origina
         'purpose' => 'instrument', 'instrument' => 'Lab analyzer', 'expected_return_date' => null,
     ]))->assertSessionHas('success');
     $placement = AssetPlacement::sole();
+    $placement->documents()->delete();
     $placement->handover_snapshot = Arr::only($placement->handover_snapshot, [
         'owner', 'tag', 'serial', 'model', 'customer', 'site', 'address', 'internal_pic', 'issued_by', 'due',
     ]);
@@ -227,6 +254,16 @@ test('previously issued open-ended placements can still print from their origina
     expect($html)->toContain('MINUTES OF HANDOVER', 'Brand / Type', 'Example Notebook N1', 'Instrument support', 'Lab analyzer', 'Open-ended')
         ->not->toContain('NEW-SERIAL', 'New hardware');
     $this->get(route('placements.document', [$placement, 'handover']))->assertDownload('HANDOVER-CUST-2026-0001.pdf');
+    Storage::fake('local');
+    $this->post(route('placements.upload', $placement), ['signed' => UploadedFile::fake()->create('original.pdf', 10, 'application/pdf')])->assertSessionHas('success');
+    $original = $placement->refresh()->signed_path;
+    $this->get(route('placements.show', $placement))->assertOk()->assertSee('Create Both Handovers');
+    $this->post(route('placements.handovers', $placement), $this->participants)->assertSessionHas('success');
+    $this->post(route('placements.handovers', $placement), $this->participants)->assertSessionHasErrors('placement');
+    expect($placement->refresh()->signed_path)->toBe($original)->and($placement->handovers)->toHaveCount(2);
+    $this->get(route('placements.signed', $placement))->assertDownload('Signed-HANDOVER-CUST-2026-0001.pdf');
+    $this->get(route('placements.signed', [$placement, 'requester']))->assertNotFound();
+    $this->get(route('placements.document', [$placement, 'logistics']))->assertDownload();
 });
 
 test('instrument and contract swaps issue linked handovers and failed swaps roll back', function () {
@@ -239,6 +276,8 @@ test('instrument and contract swaps issue linked handovers and failed swaps roll
     $spare = ($this->makeUnit)('SPARE');
     $spare->update(['retired_at' => today()]);
     $swap = $this->receipt + ['replacement_asset_id' => $spare->id];
+    $this->post(route('placements.return', $p), $swap)->assertSessionHasErrors('replacement.requester_it_id');
+    $swap['replacement'] = ['requester_it_id' => $this->secondSender->id] + $this->participants;
     $this->post(route('placements.return', $p), $swap)->assertSessionHasErrors('asset_id');
     expect($p->refresh()->active)->toBeTrue()->and($p->return_number)->toBeNull();
     $spare->update(['retired_at' => null]);
@@ -246,7 +285,9 @@ test('instrument and contract swaps issue linked handovers and failed swaps roll
     $next = AssetPlacement::active()->sole();
     expect($next->asset_id)->toBe($spare->id)->and($next->replaces_id)->toBe($p->id)
         ->and($next->handover_number)->toBe('HANDOVER-CUST/2026/0002')
-        ->and($next->instrument)->toBe('Analyzer');
+        ->and($next->instrument)->toBe('Analyzer')
+        ->and($next->handovers)->toHaveCount(2)
+        ->and($next->handovers->firstWhere('kind', 'requester')->parties['sender']['id'])->toBe($this->secondSender->id);
     $this->payload['purpose'] = 'contract';
     $this->post(route('placements.store'), $this->payload)->assertSessionHasErrors('asset_id');
     $this->payload['placed_at'] = today()->toDateString();
@@ -257,15 +298,42 @@ test('managers can only use their company sites, people and documents', function
     $other = Company::create(['name' => 'Other', 'code' => 'OTH']);
     $person = User::factory()->create(['company_id' => $other->id]);
     $site = Customer::create(['name' => 'Another', 'company_id' => $other->id])->sites()->create(['name' => 'Remote', 'address' => 'City']);
-    foreach (['internal_pic_id' => $person->id, 'customer_site_id' => $site->id] as $field => $id) {
-        $this->post(route('placements.store'), [$field => $id] + $this->payload)->assertSessionHasErrors('customer_site_id');
+    foreach (['internal_pic_id' => $person->id, 'customer_site_id' => $site->id, 'logistics_it_id' => $person->id, 'requester_witness_id' => $person->id] as $field => $id) {
+        $this->post(route('placements.store'), [$field => $id] + $this->payload)->assertSessionHasErrors($field);
     }
     $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
     $p = AssetPlacement::sole();
     $this->actingAs(User::factory()->create(['company_id' => $this->company->id]))->get(route('placements.show', $p))->assertForbidden();
     $person->assignRole('it_admin');
-    $this->actingAs($person)->get(route('placements.document', [$p, 'handover']))->assertNotFound();
+    $this->actingAs($person)->get(route('placements.document', [$p, 'requester']))->assertNotFound();
+    $this->get(route('placements.document', [$p, 'logistics']))->assertNotFound();
+    $this->post(route('placements.handovers', $p), $this->participants)->assertNotFound();
     $this->get(route('placements.signed', $p))->assertNotFound();
     $this->post(route('placements.return', $p), $this->receipt)->assertNotFound();
     $this->get(route('placements.index'))->assertOk()->assertDontSee($p->handover_number);
+});
+
+test('signers require explicit choices and knowing parties are optional per document', function () {
+    $this->post(route('placements.store'), Arr::except($this->payload, array_keys($this->participants)))
+        ->assertSessionHasErrors(array_keys($this->participants));
+    $this->post(route('placements.store'), ['logistics_it_id' => $this->logistics->id] + $this->payload)
+        ->assertSessionHasErrors('logistics_recipient_id');
+    expect(AssetPlacement::count())->toBe(0);
+    $witness = User::factory()->create(['company_id' => $this->company->id, 'is_active' => false, 'name' => 'Selected Witness']);
+    $data = $this->payload + ['requester_witness_id' => $witness->id];
+    $this->post(route('placements.store'), $data)->assertSessionHasErrors('requester_witness_id');
+    $witness->update(['is_active' => true]);
+    $this->post(route('placements.store'), $data)->assertSessionHas('success');
+    $placement = AssetPlacement::sole();
+    $witness->update(['name' => 'Changed Name']);
+    foreach ($placement->handovers as $document) {
+        $html = view('pdf.customer-handover', [
+            'placement' => $placement, 'document' => $document, 'number' => $document->number, 'return' => false,
+        ])->render();
+        expect(str_contains($html, 'Selected Witness'))->toBe($document->kind === 'requester');
+        expect($html)->not->toContain('Changed Name', 'Afrizal Rajab');
+    }
+    $this->post(route('placements.return', $placement), Arr::except($this->receipt, ['return_receiver_id']))
+        ->assertSessionHasErrors('return_receiver_id');
+    expect($placement->refresh()->active)->toBeTrue();
 });

@@ -177,7 +177,7 @@
                         <a class="asset-link" href="{{ route('placements.show', $record) }}">{{ $record->handover_number }}</a>
                         {{ $record->handover_snapshot['customer'] }} / {{ $record->handover_snapshot['site'] }}
                         &middot; {{ $record->placed_at->format('d M Y') }} &ndash; {{ $record->returned_at?->format('d M Y') ?? $record->state }}
-                        <a class="asset-link ml-auto" href="{{ route('placements.document', [$record,'handover']) }}">HANDOVER PDF</a>
+                        <a class="asset-link ml-auto" href="{{ route('placements.show', $record) }}#documents">Handover documents</a>
                     </div>
                 @endforeach
             </details>

@@ -166,7 +166,7 @@
     @php
         $manager = [$it_manager_name ?? 'Afrizal Rajab', $it_manager_position ?? 'IT Manager'];
         $supervisor = [$supervisor_name ?? null, $supervisor_position ?? 'Supervisor'];
-        $witnesses = $isReturn ? [$supervisor, $manager] : [$manager, $supervisor];
+        $witnesses ??= $isReturn ? [$supervisor, $manager] : [$manager, $supervisor];
     @endphp
     <div class="signature-area">
         <table style="width: 100%; border: none; border-collapse: collapse; table-layout: fixed;">
@@ -180,22 +180,24 @@
                     </td>
                 @endforeach
             </tr>
-            <tr>
-                <td colspan="2" style="text-align: center; border: none; padding-top: 10px; padding-bottom: 2px;">
-                    <strong style="text-transform: uppercase; font-size: 11px;">Knowing</strong>
-                </td>
-            </tr>
-            <tr>
-                @foreach($witnesses as [$name, $position])
-                    <td style="width: 50%; text-align: center; vertical-align: top; border: none; padding: 0;">
-                        @if(filled($name))
-                            <div class="sig-space"></div>
-                            <div style="font-weight: bold; text-decoration: underline;">({{ $name }})</div>
-                            <div style="font-size: 10.5px; color: #4b5563;">{{ $position }}</div>
-                        @endif
+            @if($witnesses)
+                <tr>
+                    <td colspan="2" style="text-align: center; border: none; padding-top: 10px; padding-bottom: 2px;">
+                        <strong style="text-transform: uppercase; font-size: 11px;">Knowing</strong>
                     </td>
-                @endforeach
-            </tr>
+                </tr>
+                <tr>
+                    @foreach($witnesses as [$name, $position])
+                        <td style="width: 50%; text-align: center; vertical-align: top; border: none; padding: 0;">
+                            @if(filled($name))
+                                <div class="sig-space"></div>
+                                <div style="font-weight: bold; text-decoration: underline;">({{ $name }})</div>
+                                <div style="font-size: 10.5px; color: #4b5563;">{{ $position }}</div>
+                            @endif
+                        </td>
+                    @endforeach
+                </tr>
+            @endif
         </table>
     </div>
 </body>

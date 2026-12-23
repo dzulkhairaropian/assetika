@@ -103,19 +103,23 @@
                         <input name="site_address" class="placement-input" maxlength="300" value="{{ old('site_address') }}" placeholder="Street, building, floor and city" required>
                     </label>
                 </fieldset>
-                <div class="grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-2 xl:grid-cols-3 dark:border-gray-800">
-                    <label class="placement-field">Customer PIC *
-                        <input class="placement-input" name="customer_pic" value="{{ old('customer_pic') }}" maxlength="100" placeholder="Recipient's full name" required>
+                <div class="grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-2 dark:border-gray-800">
+                    <label class="placement-field">On-site PIC *
+                        <input class="placement-input" name="customer_pic" value="{{ old('customer_pic') }}" maxlength="100" placeholder="Name at the customer site" required>
                     </label>
                     <label class="placement-field">Phone or email *
-                        <input class="placement-input" name="contact" value="{{ old('contact') }}" maxlength="100" placeholder="Recipient's contact" required>
+                        <input class="placement-input" name="contact" value="{{ old('contact') }}" maxlength="100" placeholder="On-site phone or email" required>
                     </label>
-                    <div class="sm:col-span-2 xl:col-span-1">
-                        <x-form.searchable-select name="internal_pic_id" label="Internal PIC" :required="true" :options="$people->toArray()" :selected="old('internal_pic_id')" placeholder="Select employee" />
-                    </div>
                 </div>
+            </section>
+            <section class="placement-panel">
+                <h2 class="flex items-center gap-2 font-semibold"><i data-lucide="users" class="size-4 text-brand-500"></i>Handover participants</h2>
+                <p class="ui-muted">Select both parties for each PDF. The on-site PIC is a contact only.</p>
+                @foreach(array_keys(App\Models\PlacementDocument::HANDOVERS) as $kind)
+                    @include('pages.placements.participants', ['kind' => $kind])
+                @endforeach
                 @if($people->isEmpty())
-                    <p class="text-xs text-amber-800 dark:text-amber-300">This company has no internal PIC. Add an employee to {{ $company->name }} before creating a placement.</p>
+                    <p class="text-xs text-amber-800 dark:text-amber-300">No active employees found for {{ $company->name }}.</p>
                 @endif
             </section>
             <section class="placement-panel">
@@ -150,9 +154,9 @@
         </div>
         <section class="placement-panel lg:col-start-2 lg:row-start-2">
             <h2 class="flex items-center gap-2 font-semibold"><i data-lucide="file-signature" class="size-4 text-brand-500"></i>Handover</h2>
-            <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">Saving reserves the unit for this customer and creates a numbered PDF. Download it for both parties to sign, then upload the signed copy.</p>
+            <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">Saving reserves this unit and creates two numbered PDFs. Upload the requester and logistics copies separately after signing.</p>
             <div class="flex flex-col gap-2">
-                <button class="placement-primary" @disabled($people->isEmpty())><i data-lucide="file-check" class="size-4"></i>Place &amp; Create Handover</button>
+                <button class="placement-primary" @disabled($people->isEmpty())><i data-lucide="file-check" class="size-4"></i>Place &amp; Create Handovers</button>
                 <a class="placement-action" href="{{ route('placements.index') }}">Cancel</a>
             </div>
         </section>

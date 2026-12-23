@@ -8,4 +8,6 @@ Reservation can leave a gap if a later save fails outside the transaction. Gaps 
 
 GA handover numbers are stored on assignments. Existing GA assignments retain their historical `BAST-GA` identifier, while new assignments receive `HANDOVER-GA`.
 
+Customer placements keep one reference in the format `HANDOVER-CUST/YYYY/NNNN`. The two documents append `-REQ` for the requester and `-LOG` for logistics. Each stores its own selected participants and signed copy. Issuing the pair on an active legacy placement preserves the original unsuffixed document and its signed copy. Returns retain their separate `RETURN-CUST/YYYY/NNNN` sequence.
+
 IT handover and return numbers are stored on `asset_checkouts`. The migration freezes existing PDF numbers using each record's current year, ID order, and current company code. New checkouts receive `HANDOVER-IT/YYYY/NNN`; a return receives `RETURN-IT/YYYY/NNN` when `checked_in_at` is set. PDF downloads read those stored values. An incomplete historical checkout with no checkout date gets a distinct `No.LEGACY-ID` number so the unique index can be applied without inventing a dated sequence.

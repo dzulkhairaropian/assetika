@@ -34,8 +34,14 @@
                 </dd>
                 <dt>Owner</dt><dd>{{ $record['owner'] }}</dd>
                 <dt>Site address</dt><dd>{{ $placement->site->address }}</dd>
-                <dt>Customer PIC</dt><dd>{{ $placement->customer_pic }} &middot; {{ $placement->contact }}</dd>
-                <dt>Internal PIC</dt><dd>{{ $placement->internalPic->name }}</dd>
+                <dt>On-site PIC</dt><dd>{{ $placement->customer_pic }} &middot; {{ $placement->contact }}</dd>
+                @if($placement->handovers->isEmpty())
+                    <dt>Internal PIC</dt><dd>{{ $record['internal_pic'] }}</dd>
+                @else
+                    @foreach($placement->handovers->sortByDesc('kind') as $handover)
+                        <dt>{{ ucfirst($handover->kind) }}</dt><dd>{{ $handover->parties['receiver']['name'] }}</dd>
+                    @endforeach
+                @endif
                 <dt>Purpose</dt><dd>{{ App\Models\AssetPlacement::PURPOSES[$placement->purpose] }}</dd>
                 @if($placement->instrument)<dt>Instrument</dt><dd>{{ $placement->instrument }}</dd>@endif
                 <dt>Placed</dt><dd>{{ $placement->placed_at->format('d M Y') }} by {{ $record['issued_by'] }}</dd>
@@ -64,35 +70,15 @@
                 </details>
             @endif
         </section>
-        <section id="documents" class="placement-panel scroll-mt-24 lg:col-span-2">
-            <h2 class="font-semibold">Handover &amp; documents</h2>
-            @unless($placement->signed_path)
-                <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">Download the handover PDF and have both parties sign it. Upload the signed copy below.</p>
-            @endunless
-            <div class="flex flex-col items-start gap-2">
-                <a class="placement-primary" href="{{ route('placements.document', [$placement, 'handover']) }}"><i data-lucide="download" class="size-4"></i>{{ $placement->handover_number }} &middot; PDF</a>
-                @if($placement->return_number)
-                    <a class="placement-action" href="{{ route('placements.document', [$placement, 'return']) }}"><i data-lucide="download" class="size-4"></i>{{ $placement->return_number }} &middot; PDF</a>
-                @endif
-                @if($placement->signed_path)
-                    <a class="placement-link" href="{{ route('placements.signed', $placement) }}">Download signed handover</a>
-                @else
-                    <form method="POST" enctype="multipart/form-data" class="mt-2 w-full space-y-3" action="{{ route('placements.upload', $placement) }}">
-                        @csrf
-                        <label class="placement-field">Signed handover &middot; PDF, JPG or PNG up to 5 MB
-                            <input class="placement-input file:mr-2 file:font-semibold file:text-brand-600 dark:file:text-brand-300" type="file" name="signed" accept=".pdf,.jpg,.jpeg,.png" required>
-                        </label>
-                        <button class="placement-action">Upload Signed Copy</button>
-                    </form>
-                @endif
-            </div>
-        </section>
+        @include('pages.placements.documents')
     </div>
     @if($placement->active)
-        <details id="placement-return" x-ref="receipt" class="placement-panel" @if($errors->hasAny(['returned_at','return_condition','replacement_asset_id'])) open @endif>
+        <details id="placement-return" x-ref="receipt" class="placement-panel" @if($errors->hasAny(['returned_at','return_condition','replacement_asset_id','return_*','replacement.*'])) open @endif>
             <summary class="cursor-pointer font-semibold">Return or replace asset</summary>
             <form method="POST" action="{{ route('placements.return', $placement) }}" class="grid gap-4 md:grid-cols-2"
-                onsubmit="return confirm('Record the return and close this placement? A selected replacement will receive a new handover.')">
+                x-data="{ swapping: @js(filled(old('replacement_asset_id'))) }"
+                @select-changed="if ($event.detail.name === 'replacement_asset_id') swapping = !!$event.detail.id"
+                onsubmit="return confirm('Record the return and close this placement? A replacement will receive two new handovers.')">
                 @csrf
                 <label class="placement-field">Return date *
                     <input type="date" class="placement-input" name="returned_at" min="{{ $placement->placed_at->toDateString() }}" max="{{ $today }}" value="{{ old('returned_at', $today) }}" required>
@@ -101,6 +87,16 @@
                 <label class="placement-field md:col-span-2">Condition and accessories received *
                     <input class="placement-input" name="return_condition" value="{{ old('return_condition') }}" maxlength="300" required>
                 </label>
+                <div class="min-w-0 md:col-span-2">
+                    @include('pages.placements.participants', ['kind' => 'return'])
+                </div>
+                <fieldset x-cloak x-show="swapping" :disabled="!swapping" class="min-w-0 space-y-4 md:col-span-2">
+                    <legend class="font-semibold">Replacement handovers</legend>
+                    <p class="ui-muted">Choose the participants again for the replacement asset.</p>
+                    @foreach(array_keys(App\Models\PlacementDocument::HANDOVERS) as $kind)
+                        @include('pages.placements.participants', ['kind' => $kind, 'forReplacement' => true])
+                    @endforeach
+                </fieldset>
                 <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
                     <p class="text-xs">The asset keeps its current condition. Mark damage or start maintenance in Asset Details before returning a faulty unit.</p>
                     <button class="placement-primary">Record Return</button>

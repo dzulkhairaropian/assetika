@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\AssetPlacement;
 use App\Models\Customer;
 use App\Models\CustomerSite;
+use App\Models\PlacementDocument;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -57,6 +58,62 @@ class PlacementService
         return $site;
     }
 
+    private function parties(int $companyId, string $kind, array $data): array
+    {
+        $fields = PlacementDocument::FIELDS[$kind];
+        $ids = Arr::only($data, array_values($fields));
+        $people = User::where('company_id', $companyId)->where('is_active', true)
+            ->with(['department', 'position'])->whereKey(array_filter(array_values($ids)))->get()->keyBy('id');
+        $parties = [];
+        foreach ($fields as $role => $field) {
+            $id = $ids[$field] ?? null;
+            if ($role === 'witness' && ! $id) {
+                continue;
+            }
+            $person = $people->get($id);
+            if (! $person) {
+                throw ValidationException::withMessages([$field => 'Choose an active employee of the asset company.']);
+            }
+            if (in_array($person->id, array_column($parties, 'id'), true)) {
+                throw ValidationException::withMessages([$field => 'Each signer on the same document must be a different person.']);
+            }
+
+            $parties[$role] = [
+                'id' => $person->id,
+                'name' => $person->name,
+                'position' => $person->position?->name,
+                'department' => $person->department?->name,
+            ];
+        }
+
+        return $parties;
+    }
+
+    private function issueHandovers(AssetPlacement $placement, array $data, array $requester): void
+    {
+        foreach (PlacementDocument::HANDOVERS as $kind => $suffix) {
+            $placement->documents()->create([
+                'kind' => $kind,
+                'number' => $placement->handover_number.'-'.$suffix,
+                'parties' => $kind === 'requester' ? $requester : $this->parties($placement->company_id, $kind, $data),
+                'created_by' => auth()->id(),
+            ]);
+        }
+    }
+
+    public function addHandovers(AssetPlacement $placement, array $data): void
+    {
+        DB::transaction(function () use ($placement, $data) {
+            $current = $this->lockActive($placement);
+            if ($current->handovers()->exists()) {
+                throw ValidationException::withMessages(['placement' => 'These handovers have already been issued.']);
+            }
+            $requester = $this->parties($current->company_id, 'requester', $data);
+            $this->issueHandovers($current, $data, $requester);
+            $current->update(['internal_pic_id' => $requester['receiver']['id']]);
+        });
+    }
+
     private function open(array $data, ?AssetPlacement $previous = null): AssetPlacement
     {
         $asset = Asset::lockForUpdate()->findOrFail($data['asset_id']);
@@ -67,13 +124,15 @@ class PlacementService
 
         $company = $asset->department->company;
         $site = $this->resolveSite($data, $company->id);
-        $pic = User::where('company_id', $company->id)->find($data['internal_pic_id']);
-        if (! $site || ! $pic) {
-            throw ValidationException::withMessages(['customer_site_id' => 'The site and internal contact must belong to the asset company.']);
+        if (! $site) {
+            throw ValidationException::withMessages(['customer_site_id' => 'The site must belong to the asset company.']);
         }
 
-        return AssetPlacement::create([
-            ...Arr::except($data, ['destination', 'customer_id', 'customer_name', 'site_name', 'site_address']),
+        $requester = $this->parties($company->id, 'requester', $data);
+        $pic = $requester['receiver'];
+        $placement = AssetPlacement::create([
+            ...Arr::only($data, ['asset_id', 'internal_pic_id', 'customer_pic', 'contact', 'purpose', 'instrument',
+                'placed_at', 'expected_return_date', 'notes']),
             'customer_site_id' => $site->id,
             'active' => true,
             'company_id' => $company->id,
@@ -82,6 +141,7 @@ class PlacementService
             'handover_number' => $this->number('handover', $data['placed_at']),
             // Keep the issued document stable after edits to master data or an extension.
             'handover_snapshot' => [
+                'split_handovers' => true,
                 'owner' => $company->name,
                 'tag' => $asset->asset_tag,
                 'serial' => $asset->serial_number,
@@ -94,13 +154,14 @@ class PlacementService
                 'customer' => $site->customer->name,
                 'site' => $site->name,
                 'address' => $site->address,
-                'internal_pic' => $pic->name,
-                'internal_position' => $pic->position?->name,
-                'internal_department' => $pic->department?->name,
+                'internal_pic' => $pic['name'],
                 'issued_by' => auth()->user()->name,
                 'due' => $data['expected_return_date'] ?? null,
             ],
         ]);
+        $this->issueHandovers($placement, $data, $requester);
+
+        return $placement;
     }
 
     public function extend(AssetPlacement $placement, string $date): void
@@ -134,13 +195,21 @@ class PlacementService
                 throw ValidationException::withMessages(['replacement_asset_id' => 'Select a different unit.']);
             }
 
+            $parties = $this->parties($current->company_id, 'return', $data);
             $current->update([
                 'active' => null,
                 'returned_at' => $data['returned_at'],
                 'returned_by' => auth()->id(),
-                'received_by' => auth()->user()->name,
+                'received_by' => $parties['receiver']['name'],
                 'return_number' => $this->number('return', $data['returned_at']),
                 'return_condition' => $data['return_condition'],
+            ]);
+
+            $current->documents()->create([
+                'kind' => 'return',
+                'number' => $current->return_number,
+                'parties' => $parties,
+                'created_by' => auth()->id(),
             ]);
 
             if (! $swap) {
@@ -153,7 +222,8 @@ class PlacementService
             }
 
             return $this->open([
-                ...$current->only(['customer_site_id', 'internal_pic_id', 'customer_pic', 'contact', 'purpose', 'instrument']),
+                ...$current->only(['customer_site_id', 'customer_pic', 'contact', 'purpose', 'instrument']),
+                ...$data['replacement'],
                 'asset_id' => $swap,
                 'placed_at' => $data['returned_at'],
                 'expected_return_date' => $due,

@@ -4,7 +4,7 @@
 <div class="space-y-4">
     <x-common.page-breadcrumb pageTitle="New Placement" :items="[['label' => 'Customer Placements', 'url' => route('placements.index')]]" />
     <div class="-mt-3 flex flex-wrap items-center justify-between gap-2">
-        <p class="text-xs text-gray-600 dark:text-gray-400">Select an available asset, enter the customer and site, then issue the handover.</p>
+        <p class="text-xs text-gray-600 dark:text-gray-400">Select an available asset, enter the site contact, then choose the requester and logistics handover participants.</p>
         <a class="placement-link inline-flex items-center gap-1.5" href="{{ route('placements.index') }}">
             <i data-lucide="arrow-left" class="size-3.5"></i>Back to Placements
         </a>

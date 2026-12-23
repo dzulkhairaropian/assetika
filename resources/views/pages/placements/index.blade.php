@@ -72,7 +72,11 @@
                         </td>
                         <td class="lg:px-4 lg:py-3">
                             <span class="font-medium">{{ $p->customer_pic }}</span>
-                            <div class="mt-1 text-gray-500 dark:text-gray-400">Internal &middot; {{ $p->internalPic->name }}</div>
+                            @forelse($p->handovers->sortByDesc('kind') as $doc)
+                                <div class="mt-1 text-gray-500 dark:text-gray-400">{{ ucfirst($doc->kind) }} &middot; {{ $doc->parties['receiver']['name'] }}</div>
+                            @empty
+                                <div class="mt-1 text-gray-500 dark:text-gray-400">Internal &middot; {{ $p->handover_snapshot['internal_pic'] }}</div>
+                            @endforelse
                         </td>
                         <td class="tabular-nums lg:px-4 lg:py-3">
                             {{ $p->placed_at->format('d M Y') }}
@@ -96,16 +100,20 @@
                             @endif
                         </td>
                         <td class="lg:px-4 lg:py-3">
-                            <a class="placement-link inline-flex items-center gap-1" href="{{ route('placements.document', [$p, 'handover']) }}" title="Download handover PDF">
-                                <i data-lucide="download" class="size-3.5 shrink-0"></i>{{ $p->handover_number }}
-                            </a>
-                            <div class="mt-1">
-                                @if($p->signed_path)
-                                    <a class="font-medium text-emerald-700 hover:underline dark:text-emerald-400" href="{{ route('placements.signed', $p) }}">Signed copy</a>
+                            @forelse($p->handovers->sortByDesc('kind') as $doc)
+                                <a class="placement-link flex min-h-7 items-center gap-1" href="{{ route('placements.document', [$p, $doc->kind]) }}" title="{{ $doc->number }}">
+                                    <i data-lucide="download" class="size-3.5 shrink-0"></i>{{ ucfirst($doc->kind) }} PDF
+                                </a>
+                            @empty
+                                <a class="placement-link" href="{{ route('placements.document', [$p, 'handover']) }}">{{ $p->handover_number }}</a>
+                            @endforelse
+                            <a class="block text-gray-600 hover:underline dark:text-gray-400" href="{{ route('placements.show', $p) }}#documents">
+                                @if($p->handovers->isNotEmpty())
+                                    {{ $p->handover_number }} &middot; {{ $p->handovers->whereNotNull('signed_path')->count() }}/2 signed
                                 @else
-                                    <a class="text-gray-600 hover:underline dark:text-gray-400" href="{{ route('placements.show', $p) }}#documents">Upload signed copy</a>
+                                    {{ $p->signed_path ? 'Signed copy' : 'Upload signed copy' }}
                                 @endif
-                            </div>
+                            </a>
                         </td>
                         <td class="col-span-2 text-right lg:px-4 lg:py-3">
                             <a class="placement-link inline-flex min-h-9 items-center gap-1" href="{{ route('placements.show', $p) }}" aria-label="Details for {{ $p->handover_number }}">Details <i data-lucide="chevron-right" class="size-3.5"></i></a>

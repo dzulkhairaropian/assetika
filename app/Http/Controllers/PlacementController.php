@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Department;
+use App\Models\PlacementDocument;
 use App\Models\User;
 use App\Services\PlacementService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -25,12 +26,17 @@ class PlacementController extends Controller
         $tab = $request->string('tab', 'all')->toString();
         $query = AssetPlacement::query()
             ->when($request->filled('purpose'), fn ($q) => $q->where('purpose', $request->string('purpose')->toString()))
-            ->when($request->boolean('unsigned'), fn ($q) => $q->whereNull('signed_path'))
+            ->when($request->boolean('unsigned'), fn ($q) => $q->where(function ($q) {
+                $q->whereHas('handovers', fn ($doc) => $doc->whereNull('signed_path'))
+                    ->orWhere(fn ($legacy) => $legacy->whereDoesntHave('handovers')->whereNull('signed_path'));
+            }))
             ->when($request->filled('asset_id'), fn ($q) => $q->where('asset_id', $request->integer('asset_id')))
             ->when($request->filled('site_id'), fn ($q) => $q->where('customer_site_id', $request->integer('site_id')));
         if ($request->filled('search')) {
             $like = '%'.$request->string('search').'%';
             $query->where(fn ($q) => $q->where('handover_number', 'like', $like)
+                ->orWhereHas('documents', fn ($doc) => $doc->where('number', 'like', $like)
+                    ->orWhere('parties->receiver->name', 'like', $like)->orWhere('parties->sender->name', 'like', $like))
                 ->orWhere('customer_pic', 'like', $like)
                 ->orWhere('return_number', 'like', $like)
                 ->orWhereHas('asset', fn ($a) => $a->where('asset_tag', 'like', $like)
@@ -44,10 +50,29 @@ class PlacementController extends Controller
             $counts[$key] = (clone $query)->forTab($key)->count();
         }
         $size = $request->integer('per_page', 25);
-        $placements = $query->forTab($tab)->with(['asset', 'site.customer', 'internalPic'])
+        $placements = $query->forTab($tab)->with(['asset', 'site.customer', 'internalPic', 'handovers'])
             ->latest('placed_at')->latest('id')->paginate(in_array($size, [10, 25, 50, 100]) ? $size : 25)->withQueryString();
 
         return view('pages.placements.index', compact('placements', 'tab', 'tabs', 'counts'));
+    }
+
+    private function participantRules(array $kinds, string $prefix = ''): array
+    {
+        $rules = [];
+        foreach ($kinds as $kind) {
+            foreach (PlacementDocument::FIELDS[$kind] as $role => $field) {
+                $rules[$prefix.$field] = $role === 'witness' ? 'nullable|integer|min:1' : 'required|integer|min:1';
+            }
+        }
+
+        return $rules;
+    }
+
+    private function people(int $company)
+    {
+        return User::where('company_id', $company)->where('is_active', true)->orderBy('name')
+            ->get(['id', 'name', 'email'])
+            ->map(fn ($person) => ['id' => $person->id, 'text' => $person->name.' · '.$person->email]);
     }
 
     private function options(int $company)
@@ -81,7 +106,7 @@ class PlacementController extends Controller
         $company = $asset->department->company;
         $customers = Customer::where('company_id', $company->id)->orderBy('name')
             ->with(['sites' => fn ($q) => $q->orderBy('name')])->get();
-        $people = User::where('company_id', $company->id)->orderBy('name')->get(['id', 'name as text']);
+        $people = $this->people($company->id);
 
         return view('pages.placements.create', compact('asset', 'customers', 'people', 'company'));
     }
@@ -96,7 +121,7 @@ class PlacementController extends Controller
             'customer_name' => 'exclude_unless:destination,customer|required|string|max:150',
             'site_name' => 'exclude_unless:destination,site,customer|required|string|max:150',
             'site_address' => 'exclude_unless:destination,site,customer|required|string|max:300',
-            'internal_pic_id' => 'required|integer',
+            ...$this->participantRules(array_keys(PlacementDocument::HANDOVERS)),
             'customer_pic' => 'required|string|max:100',
             'contact' => 'required|string|max:100',
             'purpose' => ['required', Rule::in(array_keys(AssetPlacement::PURPOSES))],
@@ -106,14 +131,25 @@ class PlacementController extends Controller
             'notes' => 'nullable|string|max:500',
         ]);
 
-        return to_route('placements.show', $service->place($data))->with('success', 'Placement recorded. Download the handover for both parties to sign.');
+        return to_route('placements.show', $service->place($data))->with('success', 'Placement recorded. Download the requester and logistics handovers separately.');
     }
 
     public function show(AssetPlacement $placement)
     {
         $assets = $placement->active ? $this->options($placement->company_id) : collect();
 
-        return view('pages.placements.show', compact('placement', 'assets'));
+        $people = $placement->active ? $this->people($placement->company_id) : collect();
+        $placement->load('handovers');
+
+        return view('pages.placements.show', compact('placement', 'assets', 'people'));
+    }
+
+    public function addHandovers(Request $request, AssetPlacement $placement, PlacementService $service)
+    {
+        $data = $request->validate($this->participantRules(array_keys(PlacementDocument::HANDOVERS)));
+        $service->addHandovers($placement, $data);
+
+        return back()->with('success', 'Both handovers are ready. The original document is still available.');
     }
 
     public function extend(Request $request, AssetPlacement $placement, PlacementService $service)
@@ -129,30 +165,53 @@ class PlacementController extends Controller
         $data = $request->validate([
             'returned_at' => 'required|date_format:Y-m-d|before_or_equal:today|after_or_equal:'.$placement->placed_at->toDateString(),
             'return_condition' => 'required|string|max:300',
-            'replacement_asset_id' => 'nullable|integer',
+            'replacement_asset_id' => 'nullable|integer|min:1',
+            ...$this->participantRules(['return']),
+            ...($request->filled('replacement_asset_id')
+                ? $this->participantRules(array_keys(PlacementDocument::HANDOVERS), 'replacement.')
+                : []),
         ]);
         $result = $service->close($placement, $data);
 
         return to_route('placements.show', $result)->with('success', $result->active
-            ? 'Original unit returned. A new handover is ready for the replacement unit.'
+            ? 'Original unit returned. Both handovers are ready for the replacement unit.'
             : 'Return recorded. The return document is ready.');
     }
 
     public function document(AssetPlacement $placement, string $kind)
     {
         $return = $kind === 'return';
-        $number = $return ? $placement->return_number : $placement->handover_number;
+        if ($kind === 'handover') {
+            abort_unless($placement->hasOriginalHandover(), 404);
+            $document = null;
+            $number = $placement->handover_number;
+        } else {
+            $document = $placement->documents()->where('kind', $kind)->first();
+            $number = $return ? $placement->return_number : $document?->number;
+        }
         abort_unless($number, 404);
 
-        return Pdf::loadView('pdf.customer-handover', compact('placement', 'return', 'number'))
+        return Pdf::loadView('pdf.customer-handover', compact('placement', 'document', 'return', 'number'))
             ->setPaper('a4')->download(str_replace('/', '-', $number).'.pdf');
     }
 
-    public function upload(Request $request, AssetPlacement $placement)
+    private function signingTarget(AssetPlacement $placement, string $kind): AssetPlacement|PlacementDocument
+    {
+        if ($kind === 'handover') {
+            abort_unless($placement->hasOriginalHandover(), 404);
+
+            return $placement;
+        }
+
+        return $placement->handovers()->where('kind', $kind)->firstOrFail();
+    }
+
+    public function upload(Request $request, AssetPlacement $placement, string $kind = 'handover')
     {
         $request->validate(['signed' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120']);
-        DB::transaction(function () use ($request, $placement) {
-            $current = AssetPlacement::lockForUpdate()->findOrFail($placement->id);
+        DB::transaction(function () use ($request, $placement, $kind) {
+            $locked = AssetPlacement::lockForUpdate()->findOrFail($placement->id);
+            $current = $this->signingTarget($locked, $kind);
             if ($current->signed_path) {
                 throw ValidationException::withMessages(['signed' => 'A signed handover is already on file.']);
             }
@@ -166,11 +225,14 @@ class PlacementController extends Controller
         return back()->with('success', 'Signed handover saved.');
     }
 
-    public function signed(AssetPlacement $placement)
+    public function signed(AssetPlacement $placement, string $kind = 'handover')
     {
-        abort_unless($placement->signed_path && Storage::disk('local')->exists($placement->signed_path), 404);
+        $target = $this->signingTarget($placement, $kind);
+        $path = $target->signed_path;
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        $number = $target instanceof PlacementDocument ? $target->number : $target->handover_number;
 
-        return Storage::disk('local')->download($placement->signed_path,
-            'Signed-'.str_replace('/', '-', $placement->handover_number).'.'.pathinfo($placement->signed_path, PATHINFO_EXTENSION));
+        return Storage::disk('local')->download($path,
+            'Signed-'.str_replace('/', '-', $number).'.'.pathinfo($path, PATHINFO_EXTENSION));
     }
 }

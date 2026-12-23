@@ -48,6 +48,21 @@ class AssetPlacement extends Model
         return $this->belongsTo(User::class, 'internal_pic_id');
     }
 
+    public function documents()
+    {
+        return $this->hasMany(PlacementDocument::class);
+    }
+
+    public function handovers()
+    {
+        return $this->documents()->whereIn('kind', array_keys(PlacementDocument::HANDOVERS));
+    }
+
+    public function hasOriginalHandover(): bool
+    {
+        return ! ($this->handover_snapshot['split_handovers'] ?? false);
+    }
+
     public function previousPlacement()
     {
         return $this->belongsTo(self::class, 'replaces_id');
