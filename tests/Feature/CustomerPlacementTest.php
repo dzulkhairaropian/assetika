@@ -347,6 +347,27 @@ test('signers require explicit choices and knowing parties are optional per docu
     expect($placement->refresh()->active)->toBeTrue();
 });
 
+test('on-site name and contact are independently optional on create and edit', function () {
+    $data = Arr::except($this->payload, ['customer_pic', 'contact']);
+    $this->get(route('placements.create', ['asset_id' => $this->asset->id]))->assertOk()
+        ->assertDontSee('On-site PIC *')->assertDontSee('Phone or email *');
+    $this->post(route('placements.store'), $data)->assertSessionHas('success');
+    $p = AssetPlacement::sole();
+    expect($p->customer_pic)->toBeNull()->and($p->contact)->toBeNull();
+    $this->get(route('placements.show', $p))->assertOk()->assertSee('<dt>On-site PIC</dt><dd>—</dd>', false);
+    $this->get(route('placements.document', [$p, 'requester']))->assertDownload();
+
+    $edit = Arr::except($data, 'asset_id');
+    foreach ([['Site manager', ''], ['', 'lab@example.com'], ['', '']] as [$name, $contact]) {
+        $this->put(route('placements.update', $p), $edit + ['customer_pic' => $name, 'contact' => $contact])
+            ->assertSessionHas('success');
+        expect($p->refresh()->customer_pic)->toBe($name ?: null)->and($p->contact)->toBe($contact ?: null);
+        $this->get(route('placements.index'))->assertOk()->assertSee($name ?: ($contact ?: '—'));
+    }
+    $this->put(route('placements.update', $p), $edit + ['customer_pic' => str_repeat('a', 101), 'contact' => str_repeat('b', 101)])
+        ->assertSessionHasErrors(['customer_pic', 'contact']);
+});
+
 test('active placements can be edited from row actions without reissuing the handovers', function () {
     $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
     $p = AssetPlacement::sole();

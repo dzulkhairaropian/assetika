@@ -71,7 +71,7 @@
                             <div class="mt-1 text-gray-500 dark:text-gray-400">{{ $p->site->name }}</div>
                         </td>
                         <td class="lg:px-4 lg:py-3">
-                            <span class="font-medium">{{ $p->customer_pic }}</span>
+                            <span class="font-medium">{{ $p->customer_pic ?? $p->contact ?? '—' }}</span>
                             @forelse($p->handovers->sortByDesc('kind') as $doc)
                                 <div class="mt-1 text-gray-500 dark:text-gray-400">{{ ucfirst($doc->kind) }} &middot; {{ $doc->parties['receiver']['name'] }}</div>
                             @empty

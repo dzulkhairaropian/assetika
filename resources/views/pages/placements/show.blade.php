@@ -39,7 +39,7 @@
                 </dd>
                 <dt>Owner</dt><dd>{{ $record['owner'] }}</dd>
                 <dt>Site address</dt><dd>{{ $placement->site->address }}</dd>
-                <dt>On-site PIC</dt><dd>{{ $placement->customer_pic }} &middot; {{ $placement->contact }}</dd>
+                <dt>On-site PIC</dt><dd>{{ implode(' · ', array_filter([$placement->customer_pic, $placement->contact], 'filled')) ?: '—' }}</dd>
                 @if($placement->handovers->isEmpty())
                     <dt>Internal PIC</dt><dd>{{ $record['internal_pic'] }}</dd>
                 @else

@@ -104,11 +104,11 @@
                 </label>
             </fieldset>
             <div class="grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-2 dark:border-gray-800">
-                <label class="placement-field">On-site PIC *
-                    <input class="placement-input" name="customer_pic" value="{{ old('customer_pic', $placement?->customer_pic) }}" maxlength="100" placeholder="Name at the customer site" required>
+                <label class="placement-field">On-site PIC
+                    <input class="placement-input" name="customer_pic" value="{{ old('customer_pic', $placement?->customer_pic) }}" maxlength="100" placeholder="Name at the customer site">
                 </label>
-                <label class="placement-field">Phone or email *
-                    <input class="placement-input" name="contact" value="{{ old('contact', $placement?->contact) }}" maxlength="100" placeholder="On-site phone or email" required>
+                <label class="placement-field">Phone or email
+                    <input class="placement-input" name="contact" value="{{ old('contact', $placement?->contact) }}" maxlength="100" placeholder="On-site phone or email">
                 </label>
             </div>
         </section>

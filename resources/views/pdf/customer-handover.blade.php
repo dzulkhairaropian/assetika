@@ -48,7 +48,7 @@
             }
         }
         $customer = [
-            'name' => $placement->customer_pic,
+            'name' => $placement->customer_pic ?? '________________',
             'details' => [
                 'Customer' => $record['customer'],
                 'Contact' => $placement->contact,
