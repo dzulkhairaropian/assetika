@@ -55,7 +55,7 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                     @forelse($requests as $r)
-                        <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
+                        <tr>
                             @if($isStaff)
                                 <td class="asset-identity font-medium text-gray-900 dark:text-white/90 dark:text-white">{{ $r->user?->name ?? 'Unknown User' }}</td>
                             @endif

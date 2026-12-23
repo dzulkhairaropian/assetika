@@ -61,7 +61,7 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                             @forelse($categories as $cat)
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
+                                <tr>
                                     <td class="asset-identity font-medium text-gray-900 dark:text-white/90 dark:text-white">
                                         {{ $cat->name }}
                                     </td>
@@ -107,7 +107,7 @@
                                     $conOut = $con->quantity <= 0;
                                     $conLow = !$conOut && $con->quantity <= ($con->low_threshold ?? 5);
                                 @endphp
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
+                                <tr>
                                     <td class="asset-identity font-medium text-gray-900 dark:text-white/90">
                                         <div class="flex flex-col">
                                             <span class="font-medium text-gray-900 dark:text-white">{{ $con->product?->name ?? 'Consumable' }}</span>
@@ -173,7 +173,7 @@
                                 @php
                                     $licAvail = max(0, $lic->seats - $lic->active_seats_count);
                                 @endphp
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
+                                <tr>
                                     <td class="asset-identity font-medium text-gray-900 dark:text-white/90">
                                         <div class="flex flex-col">
                                             <span class="font-medium text-gray-900 dark:text-white">{{ $lic->name }}</span>

@@ -81,7 +81,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @forelse($brands as $brand)
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition" :aria-selected="selectedItems.includes({{ $brand->id }})">
+                            <tr :aria-selected="selectedItems.includes({{ $brand->id }})">
                                 <td class="asset-pick text-center"><input type="checkbox" value="{{ $brand->id }}" class="row-checkbox asset-select" :checked="selectedItems.includes({{ $brand->id }})" @click="toggleItem({{ $brand->id }})" aria-label="Select record {{ $brand->id }}"></td>
                                 <td class="asset-identity font-medium text-gray-900 dark:text-white/90">
                                     <span class="font-mono font-semibold text-gray-900 dark:text-white">{{ $brand->code }}</span>

@@ -37,7 +37,7 @@
         <p class="ui-muted absolute inset-0 m-auto h-fit text-center" hidden>{{ $empty }}</p>
     </div>
     <div class="h-44 overflow-auto" data-values hidden>
-        <table class="w-full text-right text-sm tabular-nums [&_:first-child]:text-left [&_th]:font-medium [&_:is(td,th)]:p-2">
+        <table class="ui-table w-full text-right text-sm tabular-nums [&_:first-child]:text-left [&_th]:font-medium [&_:is(td,th)]:p-2">
             <caption class="sr-only">{{ $title }} data</caption>
             <thead class="sticky top-0 bg-gray-50 dark:bg-gray-800"></thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>

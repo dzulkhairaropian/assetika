@@ -44,7 +44,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @forelse($subcategories as $sub)
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
+                            <tr>
                                 <td class="asset-identity font-medium text-gray-900 dark:text-white/90 dark:text-white">
                                     {{ $sub->name }}
                                 </td>

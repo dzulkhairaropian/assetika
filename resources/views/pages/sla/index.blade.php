@@ -35,7 +35,7 @@
                             @php
                                 $policy = $policies[$priority->id] ?? null;
                             @endphp
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02]">
+                            <tr>
                                 <td class="asset-identity font-medium text-gray-900 dark:text-white/90 sm:px-6">
                                     <input type="hidden" name="policies[{{ $index }}][priority_id]" value="{{ $priority->id }}">
                                     {{ $priority->name }}

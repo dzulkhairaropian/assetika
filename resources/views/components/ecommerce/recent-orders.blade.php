@@ -83,7 +83,7 @@
     </div>
 
     <div class="max-w-full overflow-x-auto custom-scrollbar">
-        <table class="min-w-full">
+        <table class="ui-table min-w-full">
             <thead>
                 <tr class="border-t border-gray-100 dark:border-gray-800">
                     <th class="py-3 text-left">

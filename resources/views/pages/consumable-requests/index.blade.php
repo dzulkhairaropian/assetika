@@ -72,7 +72,7 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-white/[0.05]">
                     @forelse($requests as $req)
-                        <tr class="border-b border-gray-100 dark:border-white/[0.05] hover:bg-gray-50/50 dark:hover:bg-white/[0.02]">
+                        <tr class="border-b border-gray-100 dark:border-white/[0.05]">
                             <td class="asset-identity font-medium text-gray-900 dark:text-white/90 font-mono font-semibold text-brand-600 dark:text-brand-400">
                                 {{ $req->request_number }}
                             </td>

@@ -71,7 +71,7 @@
     </div>
 
     <div class="max-w-full overflow-x-auto custom-scrollbar">
-        <table class="min-w-full">
+        <table class="ui-table min-w-full">
             <!-- table header start -->
             <thead>
                 <tr class="border-gray-100 border-y dark:border-gray-800">

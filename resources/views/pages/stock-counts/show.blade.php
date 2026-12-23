@@ -93,7 +93,7 @@
                             };
                         @endphp
                         <tbody class="border-b border-gray-100 dark:border-gray-800" @if(! $closed) x-data="{ open: @js($retry) }" @endif>
-                            <tr class="hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+                            <tr>
                                 <td class="asset-identity font-medium text-gray-900 dark:text-white/90 min-w-44 max-w-xs break-words">
                                     @if($asset && ! $asset->trashed())
                                         <a class="font-mono font-semibold text-brand-600 hover:underline dark:text-brand-400" href="{{ route('assets.show', $asset) }}">{{ $asset->asset_tag }}</a>

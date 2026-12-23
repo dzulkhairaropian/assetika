@@ -47,7 +47,7 @@
                 @endif
             </form>
         </div>
-        <table class="block w-full text-left text-xs text-gray-700 lg:table dark:text-gray-300">
+        <table class="ui-table block w-full text-left text-xs text-gray-700 lg:table dark:text-gray-300">
             <thead class="hidden border-y border-gray-200 bg-gray-50 lg:table-header-group dark:border-gray-800 dark:bg-gray-950">
                 <tr>
                     @foreach(['Asset / Device', 'Model / Serial', 'Company / Department', 'Location', 'Age / Lifecycle', 'Action'] as $heading)
@@ -60,7 +60,7 @@
                     @php
                         $selectUrl = route('placements.create', ['asset_id' => $unit->id] + request()->only(['search','category_id','company_id','page','per_page']));
                     @endphp
-                    <tr class="grid grid-cols-2 items-center gap-3 p-4 wrap-anywhere hover:bg-gray-50 lg:table-row dark:hover:bg-white/5">
+                    <tr class="grid grid-cols-2 items-center gap-3 p-4 wrap-anywhere lg:table-row">
                         <td class="lg:px-4 lg:py-3">
                             <a href="{{ $selectUrl }}" class="placement-link">{{ $unit->asset_tag }}</a>
                             <p class="mt-1 text-gray-500 dark:text-gray-400">{{ $unit->device_name ?: $unit->product?->category?->name }}</p>

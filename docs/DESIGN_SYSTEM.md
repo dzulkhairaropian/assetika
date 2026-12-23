@@ -93,6 +93,7 @@ Follow [CRUD conventions](CRUD_STANDARDIZATION.md) for filters and forms, and [a
 - Use `x-assets.page-header` for the page title, breadcrumb, description and optional actions. Use `x-common.page-breadcrumb` alone when the page needs custom feedback or navigation.
 - Put `x-assets.list-toolbar` and `x-common.table-pagination` in the same `asset-surface`. Supply only the filters and sorts supported by the controller. Keep zero-valued filters such as inactive status when changing tabs.
 - Use `asset-grid ui-table ui-directory` for responsive directories. Mark the primary cell with `asset-identity`. Add meaningful `data-label` values to secondary cells, `asset-wide` for long values, and `asset-row-menu` for a single `x-assets.row-actions` menu. Keep bulk checkboxes out of the empty state on small screens.
+- Use `ui-table` for tables that keep their native layout. Both `ui-table` and `asset-grid` supply the full row hover color. Bind `aria-selected` on each selectable row to the same state as its checkbox. Keep cell backgrounds transparent and let sticky actions inherit the row color. Mark empty states and inline detail forms with `empty-row`.
 - Use `asset-form` and `asset-panel` for edit screens. Place `x-common.form-actions` after the fields and enable the extra save action only when the controller supports `create_another`.
 - See the Users directory for multiple roles and scoped selection. See the Roles editor for grouped checkboxes, partial selection and preserving values while filtering.
 

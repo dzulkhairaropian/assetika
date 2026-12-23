@@ -42,7 +42,7 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                             @forelse($assets as $asset)
-                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-800">
+                                <tr :aria-selected="selected.includes('{{ $asset->id }}')">
                                     <td class="asset-pick text-center"><input type="checkbox" id="asset-{{ $asset->id }}" name="asset_ids[]" value="{{ $asset->id }}" x-model="selected" class="size-4 cursor-pointer rounded accent-brand-600"></td>
                                     <td class="asset-identity font-medium text-gray-900 dark:text-white/90">
                                         <label for="asset-{{ $asset->id }}" class="block cursor-pointer">

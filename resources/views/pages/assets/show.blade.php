@@ -717,7 +717,7 @@
                                 </div>
 
                                 <div class="overflow-x-auto">
-                                    <table class="w-full text-xs text-left">
+                                    <table class="ui-table w-full text-xs text-left">
                                         <thead class="border-b border-gray-100 bg-gray-50/50 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
                                             <tr>
                                                 <th class="px-4 py-2.5">Component</th>
@@ -728,7 +728,7 @@
                                         </thead>
                                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                             @foreach($asset->installedComponents as $installedComp)
-                                                <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                                                <tr>
                                                     <td class="px-4 py-3">
                                                         <span class="block font-mono text-xs font-bold text-gray-900 dark:text-white">{{ $installedComp->component_tag ?? '—' }}</span>
                                                         <a href="{{ route('components.show', $installedComp) }}" class="font-medium text-brand-600 hover:underline dark:text-brand-400">
@@ -808,7 +808,7 @@
                                 </div>
 
                                 <div class="overflow-x-auto">
-                                    <table class="w-full text-left text-xs">
+                                    <table class="ui-table w-full text-left text-xs">
                                         <thead class="border-b border-gray-100 bg-gray-50/50 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
                                             <tr>
                                                 <th class="px-4 py-2.5">User & Dept</th>
@@ -821,7 +821,7 @@
                                         </thead>
                                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                             @foreach($asset->checkoutHistory as $history)
-                                                <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                                                <tr>
                                                     <td class="px-4 py-3">
                                                         <span class="font-semibold text-gray-900 dark:text-white block">{{ $history->checkedOutToUser->name ?? '—' }}</span>
                                                         @if($history->checkedOutToUser?->email)
@@ -903,7 +903,7 @@
                         <!-- 4. Maintenance History Tab -->
                         <div x-show="activeTab === 'maintenance'" class="space-y-4" style="display: none;">
                             <div class="overflow-x-auto">
-                                <table class="w-full text-left text-xs">
+                                <table class="ui-table w-full text-left text-xs">
                                     <thead class="border-b border-gray-100 bg-gray-50/50 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
                                         <tr>
                                             <th class="px-4 py-2.5">Service Provider</th>
@@ -916,7 +916,7 @@
                                     </thead>
                                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                         @forelse($asset->maintenances as $maint)
-                                            <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                                            <tr>
                                                 <td class="px-4 py-3 font-semibold text-gray-900 dark:text-white">
                                                     {{ $maint->service_provider ?? 'Internal IT' }}
                                                 </td>
@@ -961,7 +961,7 @@
                         <!-- 5. Support Tickets Tab -->
                         <div x-show="activeTab === 'tickets'" class="space-y-4" style="display: none;">
                             <div class="overflow-x-auto">
-                                <table class="w-full text-left text-xs">
+                                <table class="ui-table w-full text-left text-xs">
                                     <thead class="border-b border-gray-100 bg-gray-50/50 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
                                         <tr>
                                             <th class="px-4 py-2.5">Ticket ID</th>
@@ -974,7 +974,7 @@
                                     </thead>
                                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                         @forelse($asset->tickets as $t)
-                                            <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                                            <tr>
                                                 <td class="px-4 py-3 font-mono font-bold text-brand-600 dark:text-brand-400 whitespace-nowrap">
                                                     <a href="{{ route('tickets.show', $t) }}" class="hover:underline">#{{ $t->request_id }}</a>
                                                 </td>
@@ -1015,7 +1015,7 @@
                         <!-- 6. Audit Activity Logs Tab -->
                         <div x-show="activeTab === 'audit_logs'" class="space-y-4" style="display: none;">
                             <div class="overflow-x-auto">
-                                <table class="w-full text-left text-xs">
+                                <table class="ui-table w-full text-left text-xs">
                                     <thead class="border-b border-gray-100 bg-gray-50/50 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
                                         <tr>
                                             <th class="px-4 py-2.5">Timestamp</th>
@@ -1026,7 +1026,7 @@
                                     </thead>
                                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                         @forelse($asset->activityLogs as $log)
-                                            <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                                            <tr>
                                                 <td class="px-4 py-3 font-medium text-gray-900 dark:text-white whitespace-nowrap tabular-nums">
                                                     {{ $log->created_at->format('d M Y, H:i') }}
                                                 </td>

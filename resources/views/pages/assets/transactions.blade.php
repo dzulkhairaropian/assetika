@@ -78,7 +78,7 @@
                     </thead>
                     <tbody>
                         @forelse($transactions as $tx)
-                            <tr class="hover:bg-gray-50/80 dark:hover:bg-white/[0.02] transition-colors duration-150">
+                            <tr>
                                 {{-- Date --}}
                                 <td class="lg:whitespace-nowrap" data-label="Checkout / return">
                                     <div class="flex flex-col">

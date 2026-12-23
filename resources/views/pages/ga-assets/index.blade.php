@@ -148,7 +148,7 @@
                                 $taxDue = $asset->vehicle?->tax_due_date && $asset->vehicle->tax_due_date <= today()->addDays(30);
                                 $warrantyExpiring = $asset->warranty_expiry_date && $asset->warranty_expiry_date->between(today(), today()->addDays(30));
                             @endphp
-                            <tr class="hover:bg-gray-50/80 dark:hover:bg-white/[0.02] transition-colors duration-150" :aria-selected="selectedItems.some(a => a.id === {{ $asset->id }})">
+                            <tr :aria-selected="selectedItems.some(a => a.id === {{ $asset->id }})">
                                 <td class="asset-pick text-center"><input type="checkbox" value="{{ $asset->id }}" aria-label="Select GA asset {{ $asset->asset_code }}" :checked="selectedItems.some(a => a.id === {{ $asset->id }})" @click="toggleItem({ id: {{ $asset->id }} })" class="row-checkbox asset-select"></td>
                                 <td class="asset-identity font-medium text-gray-900 dark:text-white/90">
                                     <a href="{{ route('ga-assets.show', $asset) }}" class="font-bold font-mono text-brand-600 hover:text-brand-700 hover:underline dark:text-brand-400">

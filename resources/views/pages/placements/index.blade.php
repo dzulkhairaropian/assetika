@@ -51,7 +51,7 @@
                 @endif
             </form>
         </div>
-        <table class="block w-full text-left text-xs text-gray-700 lg:table dark:text-gray-300">
+        <table class="ui-table block w-full text-left text-xs text-gray-700 lg:table dark:text-gray-300">
             <thead class="hidden border-y border-gray-200 bg-gray-50 lg:table-header-group dark:border-gray-800 dark:bg-gray-950">
                 <tr>
                     @foreach(['Asset / Purpose', 'Customer / Site', 'Contacts', 'Placement period', 'Status', 'Handover', 'Action'] as $heading)
@@ -61,7 +61,7 @@
             </thead>
             <tbody class="block divide-y divide-gray-100 border-t border-gray-100 lg:table-row-group lg:border-0 dark:divide-gray-800 dark:border-gray-800">
                 @forelse($placements as $p)
-                    <tr class="grid grid-cols-2 items-start gap-3 p-4 wrap-anywhere hover:bg-gray-50 lg:table-row lg:align-middle dark:hover:bg-white/5">
+                    <tr class="grid grid-cols-2 items-start gap-3 p-4 wrap-anywhere lg:table-row lg:align-middle">
                         <td class="lg:px-4 lg:py-3">
                             <a class="placement-link" href="{{ route('placements.show', $p) }}">{{ $p->handover_snapshot['tag'] }}</a>
                             <div class="mt-1 text-gray-500 dark:text-gray-400">{{ App\Models\AssetPlacement::PURPOSES[$p->purpose] }}</div>

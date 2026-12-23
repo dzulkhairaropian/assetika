@@ -263,12 +263,6 @@
                                     $suggestedCheckinId = '';
                                 }
 
-                                if ($isCritical) {
-                                    $rowBg = 'bg-red-50/40 dark:bg-red-500/5 hover:bg-red-100/40 dark:hover:bg-red-500/10';
-                                } else {
-                                    $rowBg = 'hover:bg-gray-50/80 dark:hover:bg-white/[0.02]';
-                                }
-
                                 $replacePayload = [
                                     'id' => $asset->id,
                                     'asset_tag' => $asset->asset_tag,
@@ -284,7 +278,7 @@
                                     'default_checkin_status_id' => $suggestedCheckinId,
                                 ];
                             @endphp
-                            <tr :aria-selected="selectedAssets.some(a => a.id === {{ $asset->id }})" class="transition-colors duration-150 {{ $rowBg }}">
+                            <tr :aria-selected="selectedAssets.some(a => a.id === {{ $asset->id }})" @class(['is-critical' => $isCritical])>
                                 {{-- Checkbox --}}
                                 <td class="asset-pick">
                                     <label class="flex size-10 cursor-pointer items-center justify-center">

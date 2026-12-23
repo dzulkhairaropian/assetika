@@ -62,7 +62,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @forelse($kits as $kit)
-                            <tr class="hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+                            <tr :aria-selected="selected.includes('{{ $kit->id }}')">
                                 <td class="asset-pick text-center"><input type="checkbox" x-model="selected" value="{{ $kit->id }}" aria-label="Select {{ $kit->name }}" class="size-4 cursor-pointer rounded accent-brand-600"></td>
                                 <td class="asset-identity font-medium text-gray-900 dark:text-white/90 min-w-44 max-w-xs whitespace-normal">
                                     <a href="{{ route('kits.show', $kit) }}" class="font-semibold break-words text-brand-600 hover:underline dark:text-brand-400">{{ $kit->name }}</a>

@@ -21,7 +21,7 @@
         @endif
     </div>
     <div class="max-w-full overflow-x-auto max-h-72 overflow-y-auto">
-        <table class="min-w-full text-xs">
+        <table class="ui-table min-w-full text-xs">
             <thead>
                 <tr class="border-y border-gray-100 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-800/30">
                     @foreach($headers as $header)

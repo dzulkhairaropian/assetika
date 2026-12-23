@@ -91,10 +91,16 @@
   .asset-grid > tbody > tr:not(.empty-row) {
     @apply relative grid grid-cols-2 items-start gap-x-3 gap-y-3 p-4 lg:table-row;
   }
-  .asset-grid > tbody > tr:not(.empty-row, [aria-selected="true"]) {
+  :is(.asset-grid, .ui-table) > tbody > tr:not(.empty-row) {
+    @apply motion-safe:transition-colors;
+  }
+  :is(.asset-grid, .ui-table) > tbody > tr:not(.empty-row, [aria-selected="true"]) {
     @apply hover:bg-gray-50 dark:hover:bg-gray-800;
   }
-  .asset-grid > tbody > tr[aria-selected="true"] {
+  .asset-grid > tbody > tr.is-critical:not([aria-selected="true"]) {
+    @apply bg-red-50/40 hover:bg-red-100/40 dark:bg-red-500/5 dark:hover:bg-red-500/10;
+  }
+  :is(.asset-grid, .ui-table) > tbody > tr[aria-selected="true"] {
     @apply bg-brand-50;
     @variant dark {
       background-color: color-mix(in srgb, var(--color-brand-500) 10%, var(--color-gray-900));

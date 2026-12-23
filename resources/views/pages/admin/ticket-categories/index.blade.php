@@ -96,7 +96,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @forelse($categories as $cat)
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition" :aria-selected="selectedItems.includes({{ $cat->id }})">
+                            <tr :aria-selected="selectedItems.includes({{ $cat->id }})">
                                 <td class="asset-pick text-center"><input type="checkbox" value="{{ $cat->id }}" :checked="selectedItems.includes({{ $cat->id }})" @click="toggleItem({{ $cat->id }})" class="asset-select row-checkbox" aria-label="Select record {{ $cat->id }}"></td>
                                 <td class="asset-identity font-medium text-gray-900 dark:text-white/90 font-mono dark:text-white">
                                     <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">

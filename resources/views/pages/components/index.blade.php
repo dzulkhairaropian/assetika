@@ -83,7 +83,7 @@
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @forelse($components as $component)
                             @php $host = $component->assignedAsset; @endphp
-                            <tr class="hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+                            <tr :aria-selected="selected.includes('{{ $component->id }}')">
                                 <td class="asset-pick text-center">
                                     <input type="checkbox" x-model="selected" value="{{ $component->id }}" @disabled($component->assigned_asset_id)
                                            aria-label="Select {{ $component->component_tag }}" @if($component->assigned_asset_id) title="Detach before deleting" @endif

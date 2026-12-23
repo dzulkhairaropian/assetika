@@ -54,7 +54,7 @@
                         <i data-lucide="move-horizontal" class="size-4" aria-hidden="true"></i> Scroll sideways to see more columns.
                     </p>
                     <div x-ref="rows" role="region" aria-label="Uploaded rows" tabindex="0" class="max-h-[58vh] overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500">
-                        <table class="w-full text-left text-theme-sm text-gray-700 dark:text-gray-300">
+                        <table class="ui-table w-full text-left text-theme-sm text-gray-700 dark:text-gray-300">
                             <thead class="sticky top-0 z-10 bg-gray-50 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                                 <tr>
                                     <th scope="col" class="sticky left-0 bg-inherit px-4 py-3 font-medium">#</th>
@@ -70,7 +70,7 @@
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                 @foreach($preview as $row)
-                                    <tr class="hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+                                    <tr>
                                         <th scope="row" class="sticky left-0 bg-white px-4 py-3 font-medium text-gray-500 tabular-nums dark:bg-gray-900 dark:text-gray-400">{{ $loop->iteration }}</th>
                                         @foreach($fields as $i => $key)
                                             @php $cell = $row[$i] ?? null; @endphp
