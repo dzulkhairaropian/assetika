@@ -435,6 +435,53 @@ test('each side can select a different witness and signatures use the recorded j
     expect($requester->parties['receiver_witness']['id'])->toBe($this->logistics->id);
 });
 
+test('Finance can be chosen independently for both handovers and is recorded alongside the other witnesses', function () {
+    $finance = User::factory()->create([
+        'company_id' => $this->company->id, 'name' => 'Finance Reviewer', 'is_active' => false,
+        'position_id' => Position::create(['name' => 'Finance Manager'])->id,
+    ]);
+    $other = User::factory()->create(['company_id' => Company::create(['name' => 'Other', 'code' => 'OTH'])->id]);
+    $this->get(route('placements.create', ['asset_id' => $this->asset->id]))->assertOk()
+        ->assertSee('Knowing · Finance (optional)')
+        ->assertSee('name="requester_finance_witness_id"', false)->assertSee('name="logistics_finance_witness_id"', false);
+
+    $data = $this->payload + [
+        'requester_finance_witness_id' => $this->logistics->id,
+        'logistics_witness_id' => $this->sender->id,
+        'logistics_receiver_witness_id' => $this->user->id,
+        'logistics_finance_witness_id' => $finance->id,
+    ];
+    foreach ([$other, $this->user, $this->logistics] as $invalid) {
+        $this->post(route('placements.store'), ['logistics_finance_witness_id' => $invalid->id] + $data)
+            ->assertSessionHasErrors('logistics_finance_witness_id');
+    }
+    $this->post(route('placements.store'), $data)->assertSessionHas('success');
+    $placement = AssetPlacement::sole();
+    $requester = $placement->handovers->firstWhere('kind', 'requester');
+    $logistics = $placement->handovers->firstWhere('kind', 'logistics');
+    expect($requester->parties['finance_witness']['id'])->toBe($this->logistics->id)
+        ->and($logistics->parties['finance_witness']['id'])->toBe($finance->id);
+    $this->get(route('placements.show', $placement))->assertOk()
+        ->assertSee('Knowing · Finance &middot; Finance Reviewer', false)
+        ->assertDontSee('name="return_finance_witness_id"', false);
+
+    $finance->position->update(['name' => 'Changed Title']);
+    $html = view('pdf.customer-handover', [
+        'placement' => $placement, 'document' => $logistics, 'number' => $logistics->number, 'return' => false,
+    ])->render();
+    $signatures = strstr($html, '<div class="signature-area">');
+    expect($signatures)->toContain('(First Sender)', '('.$this->user->name.')', '(Finance Reviewer)', 'Finance Manager')
+        ->not->toContain('Changed Title');
+    foreach (['requester', 'logistics'] as $kind) {
+        $this->get(route('placements.document', [$placement, $kind]))->assertDownload();
+    }
+
+    $this->put(route('placements.update', $placement), ['logistics_finance_witness_id' => ''] + Arr::except($data, 'asset_id'))
+        ->assertSessionHas('success');
+    expect($logistics->refresh()->parties)->not->toHaveKey('finance_witness');
+    expect($requester->refresh()->parties['finance_witness']['id'])->toBe($this->logistics->id);
+});
+
 test('on-site name and contact are independently optional on create and edit', function () {
     $data = Arr::except($this->payload, ['customer_pic', 'contact']);
     $this->get(route('placements.create', ['asset_id' => $this->asset->id]))->assertOk()
@@ -504,7 +551,8 @@ test('editing keeps signed handovers intact while unsigned documents reflect cor
         + Arr::except($this->payload, ['asset_id', 'internal_pic_id', 'requester_it_id']);
     $this->put(route('placements.update', $p), [
         'internal_pic_id' => $this->secondSender->id, 'requester_receiver_witness_id' => $this->logistics->id,
-    ] + $data)->assertSessionHasErrors(['internal_pic_id', 'requester_receiver_witness_id']);
+        'requester_finance_witness_id' => $this->secondSender->id,
+    ] + $data)->assertSessionHasErrors(['internal_pic_id', 'requester_receiver_witness_id', 'requester_finance_witness_id']);
     $this->put(route('placements.update', $p), $data)->assertSessionHas('success');
     $this->put(route('placements.update', $p), ['notes' => 'Updated again'] + $data)->assertSessionHas('success');
 

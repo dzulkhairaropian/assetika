@@ -180,15 +180,15 @@
                     </td>
                 @endforeach
             </tr>
-            @if($witnesses)
-                <tr>
-                    <td colspan="2" style="text-align: center; border: none; padding-top: 10px; padding-bottom: 2px;">
-                        <strong style="text-transform: uppercase; font-size: 11px;">Knowing</strong>
-                    </td>
-                </tr>
+        </table>
+        @if($witnesses)
+            <div style="text-align: center; padding-top: 10px; padding-bottom: 2px;">
+                <strong style="text-transform: uppercase; font-size: 11px;">Knowing</strong>
+            </div>
+            <table style="width: 100%; border: none; border-collapse: collapse; table-layout: fixed;">
                 <tr>
                     @foreach($witnesses as [$name, $position])
-                        <td style="width: 50%; text-align: center; vertical-align: top; border: none; padding: 0;">
+                        <td style="width: {{ 100 / count($witnesses) }}%; text-align: center; vertical-align: top; border: none; padding: 0;">
                             @if(filled($name))
                                 <div class="sig-space"></div>
                                 <div style="font-weight: bold; text-decoration: underline;">({{ $name }})</div>
@@ -197,8 +197,8 @@
                         </td>
                     @endforeach
                 </tr>
-            @endif
-        </table>
+            </table>
+        @endif
     </div>
 </body>
 </html>

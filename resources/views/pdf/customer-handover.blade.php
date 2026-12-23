@@ -16,8 +16,11 @@
             'signature' => $person['position'] ?? null,
         ];
         $parties = [$employee($signers['sender']), $employee($signers['receiver'])];
-        if (array_intersect_key($signers, App\Models\PlacementDocument::WITNESS_SIDES)) {
-            foreach (App\Models\PlacementDocument::WITNESS_SIDES as $role => $sides) {
+        $selected = array_intersect_key(App\Models\PlacementDocument::WITNESS_SIDES, $signers);
+        if ($selected) {
+            // Preserve left and right signature positions on handovers without Finance.
+            $roles = isset($selected['finance_witness']) ? array_keys($selected) : ['witness', 'receiver_witness'];
+            foreach ($roles as $role) {
                 $witnesses[] = [$signers[$role]['name'] ?? null, $signers[$role]['position'] ?? null];
             }
         }
