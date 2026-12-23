@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'License Details'])
 
 @section('content')
     @php
@@ -18,7 +18,7 @@
         @hashchange.window="historyOpen = location.hash === '#history'">
         <x-common.page-breadcrumb pageTitle="License Details" :items="$breadcrumbItems" />
 
-        <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
+        <p class="-mt-3 ui-muted">
             Software seat allocations, license activation keys, and assigned employees/hardware.
         </p>
 
@@ -34,16 +34,16 @@
                                 {{ $license->license_tag }}
                             </h2>
                             @if($isExpired)
-                                <span class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">
+                                <span class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-theme-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">
                                     <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
                                     Expired ({{ $license->expiration_date->format('d M Y') }})
                                 </span>
                             @elseif($availableSeats <= 0)
-                                <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+                                <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-theme-xs font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
                                     All {{ $license->seats }} Seats Allocated
                                 </span>
                             @else
-                                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-theme-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
                                     {{ $availableSeats }} of {{ $license->seats }} Seats Available
                                 </span>
                             @endif
@@ -60,7 +60,7 @@
                 {{-- Action Toolbar --}}
                 <div class="flex flex-wrap items-center gap-2">
                     @if($availableSeats > 0 && ! $isExpired)
-                        <a href="#assign-seat" @click="historyOpen = false" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-600 transition">
+                        <a href="#assign-seat" @click="historyOpen = false" class="asset-primary">
                             <i data-lucide="user-plus" class="h-3.5 w-3.5"></i>
                             Check Out Seat
                         </a>
@@ -149,9 +149,9 @@
                         <div class="border-b border-gray-100 pb-3 dark:border-gray-800 mb-4 flex items-center justify-between">
                             <div>
                                 <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Check Out Seat</h3>
-                                <p class="text-[11px] text-gray-500 dark:text-gray-400">Assign one seat to a user or an asset.</p>
+                                <p class="text-theme-xs text-gray-500 dark:text-gray-400">Assign one seat to a user or an asset.</p>
                             </div>
-                            <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
+                            <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-theme-xs font-semibold text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
                                 {{ $availableSeats }} Seats Remaining
                             </span>
                         </div>
@@ -162,23 +162,23 @@
                             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
                                     <label for="assigned_to_type" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Assign To</label>
-                                    <select id="assigned_to_type" name="assigned_to_type" x-model="targetType" @change="$dispatch('set-select-options', { name: 'assigned_to_id', options: $event.target.value === 'asset' ? assetOptions : userOptions, selectedId: '' })" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition">
+                                    <select id="assigned_to_type" name="assigned_to_type" x-model="targetType" @change="$dispatch('set-select-options', { name: 'assigned_to_id', options: $event.target.value === 'asset' ? assetOptions : userOptions, selectedId: '' })" class="asset-input">
                                         <option value="user">User</option>
                                         <option value="asset">Asset</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <x-form.searchable-select name="assigned_to_id" label="Recipient" :options="old('assigned_to_type') === 'asset' ? $assetOpts : $userOpts" :selected="old('assigned_to_id')" placeholder="Select recipient" required="true" />
-                                    @error('assigned_to_id') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
+                                    <x-form.searchable-select name="assigned_to_id" label="Recipient" :options="old('assigned_to_type') === 'asset' ? $assetOpts : $userOpts" :selected="old('assigned_to_id')" placeholder="Select recipient" required="true" input-class="asset-input" />
+                                    @error('assigned_to_id') <p class="mt-1 text-xs text-error-700 dark:text-error-400">{{ $message }}</p> @enderror
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label for="seat_notes" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Seat Notes (Optional)</label>
                                     <input id="seat_notes" type="text" name="notes" value="{{ old('notes') }}" placeholder="e.g. Primary development machine / Office workstation"
-                                        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                                        class="asset-input" />
                                 </div>
                             </div>
                             <div class="flex justify-end pt-1">
-                                <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 active:scale-[0.98] transition">
+                                <button type="submit" class="asset-primary">
                                     <i data-lucide="check" class="w-4 h-4"></i>
                                     Check Out Seat
                                 </button>
@@ -191,36 +191,36 @@
                 <div id="active-seats" x-show="!historyOpen" class="scroll-mt-24 rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
                     <div class="flex items-center justify-between border-b border-gray-100 p-4 dark:border-gray-800">
                         <div>
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white">Active Checkouts ({{ $activeSeatAssignments->count() }})</h3>
-                            <p class="text-[11px] text-gray-500 dark:text-gray-400">Current seat holders and checkout dates</p>
+                            <h3 class="asset-heading">Active Checkouts ({{ $activeSeatAssignments->count() }})</h3>
+                            <p class="text-theme-xs text-gray-500 dark:text-gray-400">Current seat holders and checkout dates</p>
                         </div>
                     </div>
 
                     <div class="max-w-full overflow-x-auto">
-                        <table class="min-w-full text-xs">
+                        <table class="asset-grid ui-table ui-directory">
                             <thead>
-                                <tr class="border-b border-gray-100 bg-gray-50/70 dark:border-gray-800 dark:bg-gray-950 text-[11px] text-gray-400 font-semibold uppercase">
-                                    <th class="px-4 py-2.5 text-start">Assigned To</th>
-                                    <th class="px-4 py-2.5 text-start">Type</th>
-                                    <th class="px-4 py-2.5 text-start">Checked Out</th>
-                                    <th class="px-4 py-2.5 text-start">Notes</th>
-                                    <th class="px-4 py-2.5 text-end">Action</th>
+                                <tr>
+                                    <th class="text-start" scope="col">Assigned To</th>
+                                    <th class="text-start" scope="col">Type</th>
+                                    <th class="text-start" scope="col">Checked Out</th>
+                                    <th class="text-start" scope="col">Notes</th>
+                                    <th class="text-end" scope="col">Action</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                 @forelse($activeSeatAssignments as $seat)
                                     <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
-                                        <td class="px-4 py-2.5 whitespace-nowrap font-medium text-gray-900 dark:text-white">
+                                        <td class="asset-identity font-medium text-gray-900 dark:text-white/90 dark:text-white">
                                             {{ $seat->assignedTo?->asset_tag ?? $seat->assignedTo?->name ?? 'N/A' }}
                                         </td>
-                                        <td class="px-4 py-2.5 whitespace-nowrap text-gray-500 text-[11px]">
+                                        <td class="text-gray-500" data-label="Type">
                                             {{ class_basename($seat->assigned_to_type) }}
                                         </td>
-                                        <td class="px-4 py-2.5 whitespace-nowrap font-mono text-gray-600 dark:text-gray-400">
+                                        <td class="font-mono text-gray-600 dark:text-gray-400" data-label="Checked Out">
                                             {{ $seat->checked_out_at?->format('d M Y, H:i') ?? '—' }}
                                         </td>
-                                        <td class="px-4 py-2.5 text-gray-600 dark:text-gray-400">{{ $seat->notes ?: '—' }}</td>
-                                        <td class="px-4 py-2.5 text-end whitespace-nowrap">
+                                        <td class="asset-wide text-gray-600 dark:text-gray-400" data-label="Notes">{{ $seat->notes ?: '—' }}</td>
+                                        <td class="asset-wide ui-directory-actions text-end">
                                             <form action="{{ route('licenses.checkin', ['license' => $license, 'seat' => $seat]) }}" method="POST" class="inline-flex">
                                                 @csrf
                                                 <button type="submit" onclick="return confirm('Check in this license seat?')" class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-400 transition">
@@ -230,7 +230,7 @@
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr>
+                                    <tr class="empty-row">
                                         <td colspan="5" class="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
                                             @if($isExpired)
                                                 No active checkouts. This license has expired.
@@ -247,30 +247,30 @@
 
                 <div id="history" x-show="historyOpen" x-cloak class="scroll-mt-24 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
                     <div class="border-b border-gray-100 px-4 py-3 dark:border-gray-800">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white">Check-in History ({{ $seatHistory->count() }})</h3>
+                        <h3 class="asset-heading">Check-in History ({{ $seatHistory->count() }})</h3>
                     </div>
                     <div class="max-w-full overflow-x-auto">
-                        <table class="min-w-full text-xs">
-                            <thead class="bg-gray-50/70 text-[11px] text-gray-500 dark:bg-gray-950 dark:text-gray-400">
+                        <table class="asset-grid ui-table ui-directory">
+                            <thead>
                                 <tr>
-                                    <th class="px-4 py-2.5 text-start">Assigned To</th>
-                                    <th class="px-4 py-2.5 text-start">Type</th>
-                                    <th class="px-4 py-2.5 text-start">Checked Out</th>
-                                    <th class="px-4 py-2.5 text-start">Checked In</th>
-                                    <th class="px-4 py-2.5 text-start">Notes</th>
+                                    <th class="text-start" scope="col">Assigned To</th>
+                                    <th class="text-start" scope="col">Type</th>
+                                    <th class="text-start" scope="col">Checked Out</th>
+                                    <th class="text-start" scope="col">Checked In</th>
+                                    <th class="text-start" scope="col">Notes</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                 @forelse($seatHistory as $seat)
                                     <tr>
-                                        <td class="px-4 py-2.5 font-medium text-gray-900 dark:text-white">{{ $seat->assignedTo?->asset_tag ?? $seat->assignedTo?->name ?? 'Removed recipient' }}</td>
-                                        <td class="px-4 py-2.5 text-gray-600 dark:text-gray-400">{{ class_basename($seat->assigned_to_type) }}</td>
-                                        <td class="px-4 py-2.5 whitespace-nowrap text-gray-600 dark:text-gray-400">{{ $seat->checked_out_at?->format('d M Y, H:i') ?? '—' }}</td>
-                                        <td class="px-4 py-2.5 whitespace-nowrap text-gray-600 dark:text-gray-400">{{ $seat->checked_in_at->format('d M Y, H:i') }}</td>
-                                        <td class="px-4 py-2.5 text-gray-600 dark:text-gray-400">{{ $seat->notes ?: '—' }}</td>
+                                        <td class="asset-identity font-medium text-gray-900 dark:text-white/90 dark:text-white">{{ $seat->assignedTo?->asset_tag ?? $seat->assignedTo?->name ?? 'Removed recipient' }}</td>
+                                        <td class="text-gray-600 dark:text-gray-400" data-label="Type">{{ class_basename($seat->assigned_to_type) }}</td>
+                                        <td class="text-gray-600 dark:text-gray-400" data-label="Checked Out">{{ $seat->checked_out_at?->format('d M Y, H:i') ?? '—' }}</td>
+                                        <td class="text-gray-600 dark:text-gray-400" data-label="Checked In">{{ $seat->checked_in_at->format('d M Y, H:i') }}</td>
+                                        <td class="asset-wide text-gray-600 dark:text-gray-400" data-label="Notes">{{ $seat->notes ?: '—' }}</td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="5" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">No check-in history yet.</td></tr>
+                                    <tr class="empty-row"><td colspan="5" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">No check-in history yet.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>

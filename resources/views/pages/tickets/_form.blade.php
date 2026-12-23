@@ -39,7 +39,7 @@
 @endphp
 
 {{-- Main Form Column --}}
-<div class="space-y-6" x-data="{
+<div class="space-y-4" x-data="{
     selectedCategory: '{{ old('ticket_category_id', $ticket?->ticket_category_id) }}',
     statusId: '{{ old('status_id', $ticket?->status_id ?? ($ticketStatuses->where('name', 'New')->first()?->id ?? '')) }}',
     closedIds: {{ json_encode($closedStatusIds) }},
@@ -128,61 +128,54 @@
 @select-changed.window="if ($event.detail.name === 'requester_user_id') onRequesterChange($event.detail.id); if ($event.detail.name === 'asset_id') currentAssetId = $event.detail.id;">
 
     {{-- Card 1: Ticket Classification & Requester Assignment --}}
-    <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 md:p-6 shadow-sm">
-        <div class="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
-            <div class="flex items-center gap-2.5">
-                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
-                    <i data-lucide="life-buoy" class="w-4 h-4"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-bold text-gray-900 dark:text-white">Ticket Routing & Classification</h3>
-                    <p class="text-[11px] text-gray-400">Requester identity, issue categorization, and priority assignment</p>
-                </div>
-            </div>
-        </div>
+    <div class="asset-panel">
+        <div>
+                        <h2 class="asset-heading"><i data-lucide="life-buoy" aria-hidden="true"></i>Ticket Routing & Classification</h2>
+                        <p class="ui-meta mt-1">Requester identity, issue categorization, and priority assignment</p>
+                    </div>
 
         @if($isStaff)
-            <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">
-                        Ticket Date & Time <span class="text-[11px] text-gray-400 font-normal">(Backdate supported)</span>
+                    <label for="created_at" class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">
+                        Ticket Date & Time <span class="text-theme-xs text-gray-400 font-normal">(Backdate supported)</span>
                     </label>
-                    <input type="datetime-local" name="created_at"
+                    <input id="created_at" type="datetime-local" name="created_at"
                         value="{{ old('created_at', isset($ticket) ? ($ticket->created_at ? $ticket->created_at->format('Y-m-d\TH:i') : '') : date('Y-m-d\TH:i')) }}"
-                        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
-                    @error('created_at') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
+                        class="asset-input" />
+                    @error('created_at') <p class="mt-1 text-xs text-error-700 dark:text-error-400">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <x-form.searchable-select name="ticket_type_id" label="Ticket Type" :options="$typeOpts" :selected="$selTypeId" placeholder="Select Type" />
+                    <x-form.searchable-select name="ticket_type_id" label="Ticket Type" :options="$typeOpts" :selected="$selTypeId" placeholder="Select Type" input-class="asset-input" />
                 </div>
 
                 <div>
-                    <x-form.searchable-select name="requester_user_id" label="Requester User" :options="$userOpts" :selected="$selRequesterId" placeholder="Select User" required="true" />
+                    <x-form.searchable-select name="requester_user_id" label="Requester User" :options="$userOpts" :selected="$selRequesterId" placeholder="Select User" required="true" input-class="asset-input" />
                 </div>
 
                 <div>
-                    <x-form.searchable-select name="assigned_to_id" label="Assigned Technician" :options="$staffOpts" :selected="$selAssignedId" placeholder="Unassigned" />
+                    <x-form.searchable-select name="assigned_to_id" label="Assigned Technician" :options="$staffOpts" :selected="$selAssignedId" placeholder="Unassigned" input-class="asset-input" />
                 </div>
 
                 <div>
-                    <x-form.searchable-select name="ticket_category_id" label="ITSM Category" :options="$catOpts" :selected="$selCatId" placeholder="Select Category" />
+                    <x-form.searchable-select name="ticket_category_id" label="ITSM Category" :options="$catOpts" :selected="$selCatId" placeholder="Select Category" input-class="asset-input" />
                 </div>
 
                 <div>
-                    <x-form.searchable-select name="priority_id" label="Priority" :options="$priorityOpts" :selected="$selPriorityId" placeholder="Select Priority" />
+                    <x-form.searchable-select name="priority_id" label="Priority" :options="$priorityOpts" :selected="$selPriorityId" placeholder="Select Priority" input-class="asset-input" />
                 </div>
 
                 <div>
-                    <x-form.searchable-select name="status_id" label="Status" :options="$statusOpts" :selected="$selStatusId" placeholder="Select Status" />
+                    <x-form.searchable-select name="status_id" label="Status" :options="$statusOpts" :selected="$selStatusId" placeholder="Select Status" input-class="asset-input" />
                 </div>
 
                 <div>
-                    <x-form.searchable-select name="label_id" label="Ticket Label" :options="$labelOpts" :selected="$selLabelId" placeholder="Select Label" />
+                    <x-form.searchable-select name="label_id" label="Ticket Label" :options="$labelOpts" :selected="$selLabelId" placeholder="Select Label" input-class="asset-input" />
                 </div>
 
                 <div>
-                    <x-form.searchable-select name="source_id" label="Intake Source" :options="$sourceOpts" :selected="$selSourceId" placeholder="Select Source" />
+                    <x-form.searchable-select name="source_id" label="Intake Source" :options="$sourceOpts" :selected="$selSourceId" placeholder="Select Source" input-class="asset-input" />
                 </div>
 
                 <div>
@@ -191,16 +184,15 @@
                         label="SLA Target Rule"
                         :options="[['id' => '', 'text' => 'Auto (Computed from Policy)'], ...$slaStatuses->map(fn($sla) => ['id' => $sla->id, 'text' => $sla->name])->toArray()]"
                         :selected="old('sla_status_id', $ticket?->sla_status_id)"
-                        placeholder="Auto (Computed from Policy)"
-                    />
+                        placeholder="Auto (Computed from Policy)" input-class="asset-input" />
                 </div>
 
                 <div class="sm:col-span-2">
-                    <x-form.searchable-select name="asset_id" label="Linked IT Asset (ITAM Device)" :options="[['id' => '', 'text' => 'No Asset Linked'], ...$allAssetItems]" :selected="$selectedAssetId" placeholder="No Asset Linked" />
+                    <x-form.searchable-select name="asset_id" label="Linked IT Asset (ITAM Device)" :options="[['id' => '', 'text' => 'No Asset Linked'], ...$allAssetItems]" :selected="$selectedAssetId" placeholder="No Asset Linked" input-class="asset-input" />
                 </div>
             </div>
         @else
-            <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
                 <input type="hidden" name="requester_user_id" value="{{ auth()->id() }}">
 
                 <div class="sm:col-span-2 rounded-xl border border-brand-200/60 bg-brand-50/50 p-3.5 dark:border-brand-900/30 dark:bg-brand-950/20 flex items-center justify-between">
@@ -210,69 +202,62 @@
                         </div>
                         <div>
                             <h4 class="text-xs font-bold text-gray-900 dark:text-white">{{ auth()->user()->name }}</h4>
-                            <p class="text-[11px] text-gray-500 dark:text-gray-400">{{ auth()->user()->email }} • {{ auth()->user()->department?->name ?? 'General Department' }}</p>
+                            <p class="text-theme-xs text-gray-500 dark:text-gray-400">{{ auth()->user()->email }} • {{ auth()->user()->department?->name ?? 'General Department' }}</p>
                         </div>
                     </div>
-                    <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                    <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-theme-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
                         Helpdesk Requester
                     </span>
                 </div>
 
                 <div>
-                    <x-form.searchable-select name="ticket_category_id" label="Issue Category" :options="$catOpts" :selected="$selCatId" placeholder="Select Issue Category" />
+                    <x-form.searchable-select name="ticket_category_id" label="Issue Category" :options="$catOpts" :selected="$selCatId" placeholder="Select Issue Category" input-class="asset-input" />
                 </div>
 
                 <div>
-                    <x-form.searchable-select name="priority_id" label="Urgency Level" :options="$priorityOpts" :selected="$selPriorityId" placeholder="Select Priority" />
+                    <x-form.searchable-select name="priority_id" label="Urgency Level" :options="$priorityOpts" :selected="$selPriorityId" placeholder="Select Priority" input-class="asset-input" />
                 </div>
 
                 <div class="sm:col-span-2">
-                    <x-form.searchable-select name="asset_id" label="Affected Hardware Device (Optional)" :options="[['id' => '', 'text' => 'No Asset Linked / Not Device Specific'], ...$allAssetItems]" :selected="$selectedAssetId" placeholder="Select Device" />
+                    <x-form.searchable-select name="asset_id" label="Affected Hardware Device (Optional)" :options="[['id' => '', 'text' => 'No Asset Linked / Not Device Specific'], ...$allAssetItems]" :selected="$selectedAssetId" placeholder="Select Device" input-class="asset-input" />
                 </div>
             </div>
         @endif
     </div>
 
     {{-- Card 2: Subject & Detailed Problem Description --}}
-    <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 md:p-6 shadow-sm">
-        <div class="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
-            <div class="flex items-center gap-2.5">
-                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
-                    <i data-lucide="file-text" class="w-4 h-4"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-bold text-gray-900 dark:text-white">Incident Details & Evidence</h3>
-                    <p class="text-[11px] text-gray-400">Provide clear problem symptoms, error messages, and attachments</p>
-                </div>
-            </div>
-        </div>
+    <div class="asset-panel">
+        <div>
+                        <h2 class="asset-heading"><i data-lucide="file-text" aria-hidden="true"></i>Incident Details & Evidence</h2>
+                        <p class="ui-meta mt-1">Provide clear problem symptoms, error messages, and attachments</p>
+                    </div>
 
         <div class="space-y-4">
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">
+                <label for="subject" class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">
                     Subject / Ticket Title <span class="text-error-500">*</span>
                 </label>
-                <input type="text" name="subject" value="{{ old('subject', $ticket?->subject) }}" required
+                <input id="subject" type="text" name="subject" value="{{ old('subject', $ticket?->subject) }}" required
                     placeholder="e.g. Laptop Bluescreen after Windows Update, Wi-Fi Printer offline"
-                    class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
-                @error('subject') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
+                    class="asset-input" />
+                @error('subject') <p class="mt-1 text-xs text-error-700 dark:text-error-400">{{ $message }}</p> @enderror
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">
+                <label for="problem_description" class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">
                     Problem Description <span class="text-error-500">*</span>
                 </label>
-                <textarea name="problem_description" rows="4" required
-                    class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition"
+                <textarea id="problem_description" name="problem_description" rows="4" required
+                    class="asset-input"
                     placeholder="Describe the incident, issue symptoms, error messages, and troubleshooting steps...">{{ old('problem_description', $ticket?->problem_description) }}</textarea>
-                @error('problem_description') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
+                @error('problem_description') <p class="mt-1 text-xs text-error-700 dark:text-error-400">{{ $message }}</p> @enderror
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">
+                <label for="attachment" class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">
                     Attachment / Screenshot (Max 10MB)
                 </label>
-                <input type="file" name="attachment"
+                <input id="attachment" type="file" name="attachment"
                     class="block w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-950/30 dark:file:text-brand-400" />
             </div>
         </div>
@@ -280,59 +265,52 @@
 
     {{-- Card 3: Internal & Resolution Notes (Staff Only) --}}
     @if($isStaff)
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 md:p-6 shadow-sm">
-            <div class="mb-5 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
-                <div class="flex items-center gap-2.5">
-                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-                        <i data-lucide="check-square" class="w-4 h-4"></i>
+        <div class="asset-panel">
+            <div>
+                        <h2 class="asset-heading"><i data-lucide="check-square" aria-hidden="true"></i>Resolution & Workload Logs (Staff Only)</h2>
+                        <p class="ui-meta mt-1">Completion timestamp, technical diagnostics, and labor hours</p>
                     </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-gray-900 dark:text-white">Resolution & Workload Logs (Staff Only)</h3>
-                        <p class="text-[11px] text-gray-400">Completion timestamp, technical diagnostics, and labor hours</p>
-                    </div>
-                </div>
-            </div>
 
-            <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
                 <div>
                     <label class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">
                         Completed Date
-                        <button type="button" @click="setToday()" class="ml-1 text-[11px] font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 focus:outline-none">
+                        <button type="button" @click="setToday()" class="ml-1 text-theme-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 focus:outline-none">
                             [Today]
                         </button>
                     </label>
                     <input type="date" name="completed_date" x-model="completedDate" @input="onDateChange()"
-                        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                        class="asset-input" />
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">Completed Time</label>
-                    <input type="time" name="completed_time" x-model="completedTime"
-                        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                    <label for="completed_time" class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">Completed Time</label>
+                    <input id="completed_time" type="time" name="completed_time" x-model="completedTime"
+                        class="asset-input" />
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">Estimated Hours</label>
-                    <input type="number" name="estimated_hours" value="{{ old('estimated_hours', $ticket?->estimated_hours ?? 0) }}" step="0.5" min="0"
-                        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                    <label for="estimated_hours" class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">Estimated Hours</label>
+                    <input id="estimated_hours" type="number" name="estimated_hours" value="{{ old('estimated_hours', $ticket?->estimated_hours ?? 0) }}" step="0.5" min="0"
+                        class="asset-input" />
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">Actual Hours Spent</label>
-                    <input type="number" name="actual_hours" value="{{ old('actual_hours', $ticket?->actual_hours ?? 0) }}" step="0.5" min="0"
-                        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition" />
+                    <label for="actual_hours" class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">Actual Hours Spent</label>
+                    <input id="actual_hours" type="number" name="actual_hours" value="{{ old('actual_hours', $ticket?->actual_hours ?? 0) }}" step="0.5" min="0"
+                        class="asset-input" />
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">Internal IT Notes</label>
-                    <textarea name="internal_notes" rows="3" placeholder="Notes for IT team internal reference only..."
-                        class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition">{{ old('internal_notes', $ticket?->internal_notes) }}</textarea>
+                    <label for="internal_notes" class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">Internal IT Notes</label>
+                    <textarea id="internal_notes" name="internal_notes" rows="3" placeholder="Notes for IT team internal reference only..."
+                        class="asset-input">{{ old('internal_notes', $ticket?->internal_notes) }}</textarea>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">Public Resolution Summary</label>
-                    <textarea name="resolution_notes" rows="3" placeholder="Troubleshooting outcome visible to requester upon resolution..."
-                        class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 transition">{{ old('resolution_notes', $ticket?->resolution_notes) }}</textarea>
+                    <label for="resolution_notes" class="block text-xs font-medium text-gray-700 dark:text-gray-400 mb-1">Public Resolution Summary</label>
+                    <textarea id="resolution_notes" name="resolution_notes" rows="3" placeholder="Troubleshooting outcome visible to requester upon resolution..."
+                        class="asset-input">{{ old('resolution_notes', $ticket?->resolution_notes) }}</textarea>
                 </div>
             </div>
         </div>
@@ -340,33 +318,33 @@
 </div>
 
 {{-- Right Sidebar: Actions & Ticket Status --}}
-<div class="space-y-6 xl:sticky xl:top-20">
+<div class="space-y-4 lg:sticky lg:top-24">
     {{-- Action Card --}}
-    <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 shadow-sm">
+    <div class="asset-panel">
         <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
             <div class="flex items-center gap-2">
                 <i data-lucide="send" class="w-4 h-4 text-brand-500"></i>
-                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white">Actions</h3>
+                <h3 class="asset-heading">Actions</h3>
             </div>
-            <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
+            <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-theme-xs font-semibold text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
                 {{ $ticket ? 'Editing #' . $ticket->request_id : 'New Ticket' }}
             </span>
         </div>
 
         <div class="space-y-2.5">
-            <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-brand-500/20 hover:bg-brand-600 active:scale-[0.98] transition">
+            <button type="submit" class="asset-primary w-full">
                 <i data-lucide="check" class="w-4 h-4"></i>
                 {{ $ticket ? 'Update Ticket' : 'Submit Ticket' }}
             </button>
 
             @if(!$ticket)
-                <button type="submit" name="create_another" value="1" class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-brand-500/30 bg-brand-50/50 px-4 py-2 text-xs font-semibold text-brand-600 hover:bg-brand-100/60 active:scale-[0.98] dark:bg-brand-950/20 dark:text-brand-400 transition">
+                <button type="submit" name="create_another" value="1" class="asset-action w-full">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                     Submit & Add Another
                 </button>
             @endif
 
-            <a href="{{ route('tickets.index') }}" class="inline-flex w-full items-center justify-center rounded-lg border border-transparent px-4 py-2 text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white transition">
+            <a href="{{ route('tickets.index') }}" class="asset-action w-full">
                 Cancel
             </a>
         </div>

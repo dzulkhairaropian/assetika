@@ -13,6 +13,10 @@ class RenewalController extends Controller
     {
         $query = Renewal::with(['vendor', 'responsibleUser']);
 
+        if ($request->filled('search')) {
+            $query->whereLike('name', '%'.$request->string('search')->trim().'%');
+        }
+
         if ($request->filled('type')) {
             $query->where('type', $request->type);
         }
@@ -41,7 +45,9 @@ class RenewalController extends Controller
         $perPage = $request->integer('per_page');
         $renewals = $query->paginate(in_array($perPage, [10, 15, 25, 50, 100], true) ? $perPage : 15)->withQueryString();
 
-        return view('pages.renewals.index', compact('renewals'));
+        $statuses = Renewal::query()->distinct()->orderBy('status')->pluck('status')->filter();
+
+        return view('pages.renewals.index', compact('renewals', 'statuses'));
     }
 
     public function create()

@@ -10,11 +10,11 @@
         ]"
     />
 
-    <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
+    <p class="-mt-3 ui-muted">
         View and manage {{ strtolower($title) }} configuration and settings.
     </p>
 
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+    <div class="asset-surface">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-gray-100 p-4 dark:border-gray-800 sm:p-5">
             <div>
                 <h2 class="text-xl font-bold text-gray-900 dark:text-white">{{ $item->name }}</h2>
@@ -41,7 +41,7 @@
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 text-xs">
                 @foreach($item->toArray() as $key => $value)
                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-950">
-                        <p class="text-[10px] uppercase font-medium text-gray-400">{{ str_replace('_', ' ', $key) }}</p>
+                        <p class="text-theme-xs uppercase font-medium text-gray-400">{{ str_replace('_', ' ', $key) }}</p>
                         <p class="mt-0.5 text-xs font-semibold text-gray-900 dark:text-white break-words">
                             @if(is_bool($value)) {{ $value ? 'Yes' : 'No' }} @elseif(is_null($value) || $value === '') - @else {{ $value }} @endif
                         </p>

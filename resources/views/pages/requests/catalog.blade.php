@@ -1,10 +1,10 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Request Catalog'])
 
 @section('content')
-<div class="space-y-4" x-data="{ catalogTab: 'hardware' }">
+<div class="space-y-4" x-data="{ catalogTab: @js(request('type') === 'consumable' ? 'consumable' : 'hardware') }">
     <x-common.page-breadcrumb pageTitle="Request Catalog" :items="[['label' => 'Asset Requests', 'url' => route('asset-requests.index')]]" />
 
-    <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
+    <p class="-mt-3 ui-muted">
         Browse available IT items, peripherals, and consumables, then submit a request for approval.
     </p>
 
@@ -21,54 +21,54 @@
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {{-- Main Catalog Table Card --}}
         <div class="lg:col-span-2 space-y-4">
-            <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+            <div class="asset-surface">
                 {{-- Card Header: Pill Tabs --}}
                 <div class="border-b border-gray-100 p-3.5 dark:border-gray-800 sm:p-4">
-                    <div class="inline-flex max-w-full overflow-x-auto rounded-lg bg-gray-100 p-1 dark:bg-gray-950 [&::-webkit-scrollbar]:h-1.5">
-                        <button @click="catalogTab = 'hardware'"
+                    <div class="flex max-w-full flex-wrap gap-1 rounded-lg bg-gray-100 p-1 dark:bg-gray-950">
+                        <button type="button" :aria-pressed="catalogTab === 'hardware'" @click="catalogTab = 'hardware'"
                             :class="catalogTab === 'hardware' ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white'"
-                            class="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all">
+                            class="flex min-h-10 grow items-center justify-center gap-1.5 rounded-md px-2 py-1 text-theme-xs font-medium transition-colors sm:grow-0">
                             <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i>
                             Hardware Categories
-                            <span class="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">{{ $categories->count() }}</span>
+                            <span class="rounded-full bg-brand-50 px-2 py-0.5 text-theme-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">{{ $categories->count() }}</span>
                         </button>
-                        <button @click="catalogTab = 'consumable'"
+                        <button type="button" :aria-pressed="catalogTab === 'consumable'" @click="catalogTab = 'consumable'"
                             :class="catalogTab === 'consumable' ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white'"
-                            class="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all">
+                            class="flex min-h-10 grow items-center justify-center gap-1.5 rounded-md px-2 py-1 text-theme-xs font-medium transition-colors sm:grow-0">
                             <i data-lucide="package" class="w-3.5 h-3.5"></i>
                             Consumables
-                            <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">{{ $consumables->count() }}</span>
+                            <span class="rounded-full bg-amber-50 px-2 py-0.5 text-theme-xs font-semibold text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">{{ $consumables->count() }}</span>
                         </button>
-                        <button @click="catalogTab = 'license'"
+                        <button type="button" :aria-pressed="catalogTab === 'license'" @click="catalogTab = 'license'"
                             :class="catalogTab === 'license' ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white font-semibold' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white'"
-                            class="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all">
+                            class="flex min-h-10 grow items-center justify-center gap-1.5 rounded-md px-2 py-1 text-theme-xs font-medium transition-colors sm:grow-0">
                             <i data-lucide="key" class="w-3.5 h-3.5"></i>
                             Licenses
-                            <span class="rounded-full bg-green-50 px-2 py-0.5 text-[10px] font-semibold text-green-600 dark:bg-green-500/15 dark:text-green-400">{{ $licenses->count() }}</span>
+                            <span class="rounded-full bg-green-50 px-2 py-0.5 text-theme-xs font-semibold text-green-600 dark:bg-green-500/15 dark:text-green-400">{{ $licenses->count() }}</span>
                         </button>
                     </div>
                 </div>
 
                 {{-- Hardware Categories Table --}}
                 <div x-show="catalogTab === 'hardware'" class="max-w-full overflow-x-auto">
-                    <table class="min-w-full text-xs">
+                    <table class="asset-grid ui-table ui-directory">
                         <thead>
-                            <tr class="border-y border-gray-100 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-800/30">
-                                <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">Category Name</th>
-                                <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">Type</th>
-                                <th class="px-4 py-2.5 text-end font-medium text-gray-500 dark:text-gray-400">Request Action</th>
+                            <tr>
+                                <th class="text-start font-medium text-gray-500 dark:text-gray-400" scope="col">Category Name</th>
+                                <th class="text-start font-medium text-gray-500 dark:text-gray-400" scope="col">Type</th>
+                                <th class="text-end font-medium text-gray-500 dark:text-gray-400" scope="col">Request Action</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                             @forelse($categories as $cat)
                                 <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
-                                    <td class="px-4 py-2.5 font-medium text-gray-900 dark:text-white">
+                                    <td class="asset-identity font-medium text-gray-900 dark:text-white/90 dark:text-white">
                                         {{ $cat->name }}
                                     </td>
-                                    <td class="px-4 py-2.5 text-gray-500 dark:text-gray-400">
+                                    <td class="text-gray-500 dark:text-gray-400" data-label="Type">
                                         IT Hardware Category
                                     </td>
-                                    <td class="px-4 py-2.5 text-end">
+                                    <td class="asset-wide ui-directory-actions text-end">
                                         <form action="{{ route('asset-requests.store') }}" method="POST" class="inline-flex items-center gap-1.5 justify-end">
                                             @csrf
                                             <input type="hidden" name="requestable_type" value="category">
@@ -76,7 +76,7 @@
                                             <input type="number" name="qty" min="1" max="50" value="1" aria-label="Quantity for {{ $cat->name }}"
                                                 class="h-8 w-14 rounded-lg border border-gray-200 bg-gray-50 px-2 text-center text-xs font-semibold text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white"
                                                 title="Quantity">
-                                            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-600">
+                                            <button type="submit" class="asset-primary">
                                                 <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Request
                                             </button>
                                         </form>
@@ -92,13 +92,13 @@
 
                 {{-- Consumables Table --}}
                 <div x-show="catalogTab === 'consumable'" class="max-w-full overflow-x-auto" style="display: none;">
-                    <table class="min-w-full text-xs">
+                    <table class="asset-grid ui-table ui-directory">
                         <thead>
-                            <tr class="border-y border-gray-100 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-800/30">
-                                <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">Product</th>
-                                <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">Category / Brand</th>
-                                <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">Stock Status</th>
-                                <th class="px-4 py-2.5 text-end font-medium text-gray-500 dark:text-gray-400">Request Action</th>
+                            <tr>
+                                <th class="text-start font-medium text-gray-500 dark:text-gray-400" scope="col">Product</th>
+                                <th class="text-start font-medium text-gray-500 dark:text-gray-400" scope="col">Category / Brand</th>
+                                <th class="text-start font-medium text-gray-500 dark:text-gray-400" scope="col">Stock Status</th>
+                                <th class="text-end font-medium text-gray-500 dark:text-gray-400" scope="col">Request Action</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -108,19 +108,19 @@
                                     $conLow = !$conOut && $con->quantity <= ($con->low_threshold ?? 5);
                                 @endphp
                                 <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
-                                    <td class="px-4 py-2.5">
+                                    <td class="asset-identity font-medium text-gray-900 dark:text-white/90">
                                         <div class="flex flex-col">
                                             <span class="font-medium text-gray-900 dark:text-white">{{ $con->product?->name ?? 'Consumable' }}</span>
-                                            <span class="text-[11px] text-gray-400">Model: {{ $con->product?->product_type ?? '-' }}</span>
+                                            <span class="ui-meta">Model: {{ $con->product?->product_type ?? '-' }}</span>
                                         </div>
                                     </td>
-                                    <td class="px-4 py-2.5">
+                                    <td data-label="Category / Brand">
                                         <div class="flex flex-col">
                                             <span class="text-gray-800 dark:text-gray-200">{{ $con->product?->category?->name ?? '-' }}</span>
-                                            <span class="text-[11px] text-gray-400">{{ $con->product?->brand?->name ?? '' }}</span>
+                                            <span class="ui-meta">{{ $con->product?->brand?->name ?? '' }}</span>
                                         </div>
                                     </td>
-                                    <td class="px-4 py-2.5">
+                                    <td data-label="Stock Status">
                                         @if($conOut)
                                             <x-ui.badge color="danger" variant="light" size="sm" featherIcon="x-circle">Out of Stock</x-ui.badge>
                                         @elseif($conLow)
@@ -129,7 +129,7 @@
                                             <x-ui.badge color="success" variant="light" size="sm" featherIcon="circle-check">{{ $con->quantity }} available</x-ui.badge>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-2.5 text-end">
+                                    <td class="asset-wide ui-directory-actions text-end">
                                         @if($conOut)
                                             <span class="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-400 dark:bg-gray-800 dark:text-gray-500">
                                                 <i data-lucide="circle-x" class="w-3.5 h-3.5"></i> Unavailable
@@ -142,7 +142,7 @@
                                                 <input type="number" name="qty" min="1" max="{{ min(50, $con->quantity) }}" value="1" aria-label="Quantity for {{ $con->product?->name ?? 'consumable' }}"
                                                     class="h-8 w-14 rounded-lg border border-gray-200 bg-gray-50 px-2 text-center text-xs font-semibold text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white"
                                                     title="Quantity">
-                                                <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-600">
+                                                <button type="submit" class="asset-primary">
                                                     <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Request
                                                 </button>
                                             </form>
@@ -159,13 +159,13 @@
 
                 {{-- Licenses Table --}}
                 <div x-show="catalogTab === 'license'" class="max-w-full overflow-x-auto" style="display: none;">
-                    <table class="min-w-full text-xs">
+                    <table class="asset-grid ui-table ui-directory">
                         <thead>
-                            <tr class="border-y border-gray-100 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-800/30">
-                                <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">License Name</th>
-                                <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">Manufacturer</th>
-                                <th class="px-4 py-2.5 text-start font-medium text-gray-500 dark:text-gray-400">Seats</th>
-                                <th class="px-4 py-2.5 text-end font-medium text-gray-500 dark:text-gray-400">Request Action</th>
+                            <tr>
+                                <th class="text-start font-medium text-gray-500 dark:text-gray-400" scope="col">License Name</th>
+                                <th class="text-start font-medium text-gray-500 dark:text-gray-400" scope="col">Manufacturer</th>
+                                <th class="text-start font-medium text-gray-500 dark:text-gray-400" scope="col">Seats</th>
+                                <th class="text-end font-medium text-gray-500 dark:text-gray-400" scope="col">Request Action</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -174,23 +174,23 @@
                                     $licAvail = max(0, $lic->seats - $lic->active_seats_count);
                                 @endphp
                                 <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
-                                    <td class="px-4 py-2.5">
+                                    <td class="asset-identity font-medium text-gray-900 dark:text-white/90">
                                         <div class="flex flex-col">
                                             <span class="font-medium text-gray-900 dark:text-white">{{ $lic->name }}</span>
-                                            <span class="font-mono text-[11px] text-brand-600 dark:text-brand-400">{{ $lic->license_tag }}</span>
+                                            <span class="font-mono text-theme-xs text-brand-600 dark:text-brand-400">{{ $lic->license_tag }}</span>
                                         </div>
                                     </td>
-                                    <td class="px-4 py-2.5 text-gray-600 dark:text-gray-400">
+                                    <td class="text-gray-600 dark:text-gray-400" data-label="Manufacturer">
                                         {{ $lic->manufacturer ?? '-' }}
                                     </td>
-                                    <td class="px-4 py-2.5">
+                                    <td data-label="Seats">
                                         @if($licAvail <= 0)
                                             <x-ui.badge color="danger" variant="light" size="sm">All Seats Used</x-ui.badge>
                                         @else
                                             <x-ui.badge color="success" variant="light" size="sm">{{ $licAvail }} of {{ $lic->seats }} seats</x-ui.badge>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-2.5 text-end">
+                                    <td class="asset-wide ui-directory-actions text-end">
                                         @if($licAvail <= 0)
                                             <span class="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-400 dark:bg-gray-800 dark:text-gray-500">
                                                 <i data-lucide="circle-x" class="w-3.5 h-3.5"></i> Unavailable
@@ -203,7 +203,7 @@
                                                 <input type="number" name="qty" min="1" max="{{ min(50, $licAvail) }}" value="1" aria-label="Quantity for {{ $lic->name }}"
                                                     class="h-8 w-14 rounded-lg border border-gray-200 bg-gray-50 px-2 text-center text-xs font-semibold text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white"
                                                     title="Quantity">
-                                                <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-600">
+                                                <button type="submit" class="asset-primary">
                                                     <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Request
                                                 </button>
                                             </form>
@@ -222,7 +222,7 @@
 
         {{-- My Recent Requests Sidebar --}}
         <div class="lg:col-span-1">
-            <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+            <div class="asset-surface">
                 <div class="border-b border-gray-100 p-3.5 dark:border-gray-800 sm:p-4">
                     <h3 class="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white">
                         <i data-lucide="clock" class="w-4 h-4 text-brand-500"></i>
@@ -244,7 +244,7 @@
                             <div class="mt-1.5 flex items-center gap-2">
                                 <x-ui.badge :color="$typeColor" variant="light" size="sm">{{ $req->requestable_type_label }}</x-ui.badge>
                                 <span class="text-xs text-gray-500 dark:text-gray-400">Qty: {{ $req->qty ?? 1 }}</span>
-                                <span class="ml-auto text-[10px] text-gray-400">{{ $req->created_at->diffForHumans() }}</span>
+                                <span class="ml-auto text-theme-xs text-gray-400">{{ $req->created_at->diffForHumans() }}</span>
                             </div>
                         </div>
                     @empty

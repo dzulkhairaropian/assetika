@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Edit Audit'])
 
 @section('content')
     <div class="space-y-4">

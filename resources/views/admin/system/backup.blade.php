@@ -1,5 +1,5 @@
 <x-app-layout title="Backup">
-    <div class="space-y-6">
+    <div class="space-y-4">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <h2 class="text-title-sm font-bold text-gray-800 dark:text-white/90">Backup</h2>
         </div>
@@ -15,7 +15,7 @@
             <p class="text-sm text-gray-600 dark:text-gray-400">Trigger system database and asset backup.</p>
             <form method="POST" action="{{ route('backups.create') }}" class="mt-5">
                 @csrf
-                <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-brand-500 px-5 py-2.5 text-theme-sm font-medium text-white hover:bg-brand-600">Run Backup</button>
+                <button type="submit" class="asset-primary">Run Backup</button>
             </form>
         </div>
     </div>

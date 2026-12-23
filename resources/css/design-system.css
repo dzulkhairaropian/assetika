@@ -86,6 +86,38 @@
   .ui-table .asset-identity a {
     @apply font-mono text-theme-xs font-medium;
   }
+  .ui-directory .asset-identity a {
+    @apply font-sans text-theme-sm;
+  }
+  .ui-directory :is(th, td):first-child:not(.asset-pick) {
+    @apply lg:pl-4;
+  }
+  .ui-directory :is(th, td):last-child {
+    @apply lg:pr-4;
+  }
+  .ui-directory .ui-directory-actions :is(a, button):has([data-lucide]):not(.asset-primary, .asset-action) {
+    @apply inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg;
+  }
+  .ui-directory .ui-directory-actions :is(a, button):hover {
+    @apply bg-gray-100 dark:bg-white/10;
+  }
+  @media (width < 64rem) {
+    .ui-directory > tbody > tr > td:not(.asset-pick, .asset-row-menu) {
+      @apply w-auto min-w-0 max-w-full text-left;
+    }
+    .ui-directory .asset-identity {
+      @apply min-h-11 pt-1.5;
+    }
+    .ui-directory [data-label]::before {
+      @apply font-sans;
+    }
+    .ui-directory tr:has(.asset-row-menu) .asset-identity {
+      @apply pr-12;
+    }
+    .ui-directory .ui-directory-actions > div {
+      @apply flex-wrap;
+    }
+  }
   .ui-table tr[hidden] {
     display: none !important;
   }

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Consumable Details'])
 
 @section('content')
     @php
@@ -14,7 +14,7 @@
     <div class="space-y-4">
         <x-common.page-breadcrumb pageTitle="Consumable Details" :items="[['label' => 'Consumables', 'url' => route('consumables.index')]]" />
         @include('pages.consumables._feedback')
-        <div class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 p-4">
+        <div class="asset-surface  p-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex min-w-0 items-start gap-3">
                     <div class="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
@@ -49,7 +49,7 @@
                 <p class="mt-3 whitespace-pre-line break-words text-xs text-gray-600 dark:text-gray-400"><strong>Storage notes</strong> · {{ $consumable->notes }}</p>
             @endif
         </div>
-        <div class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div class="asset-surface">
             <div class="flex flex-wrap items-center justify-between gap-2 p-4">
                 <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Recent Transactions</h3>
                 <a href="{{ route('consumable-transactions.index', ['consumable_id' => $consumable->id]) }}" class="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400">

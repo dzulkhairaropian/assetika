@@ -1,7 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'SLA Policy Configuration'])
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-4">
     <x-common.page-breadcrumb pageTitle="SLA Policy Configuration" />
 
     <p class="-mt-3 text-sm text-gray-500 dark:text-gray-400">
@@ -16,16 +16,16 @@
         @csrf
         <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
             <div class="max-w-full overflow-x-auto">
-                <table class="min-w-full">
-                    <thead class="border-b border-gray-100 dark:border-gray-800">
+                <table class="asset-grid ui-table ui-directory">
+                    <thead>
                         <tr>
-                            <th class="px-5 py-3 sm:px-6">
+                            <th class="sm:px-6" scope="col">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Ticket Priority</p>
                             </th>
-                            <th class="px-5 py-3 sm:px-6">
+                            <th class="sm:px-6" scope="col">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">First Response Target (Minutes)</p>
                             </th>
-                            <th class="px-5 py-3 sm:px-6">
+                            <th class="sm:px-6" scope="col">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Resolution Target (Hours)</p>
                             </th>
                         </tr>
@@ -36,16 +36,16 @@
                                 $policy = $policies[$priority->id] ?? null;
                             @endphp
                             <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02]">
-                                <td class="px-5 py-4 sm:px-6 font-medium text-gray-800 dark:text-white/90">
+                                <td class="asset-identity font-medium text-gray-900 dark:text-white/90 sm:px-6">
                                     <input type="hidden" name="policies[{{ $index }}][priority_id]" value="{{ $priority->id }}">
                                     {{ $priority->name }}
                                 </td>
-                                <td class="px-5 py-4 sm:px-6">
+                                <td class="sm:px-6" data-label="First Response Target (Minutes)">
                                     <input type="number" name="policies[{{ $index }}][response_target_minutes]"
                                         value="{{ old("policies.{$index}.response_target_minutes", $policy->response_target_minutes ?? 60) }}" min="1" required
                                         class="h-10 w-48 rounded-lg border border-gray-300 bg-white px-4 text-sm text-gray-800 shadow-theme-xs focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
                                 </td>
-                                <td class="px-5 py-4 sm:px-6">
+                                <td class="sm:px-6" data-label="Resolution Target (Hours)">
                                     <input type="number" name="policies[{{ $index }}][resolution_target_hours]"
                                         value="{{ old("policies.{$index}.resolution_target_hours", $policy->resolution_target_hours ?? 24) }}" min="1" required
                                         class="h-10 w-48 rounded-lg border border-gray-300 bg-white px-4 text-sm text-gray-800 shadow-theme-xs focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
@@ -61,7 +61,7 @@
             </div>
 
             <div class="border-t border-gray-100 p-4 dark:border-gray-800 sm:p-5 flex justify-end">
-                <button type="submit" @disabled($priorities->isEmpty()) class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-600">
+                <button type="submit" @disabled($priorities->isEmpty()) class="asset-primary">
                     <i data-lucide="save" class="w-4 h-4"></i>
                     Save SLA Policies
                 </button>

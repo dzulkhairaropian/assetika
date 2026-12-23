@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Asset & Module Statuses'])
 
 @section('content')
     <div class="space-y-4" x-data="{
@@ -24,7 +24,7 @@
     }">
         <x-common.page-breadcrumb pageTitle="Asset & Module Statuses" />
 
-        <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
+        <p class="-mt-3 ui-muted">
             Manage status labels across modules (IT Assets, GA Assets, Consumables, Requests).
         </p>
 
@@ -56,7 +56,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" @click="bulkEditModalOpen = true"
-                    class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 transition">
+                    class="asset-primary">
                     <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                     Bulk Edit
                 </button>
@@ -69,117 +69,45 @@
         </div>
 
         {{-- Main Table Container (Exact Asset Index Layout) --}}
-        <div class="overflow-hidden xl:overflow-visible rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-            {{-- Card Header: Tabs + Toolbar --}}
-            <div class="space-y-3 border-b border-gray-100 p-4 dark:border-gray-800 sm:p-4">
-                @php
-                    $currentCat = request('master_category_id');
-                @endphp
-                <nav class="inline-flex max-w-full overflow-x-auto rounded-lg bg-gray-100 p-1 dark:bg-gray-950 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-200 dark:[&::-webkit-scrollbar-thumb]:bg-gray-700 [&::-webkit-scrollbar-track]:bg-transparent">
-                    <a href="{{ route('statuses.index', request()->except(['master_category_id', 'page'])) }}"
-                        class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 {{ empty($currentCat) ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white font-semibold' : 'bg-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200' }}">
-                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                        All Categories
-                    </a>
-                    @foreach($masterCategories as $mc)
-                        @php
-                            $isActive = $currentCat == $mc->id;
-                            $url = route('statuses.index', array_merge(request()->except('page'), ['master_category_id' => $mc->id]));
-                        @endphp
-                        <a href="{{ $url }}"
-                            class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 {{ $isActive ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white font-semibold' : 'bg-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200' }}">
-                            <span>{{ $mc->name }}</span>
-                            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-gray-200/70 text-gray-700 dark:bg-gray-700 dark:text-gray-300">
-                                {{ $mc->statuses_count }}
-                            </span>
-                        </a>
-                    @endforeach
-                </nav>
+        <div class="asset-surface">
+            @php
+                $tabs = [['key' => null, 'label' => 'All Categories', 'count' => $masterCategories->sum('statuses_count'), 'badge' => 'bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300']];
+                foreach ($masterCategories as $category) {
+                    $tabs[] = ['key' => (string) $category->id, 'label' => $category->name, 'count' => $category->statuses_count, 'badge' => 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'];
+                }
+            @endphp
+            <x-assets.list-toolbar placeholder="Search statuses"
+                :tabs="$tabs" parameter="master_category_id" :current="request('master_category_id')" :selectable="$statuses->isNotEmpty()">
+                <x-slot:actions>
+                    <a href="{{ route('statuses.create') }}" class="asset-primary"><i data-lucide="plus" class="size-4" aria-hidden="true"></i>Add Status</a>
+                </x-slot:actions>
+            </x-assets.list-toolbar>
 
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <form action="{{ route('statuses.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
-                        @if(request('master_category_id')) <input type="hidden" name="master_category_id" value="{{ request('master_category_id') }}"> @endif
-                        @if(request('per_page')) <input type="hidden" name="per_page" value="{{ request('per_page') }}"> @endif
-
-                        <div class="relative flex items-center">
-                            <span class="absolute left-2.5 text-gray-400 pointer-events-none">
-                                <i data-lucide="search" class="w-3.5 h-3.5"></i>
-                            </span>
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search statuses..."
-                                class="h-9 w-60 sm:w-64 rounded-lg border border-gray-200 bg-gray-50/70 pl-8 pr-3 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/15 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200 dark:focus:bg-gray-900 transition-all">
-                        </div>
-
-                        @if(request()->filled('search'))
-                            <a href="{{ route('statuses.index', request('master_category_id') ? ['master_category_id' => request('master_category_id')] : []) }}" class="text-xs font-medium text-gray-500 hover:text-brand-600 dark:text-gray-400 transition">
-                                Clear
-                            </a>
-                        @endif
-                    </form>
-
-                    <div class="flex items-center gap-2">
-                        <a href="{{ route('statuses.create') }}" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-brand-500/20 hover:bg-brand-600 active:scale-[0.98] transition">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            Add Status
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Table --}}
-            <div class="max-w-full overflow-x-auto">
-                <table class="min-w-full text-xs">
+            <div class="min-w-0 lg:overflow-x-auto">
+                <table class="asset-grid ui-table ui-directory">
                     <thead>
-                        <tr class="sticky top-0 z-10 border-b border-gray-100 bg-gray-50/95 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95">
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">
-                                <label class="flex cursor-pointer items-center select-none">
-                                    <div class="relative">
-                                        <input type="checkbox" :checked="selectAll" @click="toggleAll()" class="sr-only">
-                                        <div :class="selectAll ? 'border-brand-500 bg-brand-500' : 'bg-transparent border-gray-300 dark:border-gray-700'"
-                                            class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition">
-                                            <span :class="selectAll ? '' : 'opacity-0'">
-                                                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                </svg>
-                                            </span>
-                                        </div>
-                                    </div>
-                                </label>
-                            </th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Status Label</th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Master Category</th>
-                            <th class="px-4 py-3 text-start font-medium text-gray-500 dark:text-gray-400">Badge Preview</th>
-                            <th class="px-4 py-3 text-end font-medium text-gray-500 dark:text-gray-400">Actions</th>
+                        <tr>
+                            <th class="w-12 text-center" scope="col"><input type="checkbox" :checked="selectAll" @change="toggleAll()" aria-label="Select page" class="asset-select" @disabled($statuses->isEmpty())></th>
+                            <th class="text-start font-medium text-gray-500 dark:text-gray-400" scope="col">Status Label</th>
+                            <th class="text-start font-medium text-gray-500 dark:text-gray-400" scope="col">Master Category</th>
+                            <th class="text-start font-medium text-gray-500 dark:text-gray-400" scope="col">Badge Preview</th>
+                            <th class="text-end font-medium text-gray-500 dark:text-gray-400" scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @forelse($statuses as $status)
-                            <tr class="hover:bg-gray-50/80 dark:hover:bg-white/[0.02] transition-colors duration-150">
-                                <td class="px-4 py-2.5">
-                                    <label class="flex cursor-pointer items-center select-none">
-                                        <div class="relative">
-                                            <input type="checkbox" value="{{ $status->id }}" class="row-checkbox sr-only"
-                                                :checked="selectedItems.includes({{ $status->id }})" @click="toggleItem({{ $status->id }})">
-                                            <div :class="selectedItems.includes({{ $status->id }}) ? 'border-brand-500 bg-brand-500' : 'bg-transparent border-gray-300 dark:border-gray-700'"
-                                                class="hover:border-brand-500 dark:hover:border-brand-500 flex h-4 w-4 items-center justify-center rounded border transition">
-                                                <span :class="selectedItems.includes({{ $status->id }}) ? '' : 'opacity-0'">
-                                                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                        <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                                    </svg>
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </label>
-                                </td>
-                                <td class="px-4 py-2.5 whitespace-nowrap font-bold text-gray-900 dark:text-white">
+                            <tr class="hover:bg-gray-50/80 dark:hover:bg-white/[0.02] transition-colors duration-150" :aria-selected="selectedItems.includes({{ $status->id }})">
+                                <td class="asset-pick text-center"><input type="checkbox" value="{{ $status->id }}" class="row-checkbox asset-select" :checked="selectedItems.includes({{ $status->id }})" @click="toggleItem({{ $status->id }})" aria-label="Select record {{ $status->id }}"></td>
+                                <td class="asset-identity font-medium text-gray-900 dark:text-white/90 font-bold dark:text-white">
                                     {{ $status->name }}
                                 </td>
-                                <td class="px-4 py-2.5 whitespace-nowrap text-gray-700 dark:text-gray-300">
+                                <td class="text-gray-700 dark:text-gray-300" data-label="Master Category">
                                     {{ optional($status->masterCategory)->name ?? 'General' }}
                                 </td>
-                                <td class="px-4 py-2.5 whitespace-nowrap">
+                                <td data-label="Badge Preview">
                                     <x-ui.badge :color="$status->color" variant="light" size="sm" :lucideIcon="$status->icon">{{ $status->name }}</x-ui.badge>
                                 </td>
-                                <td class="px-4 py-2.5 text-end whitespace-nowrap">
+                                <td class="asset-wide ui-directory-actions text-end">
                                     <div class="flex items-center justify-end gap-1.5">
                                         <a href="{{ route('statuses.edit', $status) }}"
                                            class="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-gray-200 bg-white text-gray-500 shadow-xs hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400 transition"

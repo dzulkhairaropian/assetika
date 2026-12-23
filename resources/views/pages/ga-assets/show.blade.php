@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'General Affairs Asset Details'])
 
 @section('content')
     @php
@@ -14,7 +14,7 @@
     <div class="space-y-4" x-data="{ activeTab: 'details', checkoutOpen: false, checkinOpen: false, maintOpen: false, renewTaxOpen: false }">
         <x-common.page-breadcrumb pageTitle="General Affairs Asset Details" :items="[['label' => 'GA Assets', 'url' => route('ga-assets.index')]]" />
 
-        <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
+        <p class="-mt-3 ui-muted">
             Asset specifications, assignment history, maintenance, and vehicle records.
         </p>
 
@@ -51,12 +51,12 @@
                     </a>
                     
                     @if($asset->status === 'Available')
-                        <button type="button" @click="checkoutOpen = true" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-600">
+                        <button type="button" @click="checkoutOpen = true" class="asset-primary">
                             <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
                             Checkout
                         </button>
                     @elseif(in_array($asset->status, ['Deployed', 'In Use', 'In Repair']))
-                        <button type="button" @click="checkinOpen = true" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-600">
+                        <button type="button" @click="checkinOpen = true" class="asset-primary">
                             <i data-lucide="log-in" class="h-3.5 w-3.5"></i>
                             Checkin
                         </button>
@@ -81,7 +81,7 @@
             <!-- Sidebar Info -->
             <div class="space-y-4 lg:col-span-1">
                 <!-- Current Assignment -->
-                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <div class="asset-surface p-4">
                     <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">Current Assignment</h3>
                     @if($asset->currentHolder)
                         <div class="space-y-2">
@@ -91,7 +91,7 @@
                                 </div>
                                 <div>
                                     <p class="text-xs font-semibold text-gray-900 dark:text-white">{{ $asset->currentHolder->name }}</p>
-                                    <p class="text-[11px] text-gray-400">{{ $asset->currentHolder->email }}</p>
+                                    <p class="ui-meta">{{ $asset->currentHolder->email }}</p>
                                 </div>
                             </div>
                             @php
@@ -99,7 +99,7 @@
                             @endphp
                             <div class="border-t border-gray-100 pt-2 dark:border-gray-800">
                                 <div>
-                                    <p class="text-[10px] font-medium uppercase text-gray-400">Assigned at</p>
+                                    <p class="text-theme-xs font-medium uppercase text-gray-400">Assigned at</p>
                                     <p class="text-xs font-medium text-gray-800 dark:text-gray-200">
                                         {{ $lastAssignment && $lastAssignment->assigned_at ? $lastAssignment->assigned_at->format('d M Y, H:i') : '-' }}
                                     </p>
@@ -115,7 +115,7 @@
                 </div>
 
                 <!-- Quick Specs -->
-                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <div class="asset-surface p-4">
                     <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400">General Info</h3>
                     <div class="space-y-2.5">
                         <div class="flex items-center justify-between text-xs">
@@ -142,7 +142,7 @@
 
             <!-- Main Content -->
             <div class="lg:col-span-2">
-                <div class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <div class="asset-surface">
                     <!-- Tabs Navigation -->
                     <div class="border-b border-gray-100 p-3 dark:border-gray-800 sm:p-4">
                         <nav class="flex overflow-x-auto rounded-lg bg-gray-100 p-1 dark:bg-gray-900 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-200 dark:[&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-track]:bg-white dark:[&::-webkit-scrollbar-track]:bg-transparent">
@@ -182,11 +182,11 @@
                                 </h4>
                                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Brand & Model</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">Brand & Model</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->brand }} {{ $asset->model }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Inventory Number</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">Inventory Number</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->inventory_number ?? '-' }}</p>
                                     </div>
                                 </div>
@@ -199,19 +199,19 @@
                                 </h4>
                                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Purchase Date</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">Purchase Date</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->purchase_date?->format('d M Y') ?? '-' }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Purchase Cost</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">Purchase Cost</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">Rp {{ number_format($asset->purchase_price, 0, ',', '.') }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Additional Cost</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">Additional Cost</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">Rp {{ number_format($asset->additional_cost, 0, ',', '.') }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20 col-span-full">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Total Investment Value</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">Total Investment Value</p>
                                         <p class="mt-0.5 text-sm font-bold text-brand-600 dark:text-brand-400">Rp {{ number_format($asset->total_asset_value, 0, ',', '.') }}</p>
                                     </div>
                                 </div>
@@ -226,31 +226,31 @@
                                 </h4>
                                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">License Plate</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">License Plate</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->vehicle->license_plate ?? '-' }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Chassis Number</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">Chassis Number</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->vehicle->chassis_number ?? '-' }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Engine Number</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">Engine Number</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->vehicle->engine_number ?? '-' }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Fuel Consumption</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">Fuel Consumption</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->vehicle->fuel_consumption ? $asset->vehicle->fuel_consumption . ' km/l' : '-' }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Annual Vehicle Tax Due</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">Annual Vehicle Tax Due</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->vehicle->tax_due_date ? $asset->vehicle->tax_due_date->format('d M Y') : '-' }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">License Plate Renewal Due</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">License Plate Renewal Due</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->vehicle->plate_expiry_date ? $asset->vehicle->plate_expiry_date->format('d M Y') : '-' }}</p>
                                     </div>
                                     <div class="rounded-lg border border-gray-100 bg-gray-50/50 p-3 dark:border-gray-800 dark:bg-gray-800/20">
-                                        <p class="text-[10px] font-medium uppercase text-gray-400">Last Odometer</p>
+                                        <p class="text-theme-xs font-medium uppercase text-gray-400">Last Odometer</p>
                                         <p class="mt-0.5 text-xs font-semibold text-gray-700 dark:text-gray-300">{{ $asset->vehicle->last_odometer ? number_format($asset->vehicle->last_odometer) . ' km' : '-' }}</p>
                                     </div>
                                 </div>
@@ -260,40 +260,40 @@
                         <!-- Tab: History -->
                         <div x-show="activeTab === 'history'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-1">
                             <div class="overflow-hidden rounded-xl border border-gray-100 dark:border-gray-800">
-                                <table class="min-w-full text-xs divide-y divide-gray-100 dark:divide-gray-800">
-                                    <thead class="bg-gray-50 dark:bg-gray-900/50">
+                                <table class="asset-grid ui-table ui-directory">
+                                    <thead>
                                         <tr>
-                                            <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Employee</th>
-                                            <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Assigned</th>
-                                            <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Returned</th>
-                                            <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Return Cond.</th>
-                                            <th class="px-4 py-2.5 text-right font-semibold uppercase tracking-wider text-gray-400">Handover</th>
+                                            <th class="text-left font-semibold uppercase tracking-wider text-gray-400" scope="col">Employee</th>
+                                            <th class="text-left font-semibold uppercase tracking-wider text-gray-400" scope="col">Assigned</th>
+                                            <th class="text-left font-semibold uppercase tracking-wider text-gray-400" scope="col">Returned</th>
+                                            <th class="text-left font-semibold uppercase tracking-wider text-gray-400" scope="col">Return Cond.</th>
+                                            <th class="text-right font-semibold uppercase tracking-wider text-gray-400" scope="col">Handover</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                         @forelse($asset->assignments as $assign)
                                             <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
-                                                <td class="px-4 py-2.5 font-semibold text-gray-800 dark:text-white/90">
+                                                <td class="asset-identity font-medium text-gray-900 dark:text-white/90 font-semibold">
                                                     {{ $assign->user->name ?? 'Unknown' }}
                                                 </td>
-                                                <td class="px-4 py-2.5 text-gray-500 dark:text-gray-400">
+                                                <td class="text-gray-500 dark:text-gray-400" data-label="Assigned">
                                                     {{ $assign->assigned_at ? $assign->assigned_at->format('d M Y, H:i') : '-' }}
                                                 </td>
-                                                <td class="px-4 py-2.5 text-gray-500 dark:text-gray-400">
+                                                <td class="text-gray-500 dark:text-gray-400" data-label="Returned">
                                                     {{ $assign->returned_at ? $assign->returned_at->format('d M Y, H:i') : '-' }}
                                                 </td>
-                                                <td class="px-4 py-2.5 text-gray-500 dark:text-gray-400">
+                                                <td class="text-gray-500 dark:text-gray-400" data-label="Return Cond.">
                                                     {{ $assign->condition_on_return ?? '-' }}
                                                 </td>
-                                                <td class="px-4 py-2.5 text-right">
+                                                <td class="text-right" data-label="Handover">
                                                     <a href="{{ route('ga-assets.bast', [$asset, $assign]) }}" target="_blank"
-                                                        class="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">
+                                                        class="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-theme-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">
                                                         <i data-lucide="file-text" class="w-3 h-3 text-brand-500"></i> Handover PDF
                                                     </a>
                                                 </td>
                                             </tr>
                                         @empty
-                                            <tr>
+                                            <tr class="empty-row">
                                                 <td colspan="5" class="px-4 py-8 text-center text-gray-400">No movement history.</td>
                                             </tr>
                                         @endforelse
@@ -305,37 +305,37 @@
                         <!-- Tab: Maintenance -->
                         <div x-show="activeTab === 'maintenance'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-1">
                             <div class="overflow-hidden rounded-xl border border-gray-100 dark:border-gray-800">
-                                <table class="min-w-full text-xs divide-y divide-gray-100 dark:divide-gray-800">
-                                    <thead class="bg-gray-50 dark:bg-gray-900/50">
+                                <table class="asset-grid ui-table ui-directory">
+                                    <thead>
                                         <tr>
-                                            <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Type</th>
-                                            <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Scheduled</th>
-                                            <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Completed</th>
-                                            <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Cost</th>
-                                            <th class="px-4 py-2.5 text-left font-semibold uppercase tracking-wider text-gray-400">Vendor</th>
+                                            <th class="text-left font-semibold uppercase tracking-wider text-gray-400" scope="col">Type</th>
+                                            <th class="text-left font-semibold uppercase tracking-wider text-gray-400" scope="col">Scheduled</th>
+                                            <th class="text-left font-semibold uppercase tracking-wider text-gray-400" scope="col">Completed</th>
+                                            <th class="text-left font-semibold uppercase tracking-wider text-gray-400" scope="col">Cost</th>
+                                            <th class="text-left font-semibold uppercase tracking-wider text-gray-400" scope="col">Vendor</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                         @forelse($asset->maintenanceLogs as $log)
                                             <tr class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition">
-                                                <td class="px-4 py-2.5 font-semibold text-gray-800 dark:text-white/90">
+                                                <td class="asset-identity font-medium text-gray-900 dark:text-white/90 font-semibold">
                                                     {{ $log->type }}
                                                 </td>
-                                                <td class="px-4 py-2.5 text-gray-500 dark:text-gray-400">
+                                                <td class="text-gray-500 dark:text-gray-400" data-label="Scheduled">
                                                     {{ $log->scheduled_date ? $log->scheduled_date->format('d M Y') : '-' }}
                                                 </td>
-                                                <td class="px-4 py-2.5 text-gray-500 dark:text-gray-400">
+                                                <td class="text-gray-500 dark:text-gray-400" data-label="Completed">
                                                     {{ $log->completed_date ? $log->completed_date->format('d M Y') : '-' }}
                                                 </td>
-                                                <td class="px-4 py-2.5 font-bold text-gray-800 dark:text-white/90">
+                                                <td class="font-bold text-gray-800 dark:text-white/90" data-label="Cost">
                                                     Rp {{ number_format($log->cost, 0, ',', '.') }}
                                                 </td>
-                                                <td class="px-4 py-2.5 text-gray-500 dark:text-gray-400">
+                                                <td class="text-gray-500 dark:text-gray-400" data-label="Vendor">
                                                     {{ $log->vendor ?? '-' }}
                                                 </td>
                                             </tr>
                                         @empty
-                                            <tr>
+                                            <tr class="empty-row">
                                                 <td colspan="5" class="px-4 py-8 text-center text-gray-400">No maintenance logged.</td>
                                             </tr>
                                         @endforelse
@@ -356,20 +356,20 @@
                 <form action="{{ route('ga-assets.checkout', $asset) }}" method="POST" enctype="multipart/form-data" class="space-y-3.5">
                     @csrf
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Employee <span class="text-error-500">*</span></label>
-                        <select name="user_id" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white">
+                        <label for="user_id" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Employee <span class="text-error-500">*</span></label>
+                        <select id="user_id" name="user_id" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white">
                             @foreach($users as $user)
                                 <option value="{{ $user->id }}">{{ $user->name }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Date Assigned <span class="text-error-500">*</span></label>
-                        <input type="datetime-local" name="assigned_at" value="{{ date('Y-m-d\TH:i') }}" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
+                        <label for="assigned_at" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Date Assigned <span class="text-error-500">*</span></label>
+                        <input id="assigned_at" type="datetime-local" name="assigned_at" value="{{ date('Y-m-d\TH:i') }}" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Checkout Evidence (Photo)</label>
-                        <input type="file" name="checkout_evidence" accept="image/*" class="w-full text-xs text-gray-500" />
+                        <label for="checkout_evidence" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Checkout Evidence (Photo)</label>
+                        <input id="checkout_evidence" type="file" name="checkout_evidence" accept="image/*" class="w-full text-xs text-gray-500" />
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Notes</label>
@@ -390,28 +390,28 @@
                 <form action="{{ route('ga-assets.checkin', $asset) }}" method="POST" enctype="multipart/form-data" class="space-y-3.5">
                     @csrf
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Date Returned <span class="text-error-500">*</span></label>
-                        <input type="datetime-local" name="returned_at" value="{{ date('Y-m-d\TH:i') }}" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
+                        <label for="returned_at" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Date Returned <span class="text-error-500">*</span></label>
+                        <input id="returned_at" type="datetime-local" name="returned_at" value="{{ date('Y-m-d\TH:i') }}" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Status After Checkin <span class="text-error-500">*</span></label>
-                        <select name="status" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white">
+                        <label for="status" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Status After Checkin <span class="text-error-500">*</span></label>
+                        <select id="status" name="status" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white">
                             <option value="Available">Available</option>
                             <option value="Broken">Broken</option>
                             <option value="Maintenance">Maintenance</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Condition on Return <span class="text-error-500">*</span></label>
-                        <select name="condition_on_return" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white">
+                        <label for="condition_on_return" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Condition on Return <span class="text-error-500">*</span></label>
+                        <select id="condition_on_return" name="condition_on_return" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white">
                             <option value="Good">Good</option>
                             <option value="Fair">Fair</option>
                             <option value="Damaged">Damaged</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Checkin Evidence (Photo)</label>
-                        <input type="file" name="checkin_evidence" accept="image/*" class="w-full text-xs text-gray-500" />
+                        <label for="checkin_evidence" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Checkin Evidence (Photo)</label>
+                        <input id="checkin_evidence" type="file" name="checkin_evidence" accept="image/*" class="w-full text-xs text-gray-500" />
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Notes</label>
@@ -432,8 +432,8 @@
                 <form action="{{ route('ga-assets.maintenance', $asset) }}" method="POST" class="space-y-3.5">
                     @csrf
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Maintenance Type <span class="text-error-500">*</span></label>
-                        <select name="type" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white">
+                        <label for="type" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Maintenance Type <span class="text-error-500">*</span></label>
+                        <select id="type" name="type" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white">
                             <option value="Repair">Repair</option>
                             <option value="Routine">Routine Service</option>
                         </select>
@@ -443,16 +443,16 @@
                         <input type="number" name="cost" required placeholder="e.g. 500000" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Vendor / Workshop</label>
-                        <input type="text" name="vendor" placeholder="e.g. Auto2000" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
+                        <label for="vendor" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Vendor / Workshop</label>
+                        <input id="vendor" type="text" name="vendor" placeholder="e.g. Auto2000" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Scheduled Date <span class="text-error-500">*</span></label>
-                        <input type="date" name="scheduled_date" value="{{ date('Y-m-d') }}" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
+                        <label for="scheduled_date" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Scheduled Date <span class="text-error-500">*</span></label>
+                        <input id="scheduled_date" type="date" name="scheduled_date" value="{{ date('Y-m-d') }}" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Completed Date (Optional)</label>
-                        <input type="date" name="completed_date" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
+                        <label for="completed_date" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Completed Date (Optional)</label>
+                        <input id="completed_date" type="date" name="completed_date" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Notes / Details</label>
@@ -474,24 +474,24 @@
                 <form action="{{ route('ga-assets.renew-tax', $asset) }}" method="POST" class="space-y-3.5">
                     @csrf
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Renewal Type <span class="text-error-500">*</span></label>
-                        <select name="renewal_type" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white">
+                        <label for="renewal_type" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Renewal Type <span class="text-error-500">*</span></label>
+                        <select id="renewal_type" name="renewal_type" required class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white">
                             <option value="tax">Annual vehicle tax (1 year)</option>
                             <option value="plate">License plate (5 years)</option>
                             <option value="both">Vehicle tax and plate</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">New Tax Due Date</label>
-                        <input type="date" name="tax_due_date" value="{{ $asset->vehicle->tax_due_date ? $asset->vehicle->tax_due_date->copy()->addYear()->format('Y-m-d') : date('Y-m-d', strtotime('+1 year')) }}" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
+                        <label for="tax_due_date" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">New Tax Due Date</label>
+                        <input id="tax_due_date" type="date" name="tax_due_date" value="{{ $asset->vehicle->tax_due_date ? $asset->vehicle->tax_due_date->copy()->addYear()->format('Y-m-d') : date('Y-m-d', strtotime('+1 year')) }}" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">New Plate Expiry Date</label>
-                        <input type="date" name="plate_expiry_date" value="{{ ($asset->vehicle->plate_expiry_date ?? $asset->vehicle->tax_due_date) ? ($asset->vehicle->plate_expiry_date ?? $asset->vehicle->tax_due_date)->copy()->addYears(5)->format('Y-m-d') : date('Y-m-d', strtotime('+5 years')) }}" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
+                        <label for="plate_expiry_date" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">New Plate Expiry Date</label>
+                        <input id="plate_expiry_date" type="date" name="plate_expiry_date" value="{{ ($asset->vehicle->plate_expiry_date ?? $asset->vehicle->tax_due_date) ? ($asset->vehicle->plate_expiry_date ?? $asset->vehicle->tax_due_date)->copy()->addYears(5)->format('Y-m-d') : date('Y-m-d', strtotime('+5 years')) }}" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">New Registration Number (Optional)</label>
-                        <input type="text" name="stnk_number" value="{{ $asset->vehicle->stnk_number }}" placeholder="Registration number" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
+                        <label for="stnk_number" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">New Registration Number (Optional)</label>
+                        <input id="stnk_number" type="text" name="stnk_number" value="{{ $asset->vehicle->stnk_number }}" placeholder="Registration number" class="h-9 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 text-xs dark:bg-gray-900 dark:text-white" />
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Renewal Cost (Rp)</label>

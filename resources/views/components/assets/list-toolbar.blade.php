@@ -1,34 +1,38 @@
 @props([
-    'tabs', 'current', 'placeholder', 'parameter' => 'tab', 'sorts' => [],
+    'tabs' => [], 'current' => null, 'placeholder', 'parameter' => 'tab', 'sorts' => [],
     'filterKeys' => [], 'selectable' => false, 'tabAliases' => [], 'mobileGrid' => false,
 ])
 @php
-    $params = request()->except(['page', 'status', 'tab', 'priority', $parameter, ...$tabAliases]);
-    $base = array_filter([$parameter => $current, 'per_page' => request('per_page')]);
+    $params = request()->except(['page', 'tab', $parameter, ...$tabAliases, ...array_diff(['status', 'priority'], $filterKeys)]);
+    $base = array_filter([$parameter => $current, 'per_page' => request('per_page')], 'filled');
     $active = collect(request()->only($filterKeys))->filter(fn ($value, $key) =>
         is_array($value) ? collect($value)->contains(fn ($item) => filled($item))
             : filled($value) && !($key === 'date_type' && $value === 'both')
     )->count();
 @endphp
 <div class="space-y-3 p-4">
-    <div @class(['min-w-0', 'flex flex-wrap items-center justify-between gap-3' => isset($headerActions)])>
-        <nav @class([
-                'asset-tabs w-fit sm:flex-wrap sm:gap-0.5 sm:[&>a]:gap-1 sm:[&>a]:px-2',
-                'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>a]:justify-between max-sm:[&>a]:px-1.5' => isset($headerActions) || $mobileGrid,
-            ]) aria-label="Filter records"
-             x-data x-init="$nextTick(() => { const item = $el.querySelector('[aria-current]'); if (item) $el.scrollLeft = item.offsetLeft - 12 })">
-            @foreach($tabs as $item)
-                <a href="{{ url()->query(request()->url(), $item['key'] ? $params + [$parameter => $item['key']] : $params) }}"
-                   @if($current === $item['key']) aria-current="page" @endif>
-                    {{ $item['label'] }}
-                    <span class="rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums {{ $item['badge'] }}">{{ number_format($item['count']) }}</span>
-                </a>
-            @endforeach
-        </nav>
-        @isset($headerActions)
-            <div class="flex flex-wrap items-center gap-2">{{ $headerActions }}</div>
-        @endisset
-    </div>
+    @if($tabs || isset($headerActions))
+        <div @class(['min-w-0', 'flex flex-wrap items-center justify-between gap-3' => isset($headerActions)])>
+            @if($tabs)
+                <nav @class([
+                        'asset-tabs w-fit sm:flex-wrap sm:gap-0.5 sm:[&>a]:gap-1 sm:[&>a]:px-2',
+                        'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>a]:justify-between max-sm:[&>a]:px-1.5' => isset($headerActions) || $mobileGrid,
+                    ]) aria-label="Filter records"
+                     x-data x-init="$nextTick(() => { const item = $el.querySelector('[aria-current]'); if (item) $el.scrollLeft = item.offsetLeft - 12 })">
+                    @foreach($tabs as $item)
+                        <a href="{{ url()->query(request()->url(), filled($item['key']) ? $params + [$parameter => $item['key']] : $params) }}"
+                           @if($current === $item['key']) aria-current="page" @endif>
+                            {{ $item['label'] }}
+                            <span class="rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums {{ $item['badge'] }}">{{ number_format($item['count']) }}</span>
+                        </a>
+                    @endforeach
+                </nav>
+            @endif
+            @isset($headerActions)
+                <div class="flex flex-wrap items-center gap-2">{{ $headerActions }}</div>
+            @endisset
+        </div>
+    @endif
 
     <div class="flex flex-wrap items-center gap-2">
         <form action="{{ request()->url() }}" method="GET" role="search" class="contents" x-data="{ expanded: false }"

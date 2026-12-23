@@ -170,7 +170,8 @@ Route::middleware('auth')->group(function () {
         Route::post('stock-counts/{stockCount}/items/{item}/verify', [StockCountController::class, 'verifyItem'])->name('stock-counts.items.verify');
     });
 
-    Route::resource('consumable-requests', ConsumableRequestController::class);
+    Route::get('consumable-requests/create', fn () => to_route('requestable-assets.catalog', ['type' => 'consumable']))->name('consumable-requests.create');
+    Route::resource('consumable-requests', ConsumableRequestController::class)->except('create');
 
     // IT Asset Management
     Route::middleware('role:super_admin|group_admin|it_admin')->group(function () {
@@ -334,7 +335,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('api/calendar/events/{id}', [CalendarController::class, 'destroy'])->name('api.calendar.destroy');
     Route::get('kb/suggestions', [KbController::class, 'suggestions'])->name('kb.suggestions');
     Route::get('kb', [KbController::class, 'index'])->name('kb.index');
-    Route::get('kb/{kb}', [KbController::class, 'show'])->name('kb.show');
+    Route::get('kb/{kb}', [KbController::class, 'show'])->whereNumber('kb')->name('kb.show');
 
     Route::middleware('role:super_admin|it_admin')->group(function () {
         Route::post('kb/bulk-delete', [KbController::class, 'bulkDestroy'])->name('kb.bulk-delete');

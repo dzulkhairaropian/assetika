@@ -1,5 +1,5 @@
 <form action="{{ $editing ? route('kits.update', $kit) : route('kits.store') }}" method="POST"
-      class="grid items-start gap-4 xl:grid-cols-[minmax(0,1.75fr)_360px]"
+      class="asset-form"
       x-data="{
           rows: @js($rows), options: @js($options), group: 'assets', search: '', choice: '',
           get matches() {
@@ -21,25 +21,25 @@
     @csrf
     @if($editing) @method('PUT') @endif
     <div class="min-w-0 space-y-4">
-        <section class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-3 p-4">
+        <section class="asset-surface  space-y-3 p-4">
             <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Kit Details</h2>
             <label class="block space-y-1.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                 <span>Kit Name <span class="text-red-600">*</span></span>
-                <input class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-950 dark:text-white" name="name" value="{{ old('name', $kit->name) }}" required maxlength="255" placeholder="e.g. Sales onboarding">
+                <input class="asset-input" name="name" value="{{ old('name', $kit->name) }}" required maxlength="255" placeholder="e.g. Sales onboarding">
             </label>
             <label class="block space-y-1.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                 <span>Description</span>
-                <textarea name="description" rows="2" class="py-2 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-950 dark:text-white" placeholder="Who this kit is for and how it is used">{{ old('description', $kit->description) }}</textarea>
+                <textarea name="description" rows="2" class="asset-input" placeholder="Who this kit is for and how it is used">{{ old('description', $kit->description) }}</textarea>
             </label>
         </section>
 
-        <section class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 text-xs text-gray-700 dark:text-gray-300">
+        <section class="asset-surface  text-xs text-gray-700 dark:text-gray-300">
             <div class="space-y-3 p-4">
                 <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Kit Contents</h2>
                 <div class="grid items-end gap-2 sm:grid-cols-[10rem_1fr]">
                     <label class="block space-y-1.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                         <span>Type</span>
-                        <select x-model="group" @change="search = choice = ''" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                        <select x-model="group" @change="search = choice = ''" class="asset-input">
                             @foreach(\App\Models\Kit::GROUPS as $key => $caption)
                                 <option value="{{ $key }}">{{ $caption }}</option>
                             @endforeach
@@ -47,9 +47,9 @@
                     </label>
                     <label class="block space-y-1.5 text-xs font-medium text-gray-700 dark:text-gray-300">
                         <span>Search Inventory</span>
-                        <input type="search" placeholder="Filter by tag or name" x-model="search" @input="choice = ''" @keydown.enter.prevent="$refs.picker.focus()" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                        <input type="search" placeholder="Filter by tag or name" x-model="search" @input="choice = ''" @keydown.enter.prevent="$refs.picker.focus()" class="asset-input">
                     </label>
-                    <select x-ref="picker" x-model="choice" aria-label="Inventory item" class="min-w-0 sm:col-span-2 h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                    <select x-ref="picker" x-model="choice" aria-label="Inventory item" class="asset-input min-w-0 sm:col-span-2">
                         <option value="" x-text="matches.length ? 'Select an item (' + matches.length + ' found)' : 'No matching items'"></option>
                         <template x-for="[id, text] in matches.slice(0, 50)" :key="group + id">
                             <option :value="id" x-text="text"></option>
@@ -87,7 +87,7 @@
         </section>
     </div>
 
-    <aside class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-3 p-4 xl:sticky xl:top-24">
+    <aside class="asset-surface  space-y-3 p-4 xl:sticky xl:top-24">
         <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Kit Summary</h2>
         <dl class="space-y-2 text-xs text-gray-600 dark:text-gray-300" aria-live="polite">
             @foreach(\App\Models\Kit::GROUPS as $key => $caption)

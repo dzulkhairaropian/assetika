@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -11,26 +10,31 @@ class RoleController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Role::with('permissions')->withCount('users');
+        $query = Role::query();
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%'.$request->search.'%');
         }
 
-        $summary = [
-            'total' => Role::count(),
-            'today' => Role::whereDate('created_at', Carbon::today())->count(),
-        ];
+        $tab = in_array($request->input('tab'), ['assigned', 'unassigned'], true) ? $request->input('tab') : null;
+        $total = (clone $query)->count();
+        $assigned = (clone $query)->has('users')->count();
+        $summary = ['total' => $total, 'assigned' => $assigned, 'unassigned' => $total - $assigned];
 
         $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100, 250, 500]) ? (int) $request->input('per_page') : 50;
-        $roles = $query->latest('id')->paginate($perPage)->withQueryString();
+        $sort = in_array($request->input('sort_by'), ['name', 'users_count', 'permissions_count'], true) ? $request->input('sort_by') : 'name';
+        $direction = $request->input('sort_dir') === 'desc' ? 'desc' : 'asc';
+        $roles = $query->with(['permissions' => fn ($q) => $q->orderBy('name')])->withCount(['users', 'permissions'])
+            ->when($tab === 'assigned', fn ($q) => $q->has('users'))
+            ->when($tab === 'unassigned', fn ($q) => $q->doesntHave('users'))
+            ->orderBy($sort, $direction)->latest('id')->paginate($perPage)->withQueryString();
 
-        return view('pages.roles.index', compact('roles', 'summary'));
+        return view('pages.roles.index', compact('roles', 'summary', 'tab'));
     }
 
     public function create()
     {
-        $permissions = Permission::all();
+        $permissions = Permission::orderBy('name')->get();
 
         return view('pages.roles.create', compact('permissions'));
     }
@@ -38,8 +42,9 @@ class RoleController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|unique:roles,name',
+            'name' => 'required|string|max:255|unique:roles,name',
             'permissions' => 'nullable|array',
+            'permissions.*' => 'integer|exists:permissions,id',
         ]);
 
         $role = Role::create(['name' => $request->name]);
@@ -53,7 +58,8 @@ class RoleController extends Controller
 
     public function edit(Role $role)
     {
-        $permissions = Permission::all();
+        $permissions = Permission::orderBy('name')->get();
+        $role->loadCount('users');
         $rolePermissions = $role->permissions->pluck('id')->toArray();
 
         return view('pages.roles.edit', compact('role', 'permissions', 'rolePermissions'));
@@ -62,8 +68,9 @@ class RoleController extends Controller
     public function update(Request $request, Role $role)
     {
         $request->validate([
-            'name' => 'required|unique:roles,name,'.$role->id,
+            'name' => 'required|string|max:255|unique:roles,name,'.$role->id,
             'permissions' => 'nullable|array',
+            'permissions.*' => 'integer|exists:permissions,id',
         ]);
 
         $role->update(['name' => $request->name]);

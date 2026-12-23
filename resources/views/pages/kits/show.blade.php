@@ -1,10 +1,10 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Kit Details'])
 
 @section('content')
     <div class="space-y-4">
         <x-common.page-breadcrumb pageTitle="Kit Details" :items="[['label' => 'Asset Kits', 'url' => route('kits.index')], ['label' => $kit->name]]" />
         @include('pages.kits._feedback')
-        <div class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 flex flex-wrap items-center justify-between gap-3 p-4">
+        <div class="asset-surface  flex flex-wrap items-center justify-between gap-3 p-4">
             <div class="min-w-0 flex-1 basis-64 space-y-1 break-words">
                 <h2 class="text-base font-semibold text-gray-900 dark:text-white">{{ $kit->name }}</h2>
                 @if($kit->description)<p class="text-xs whitespace-pre-line text-gray-700 dark:text-gray-300">{{ $kit->description }}</p>@endif

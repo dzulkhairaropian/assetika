@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Project Detail'])
 
 @section('content')
 <div class="space-y-4" x-data="{
@@ -28,11 +28,11 @@
     @endif
 
     <!-- Project Overview Header -->
-    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-5 space-y-4">
+    <div class="asset-surface p-4  sm:p-5 space-y-4">
         <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between border-b border-gray-100 dark:border-gray-800 pb-4">
             <div class="space-y-1.5">
                 <div class="flex items-center gap-2">
-                    <span class="font-mono text-[11px] font-bold text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-500/10 px-2 py-0.5 rounded">{{ $project->code }}</span>
+                    <span class="font-mono text-theme-xs font-bold text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-500/10 px-2 py-0.5 rounded">{{ $project->code }}</span>
                     @php
                         $stRel = $project->statusRel;
                         $stName = $stRel ? $stRel->name : ucfirst(str_replace('_', ' ', $project->status));
@@ -76,7 +76,7 @@
                     </form>
                 @endif
 
-                <button type="button" @click="openTaskModal = true" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-600 transition">
+                <button type="button" @click="openTaskModal = true" class="asset-primary">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                     Add Task
                 </button>
@@ -167,7 +167,7 @@
                             <x-ui.badge :color="$col->color ?? 'info'" variant="light" size="sm" :featherIcon="$col->icon ?? 'circle'">
                                 {{ $col->name }}
                             </x-ui.badge>
-                            <span class="column-count text-[11px] font-bold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 px-2 py-0.5 rounded-full shadow-xs border border-gray-200 dark:border-gray-700">
+                            <span class="column-count text-theme-xs font-bold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 px-2 py-0.5 rounded-full shadow-xs border border-gray-200 dark:border-gray-700">
                                 {{ $colTasks->count() }}
                             </span>
                         </div>
@@ -207,10 +207,10 @@
                                     </div>
 
                                 @if($task->description)
-                                    <p class="text-[11px] text-gray-500 dark:text-gray-400 line-clamp-2 leading-tight">{{ $task->description }}</p>
+                                    <p class="text-theme-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-tight">{{ $task->description }}</p>
                                 @endif
 
-                                <div class="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800 text-[10px] font-medium">
+                                <div class="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800 text-theme-xs font-medium">
                                     <span class="text-gray-600 dark:text-gray-400">
                                         {{ $task->assignedTo?->name ?: 'Unassigned' }}
                                     </span>
@@ -241,7 +241,7 @@
                                     </div>
                                 @endif
 
-                                <div class="flex flex-wrap items-center gap-1 text-[10px] pt-1">
+                                <div class="flex flex-wrap items-center gap-1 text-theme-xs pt-1">
                                     @if($task->asset)
                                         <span class="inline-flex items-center gap-1 rounded bg-purple-50 text-purple-700 px-1.5 py-0.5 dark:bg-purple-500/10 dark:text-purple-300">
                                             <i data-lucide="monitor" class="w-2.5 h-2.5"></i> {{ $task->asset->asset_tag }}
@@ -262,7 +262,7 @@
                                 </div>
                             </div>
                         @empty
-                            <div class="empty-state py-8 text-center text-[11px] text-gray-400 dark:text-gray-500 border border-dashed border-gray-200 dark:border-gray-800 rounded-lg">
+                            <div class="empty-state py-8 text-center text-theme-xs text-gray-400 dark:text-gray-500 border border-dashed border-gray-200 dark:border-gray-800 rounded-lg">
                                 Empty {{ $col->name }}
                             </div>
                         @endforelse
@@ -286,32 +286,32 @@
                 @csrf
                 <div>
                     <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Task Title <span class="text-error-500">*</span></label>
-                    <input type="text" name="title" required placeholder="e.g. Install Operating System" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"/>
+                    <input type="text" name="title" required placeholder="e.g. Install Operating System" class="asset-input"/>
                 </div>
 
                 <div>
-                    <x-form.searchable-select name="assigned_to_id" label="Assigned To" :options="$userOpts" :selected="old('assigned_to_id')" placeholder="Unassigned" />
+                    <x-form.searchable-select name="assigned_to_id" label="Assigned To" :options="$userOpts" :selected="old('assigned_to_id')" placeholder="Unassigned" input-class="asset-input" />
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <x-form.searchable-select name="status_id" label="Initial Status" :options="$statusOpts" :selected="old('status_id')" placeholder="Select Status" />
+                        <x-form.searchable-select name="status_id" label="Initial Status" :options="$statusOpts" :selected="old('status_id')" placeholder="Select Status" input-class="asset-input" />
                     </div>
                     <div>
-                        <x-form.searchable-select name="priority" label="Priority" :options="[['id' => 'low', 'text' => 'Low'], ['id' => 'medium', 'text' => 'Medium'], ['id' => 'high', 'text' => 'High'], ['id' => 'urgent', 'text' => 'Urgent']]" :selected="old('priority', 'medium')" placeholder="Select Priority" required="true" />
+                        <x-form.searchable-select name="priority" label="Priority" :options="[['id' => 'low', 'text' => 'Low'], ['id' => 'medium', 'text' => 'Medium'], ['id' => 'high', 'text' => 'High'], ['id' => 'urgent', 'text' => 'Urgent']]" :selected="old('priority', 'medium')" placeholder="Select Priority" required="true" input-class="asset-input" />
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Due Date</label>
-                        <input type="date" name="due_date" value="{{ old('due_date') }}" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"/>
+                        <input type="date" name="due_date" value="{{ old('due_date') }}" class="asset-input"/>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <x-form.searchable-select name="asset_id" label="Link Asset (Optional)" :options="$assetOpts" :selected="old('asset_id')" placeholder="None" />
+                        <x-form.searchable-select name="asset_id" label="Link Asset (Optional)" :options="$assetOpts" :selected="old('asset_id')" placeholder="None" input-class="asset-input" />
                     </div>
                     <div>
-                        <x-form.searchable-select name="ticket_id" label="Link Ticket (Optional)" :options="$ticketOpts" :selected="old('ticket_id')" placeholder="None" />
+                        <x-form.searchable-select name="ticket_id" label="Link Ticket (Optional)" :options="$ticketOpts" :selected="old('ticket_id')" placeholder="None" input-class="asset-input" />
                     </div>
                 </div>
 
@@ -324,7 +324,7 @@
 
                 <div>
                     <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Description</label>
-                    <textarea name="description" rows="2" class="w-full rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"></textarea>
+                    <textarea name="description" rows="2" class="asset-input"></textarea>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
@@ -350,12 +350,12 @@
                 @method('PUT')
                 <div>
                     <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Task Title <span class="text-error-500">*</span></label>
-                    <input type="text" name="title" x-model="editTask.title" required class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"/>
+                    <input type="text" name="title" x-model="editTask.title" required class="asset-input"/>
                 </div>
 
                 <div>
                     <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Assigned To</label>
-                    <select name="assigned_to_id" x-model="editTask.assigned_to_id" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200">
+                    <select name="assigned_to_id" x-model="editTask.assigned_to_id" class="asset-input">
                         <option value="">Unassigned</option>
                         @foreach($users as $u)
                             <option value="{{ $u->id }}">{{ $u->name }}</option>
@@ -366,7 +366,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Status</label>
-                        <select name="status_id" x-model="editTask.status_id" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200">
+                        <select name="status_id" x-model="editTask.status_id" class="asset-input">
                             <option value="">Select Status</option>
                             @foreach($taskStatuses as $st)
                                 <option value="{{ $st->id }}">{{ $st->name }}</option>
@@ -375,7 +375,7 @@
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Priority <span class="text-error-500">*</span></label>
-                        <select name="priority" x-model="editTask.priority" required class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200">
+                        <select name="priority" x-model="editTask.priority" required class="asset-input">
                             <option value="low">Low</option>
                             <option value="medium">Medium</option>
                             <option value="high">High</option>
@@ -384,14 +384,14 @@
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Due Date</label>
-                        <input type="date" name="due_date" x-model="editTask.due_date" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"/>
+                        <input type="date" name="due_date" x-model="editTask.due_date" class="asset-input"/>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Link Asset (Optional)</label>
-                        <select name="asset_id" x-model="editTask.asset_id" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200">
+                        <select name="asset_id" x-model="editTask.asset_id" class="asset-input">
                             <option value="">None</option>
                             @foreach($assets as $a)
                                 <option value="{{ $a->id }}">{{ $a->asset_tag }} - {{ $a->product?->name ?? $a->device_name }}</option>
@@ -400,7 +400,7 @@
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Link Ticket (Optional)</label>
-                        <select name="ticket_id" x-model="editTask.ticket_id" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200">
+                        <select name="ticket_id" x-model="editTask.ticket_id" class="asset-input">
                             <option value="">None</option>
                             @foreach($tickets as $t)
                                 <option value="{{ $t->id }}">#{{ $t->request_id }} - {{ Str::limit($t->problem_description, 40) }}</option>
@@ -411,7 +411,7 @@
 
                 <div>
                     <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Description</label>
-                    <textarea name="description" x-model="editTask.description" rows="2" class="w-full rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"></textarea>
+                    <textarea name="description" x-model="editTask.description" rows="2" class="asset-input"></textarea>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">

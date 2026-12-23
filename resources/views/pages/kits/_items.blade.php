@@ -1,4 +1,4 @@
-<section class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 min-w-0 text-xs text-gray-700 dark:text-gray-300">
+<section class="asset-surface  min-w-0 text-xs text-gray-700 dark:text-gray-300">
     <div class="flex flex-wrap items-center justify-between gap-2 p-4">
         <h2 class="text-sm font-semibold text-gray-900 dark:text-white">Kit Contents <span class="ml-1 text-xs text-gray-500 dark:text-gray-400">({{ $lines->count() }})</span></h2>
         @if($ready)
@@ -12,23 +12,23 @@
     @endforeach
     @if($lines->isNotEmpty())
         <div class="overflow-x-auto">
-            <table class="w-full text-left">
-                <thead class="border-y border-gray-100 bg-gray-50 text-left text-xs font-medium text-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
-                    <tr class="[&>th]:px-4 [&>th]:py-2.5 [&>th]:font-medium">
-                        <th>Item</th>
-                        <th class="text-right">Quantity</th>
-                        <th>Availability</th>
+            <table class="asset-grid ui-table ui-directory">
+                <thead>
+                    <tr>
+                        <th scope="col">Item</th>
+                        <th class="text-right" scope="col">Quantity</th>
+                        <th scope="col">Availability</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                     @foreach($lines as $line)
-                        <tr class="[&>td]:px-4 [&>td]:py-2.5">
-                            <td class="min-w-40 max-w-xs break-words">
+                        <tr class="">
+                            <td class="asset-identity font-medium text-gray-900 dark:text-white/90 min-w-40 max-w-xs break-words">
                                 <a href="{{ route($line['group'].'.show', $line['item']) }}" class="font-semibold text-brand-600 hover:underline dark:text-brand-400">{{ $line['name'] }}</a>
                                 <p class="mt-0.5 text-gray-500 dark:text-gray-400">{{ $line['label'] }}</p>
                             </td>
-                            <td class="text-right whitespace-nowrap tabular-nums">{{ $line['qty'] }} {{ $line['group'] === 'licenses' ? Str::plural('seat', $line['qty']) : '' }}</td>
-                            <td class="min-w-28 {{ $line['issue'] ? 'text-red-700 dark:text-red-400' : 'text-green-800 dark:text-green-300' }}">{{ $line['issue'] ?? 'Available' }}</td>
+                            <td class="text-right tabular-nums" data-label="Quantity">{{ $line['qty'] }} {{ $line['group'] === 'licenses' ? Str::plural('seat', $line['qty']) : '' }}</td>
+                            <td class="min-w-28 {{ $line['issue'] ? 'text-red-700 dark:text-red-400' : 'text-green-800 dark:text-green-300' }}" data-label="Availability">{{ $line['issue'] ?? 'Available' }}</td>
                         </tr>
                     @endforeach
                 </tbody>

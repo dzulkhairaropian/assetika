@@ -21,20 +21,25 @@ class UserController extends Controller
         $sortBy = in_array($request->input('sort_by'), ['name', 'email', 'is_active', 'created_at']) ? $request->input('sort_by') : 'created_at';
         $sortDir = strtolower($request->input('sort_dir')) === 'asc' ? 'asc' : 'desc';
 
-        $query = User::with(['roles', 'department', 'company', 'position', 'location'])->filter($request->all());
-        $users = $query->orderBy($sortBy, $sortDir)->orderBy('id', $sortDir)->paginate($perPage)->withQueryString();
+        $tab = $request->input('tab');
+        if (! in_array($tab, ['active', 'inactive', 'today'], true)) {
+            $tab = $request->filled('is_active') ? ($request->boolean('is_active') ? 'active' : 'inactive') : null;
+        }
 
-        $roles = Role::all();
-        $companies = Company::orderBy('name')->get();
-        $departments = Department::orderBy('name')->get();
+        $query = User::filter($request->except('is_active'));
+        $today = Carbon::today();
         $summary = [
-            'total' => User::count(),
-            'active' => User::where('is_active', true)->count(),
-            'inactive' => User::where('is_active', false)->count(),
-            'today' => User::whereDate('created_at', Carbon::today())->count(),
+            'total' => (clone $query)->count(),
+            'active' => (clone $query)->where('is_active', true)->count(),
+            'inactive' => (clone $query)->where('is_active', false)->count(),
+            'today' => (clone $query)->whereDate('created_at', $today)->count(),
         ];
+        $users = $query->with(['roles', 'department', 'company', 'position', 'location'])
+            ->when(in_array($tab, ['active', 'inactive'], true), fn ($q) => $q->where('is_active', $tab === 'active'))
+            ->when($tab === 'today', fn ($q) => $q->whereDate('created_at', $today))
+            ->orderBy($sortBy, $sortDir)->orderBy('id', $sortDir)->paginate($perPage)->withQueryString();
 
-        return view('pages.users.index', compact('users', 'roles', 'companies', 'departments', 'summary'));
+        return view('pages.users.index', compact('users', 'summary', 'tab') + $this->options());
     }
 
     public function show(User $user)
@@ -42,15 +47,20 @@ class UserController extends Controller
         return redirect()->route('users.edit', $user);
     }
 
+    private function options(): array
+    {
+        return [
+            'roles' => Role::orderBy('name')->get(),
+            'companies' => Company::orderBy('name')->get(),
+            'departments' => Department::with('company:id,name')->orderBy('name')->get(),
+            'locations' => Location::orderBy('name')->get(),
+            'positions' => Position::orderBy('name')->get(),
+        ];
+    }
+
     public function create()
     {
-        $roles = Role::all();
-        $companies = Company::all();
-        $departments = Department::all();
-        $locations = Location::all();
-        $positions = Position::all();
-
-        return view('pages.users.create', compact('roles', 'companies', 'departments', 'locations', 'positions'));
+        return view('pages.users.create', $this->options());
     }
 
     public function store(Request $request)
@@ -61,6 +71,7 @@ class UserController extends Controller
             'password' => 'required|string|min:8|confirmed',
             'phone' => 'nullable|string|max:50',
             'roles' => 'required|array',
+            'roles.*' => 'integer|exists:roles,id',
             'company_id' => 'nullable|exists:companies,id',
             'department_id' => 'nullable|exists:departments,id',
             'location_id' => 'nullable|exists:locations,id',
@@ -92,14 +103,9 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        $roles = Role::all();
-        $userRoles = $user->roles->pluck('id')->toArray();
-        $companies = Company::all();
-        $departments = Department::all();
-        $locations = Location::all();
-        $positions = Position::all();
+        $userRoles = $user->roles->pluck('id')->all();
 
-        return view('pages.users.edit', compact('user', 'roles', 'userRoles', 'companies', 'departments', 'locations', 'positions'));
+        return view('pages.users.edit', compact('user', 'userRoles') + $this->options());
     }
 
     public function update(Request $request, User $user)
@@ -110,6 +116,7 @@ class UserController extends Controller
             'password' => 'nullable|string|min:8|confirmed',
             'phone' => 'nullable|string|max:50',
             'roles' => 'required|array',
+            'roles.*' => 'integer|exists:roles,id',
             'company_id' => 'nullable|exists:companies,id',
             'department_id' => 'nullable|exists:departments,id',
             'location_id' => 'nullable|exists:locations,id',

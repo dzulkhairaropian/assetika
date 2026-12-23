@@ -6,6 +6,8 @@ use App\Models\KbArticle;
 use App\Models\KbCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class KbController extends Controller
 {
@@ -37,8 +39,57 @@ class KbController extends Controller
         return view('pages.kb.index', compact('articles', 'categories', 'summary'));
     }
 
-    public function show(KbArticle $article)
+    public function create()
     {
+        return $this->editor(null);
+    }
+
+    public function edit(KbArticle $kb)
+    {
+        abort_unless($kb->is_published, 404);
+
+        return $this->editor($kb);
+    }
+
+    private function editor(?KbArticle $article)
+    {
+        $categories = KbCategory::where('is_active', true)->orderBy('name')->get();
+
+        return view('pages.kb.form', compact('article', 'categories'));
+    }
+
+    private function articleData(Request $request): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'integer', Rule::exists('kb_categories', 'id')->where('is_active', true)],
+            'content' => ['required', 'string'],
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->articleData($request);
+        $article = KbArticle::create($data + [
+            'author_id' => $request->user()->id,
+            'slug' => Str::substr(Str::slug($data['title']), 0, 180).'-'.Str::lower((string) Str::ulid()),
+            'is_published' => true,
+        ]);
+
+        return redirect()->route('kb.show', $article)->with('success', 'Article published.');
+    }
+
+    public function update(Request $request, KbArticle $kb)
+    {
+        abort_unless($kb->is_published, 404);
+        $kb->update($this->articleData($request));
+
+        return redirect()->route('kb.show', $kb)->with('success', 'Article updated.');
+    }
+
+    public function show(KbArticle $kb)
+    {
+        $article = $kb;
         if (! $article->is_published && ! auth()->user()->hasRole(['Admin', 'Superadmin'])) {
             abort(404);
         }

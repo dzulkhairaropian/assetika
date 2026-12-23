@@ -1,10 +1,10 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => $isStaff ? 'Consumable Requests' : 'My Consumable Requests'])
 
 @section('content')
 <div class="space-y-4">
     <x-common.page-breadcrumb :pageTitle="$isStaff ? 'Consumable Requests' : 'My Consumable Requests'" />
 
-    <p class="-mt-3 text-xs text-gray-500 dark:text-gray-400">
+    <p class="-mt-3 ui-muted">
         {{ $isStaff ? 'Review and issue consumable stock requests.' : 'Track your consumable requests and fulfillment status.' }}
     </p>
 
@@ -15,87 +15,55 @@
         <x-ui.alert variant="error" message="{{ session('error') }}" />
     @endif
 
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-        {{-- Card Header: Tabs + Toolbar --}}
-        <div class="space-y-3 border-b border-gray-100 p-4 dark:border-gray-800">
-            {{-- Quick Filter Tabs --}}
-            @php
-                $currentTab = request('status');
-                $tabFilters = array_filter(request()->except(['page', 'status']));
-                $tabs = [
-                    ['key' => null,        'label' => 'All Requests', 'count' => $summary['total'],     'icon' => 'layers',        'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
-                    ['key' => 'pending',   'label' => 'Pending',      'count' => $summary['pending'],   'icon' => 'clock',         'badge' => 'bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-500'],
-                    ['key' => 'approved',  'label' => 'Approved',     'count' => $summary['approved'],  'icon' => 'circle-check',  'badge' => 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'],
-                    ['key' => 'completed', 'label' => 'Completed',    'count' => $summary['completed'], 'icon' => 'check',         'badge' => 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500'],
-                    ['key' => 'rejected',  'label' => 'Rejected',     'count' => $summary['rejected'],  'icon' => 'x-circle',      'badge' => 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500'],
-                ];
-            @endphp
-            <nav class="inline-flex max-w-full overflow-x-auto rounded-lg bg-gray-100 p-1 dark:bg-gray-900 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-200 dark:[&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-track]:bg-white dark:[&::-webkit-scrollbar-track]:bg-transparent">
-                @foreach($tabs as $tab)
-                    @php
-                        $isActive = $currentTab === $tab['key'];
-                        $tabUrl = route('consumable-requests.index', $tab['key'] ? array_merge($tabFilters, ['status' => $tab['key']]) : $tabFilters);
-                    @endphp
-                    <a href="{{ $tabUrl }}"
-                       class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-200 ease-in-out {{ $isActive ? 'bg-white text-gray-900 shadow-sm dark:bg-white/5 dark:text-white font-semibold' : 'bg-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200' }}">
-                        <i data-lucide="{{ $tab['icon'] }}" class="w-3.5 h-3.5"></i>
-                        {{ $tab['label'] }}
-                        <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $tab['badge'] }}">{{ number_format($tab['count']) }}</span>
-                    </a>
-                @endforeach
-            </nav>
+    <div class="asset-surface">
+        @php
+            $tabs = [
+                ['key' => null, 'label' => 'All Requests', 'count' => $summary['total'], 'badge' => 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'],
+                ['key' => 'pending', 'label' => 'Pending', 'count' => $summary['pending'], 'badge' => 'bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-500'],
+                ['key' => 'approved', 'label' => 'Approved', 'count' => $summary['approved'], 'badge' => 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'],
+                ['key' => 'completed', 'label' => 'Completed', 'count' => $summary['completed'], 'badge' => 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500'],
+                ['key' => 'rejected', 'label' => 'Rejected', 'count' => $summary['rejected'], 'badge' => 'bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500'],
+            ];
+        @endphp
+        <x-assets.list-toolbar placeholder="Search request #, requester"
+            :tabs="$tabs" :current="request('status')" parameter="status">
+            <x-slot:actions>
+                <a href="{{ route('requestable-assets.catalog', ['type' => 'consumable']) }}" class="asset-primary"><i data-lucide="layout-grid" class="size-4" aria-hidden="true"></i>Request Catalog</a>
+            </x-slot:actions>
+        </x-assets.list-toolbar>
 
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <form action="{{ route('consumable-requests.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
-                    @if(request()->has('per_page')) <input type="hidden" name="per_page" value="{{ $requests->perPage() }}"> @endif
-                    @if(request('status')) <input type="hidden" name="status" value="{{ request('status') }}"> @endif
-                    <div class="relative flex items-center">
-                        <span class="absolute left-3 text-gray-400">
-                            <i data-lucide="search" class="w-4 h-4"></i>
-                        </span>
-                        <input type="text" name="search" value="{{ request('search') }}" aria-label="Search consumable requests" placeholder="Search request #, requester..."
-                            class="h-9 w-64 rounded-lg border border-gray-200 bg-gray-50 pl-10 pr-4 text-xs outline-none focus:border-brand-500 dark:border-gray-800 dark:bg-gray-950 dark:text-white">
-                    </div>
-                    @if(request()->filled('search'))
-                        <a href="{{ route('consumable-requests.index') }}" class="text-xs text-gray-500 hover:text-brand-500">Clear</a>
-                    @endif
-                </form>
-            </div>
-        </div>
-
-        {{-- Table --}}
         <div class="max-w-full overflow-x-auto">
-            <table class="min-w-full text-xs">
-                <thead class="border-b border-gray-100 dark:border-gray-800">
+            <table class="asset-grid ui-table ui-directory">
+                <thead>
                     <tr>
-                        <th class="px-4 py-2.5">
+                        <th scope="col">
                             <div class="flex items-center">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Request #</p>
                             </div>
                         </th>
                         @if($isStaff)
-                        <th class="px-4 py-2.5">
+                        <th scope="col">
                             <div class="flex items-center">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Requester / Dept</p>
                             </div>
                         </th>
                         @endif
-                        <th class="px-4 py-2.5">
+                        <th scope="col">
                             <div class="flex items-center">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Requested Items</p>
                             </div>
                         </th>
-                        <th class="px-4 py-2.5">
+                        <th scope="col">
                             <div class="flex items-center">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p>
                             </div>
                         </th>
-                        <th class="px-4 py-2.5">
+                        <th scope="col">
                             <div class="flex items-center">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Date</p>
                             </div>
                         </th>
-                        <th class="px-4 py-2.5">
+                        <th scope="col">
                             <div class="flex items-center justify-end">
                                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">{{ $isStaff ? 'Action' : 'Processed By' }}</p>
                             </div>
@@ -105,18 +73,18 @@
                 <tbody class="divide-y divide-gray-100 dark:divide-white/[0.05]">
                     @forelse($requests as $req)
                         <tr class="border-b border-gray-100 dark:border-white/[0.05] hover:bg-gray-50/50 dark:hover:bg-white/[0.02]">
-                            <td class="px-4 py-2.5 font-mono text-xs font-semibold text-brand-600 dark:text-brand-400">
+                            <td class="asset-identity font-medium text-gray-900 dark:text-white/90 font-mono font-semibold text-brand-600 dark:text-brand-400">
                                 {{ $req->request_number }}
                             </td>
                             @if($isStaff)
-                            <td class="px-4 py-2.5">
+                            <td data-label="Requester / Dept">
                                 <div class="flex flex-col">
                                     <span class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ $req->requester->name ?? 'Unknown' }}</span>
                                     <span class="text-xs text-gray-400">{{ $req->department->name ?? '-' }}</span>
                                 </div>
                             </td>
                             @endif
-                            <td class="px-4 py-2.5">
+                            <td class="asset-wide" data-label="Requested Items">
                                 <div class="flex flex-col gap-1">
                                     @foreach($req->items as $item)
                                         @php $available = $item->consumable?->quantity ?? 0; @endphp
@@ -130,7 +98,7 @@
                                     @endforeach
                                 </div>
                             </td>
-                            <td class="px-4 py-2.5">
+                            <td data-label="Status">
                                 @php
                                     $isEnum = $req->status instanceof \App\Enums\ConsumableRequestStatus;
                                     $statusLabel = $isEnum ? $req->status->getLabel() : ucfirst($req->status);
@@ -149,10 +117,10 @@
                                 @endphp
                                 <x-ui.badge :color="$color" variant="light" size="sm" :featherIcon="$icon">{{ $statusLabel }}</x-ui.badge>
                             </td>
-                            <td class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400">
+                            <td class="text-gray-500 dark:text-gray-400" data-label="Date">
                                 {{ $req->requested_at?->format('d M Y, H:i') ?? '-' }}
                             </td>
-                            <td class="px-4 py-2.5 text-right">
+                            <td class="asset-wide ui-directory-actions text-right">
                                 @php
                                     $st = is_object($req->status) ? $req->status->value : $req->status;
                                 @endphp
@@ -176,7 +144,7 @@
                     @empty
                         <x-empty-state :columns="$isStaff ? 6 : 5" variant="activity" title="No consumable requests"
                             description="Stock requests will appear here when submitted."
-                            action-label="Request an Item" :action-href="route('requestable-assets.catalog')" />
+                            action-label="Request an Item" :action-href="route('requestable-assets.catalog', ['type' => 'consumable'])" />
                     @endforelse
                 </tbody>
             </table>

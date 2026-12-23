@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Blank Page'])
 
 @section('content')
     <x-common.page-breadcrumb pageTitle="Blank Page" />

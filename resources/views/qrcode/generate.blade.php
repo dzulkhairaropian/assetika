@@ -1,22 +1,13 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'QR Code Generator'])
 
 @section('content')
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">QR Code Generator</div>
-                
-                <div class="card-body text-center">
-                    <h3>Example QR Code</h3>
-                    <div class="qr-code-container">
-                        {!! $qrCode !!}
-                    </div>
-                    
-                    <p class="mt-3">Scan this QR code with your phone to visit the example website.</p>
-                </div>
+    <div class="space-y-4">
+        <x-common.page-breadcrumb pageTitle="QR Code Generator" />
+        <figure class="asset-panel text-center">
+            <div class="mx-auto w-fit max-w-full rounded-lg bg-white p-4 [&_svg]:h-auto [&_svg]:max-w-full">
+                {!! $qrCode !!}
             </div>
-        </div>
+            <figcaption class="ui-muted">Scan this QR code with your phone to open the example website.</figcaption>
+        </figure>
     </div>
-</div>
 @endsection

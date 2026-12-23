@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Ticket Reply'])
 
 @section('content')
 @php
@@ -17,7 +17,7 @@
     @endif
     <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:gap-6 2xl:grid-cols-[minmax(0,1fr)_340px]">
         <div class="min-w-0 space-y-4">
-            <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+            <section class="asset-surface">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-4 sm:p-5 dark:border-gray-800">
                     <div class="min-w-0 flex-1 basis-64">
                         <h1 class="text-base leading-6 font-semibold wrap-anywhere text-gray-900 dark:text-white">
@@ -89,7 +89,7 @@
                         <div class="{{ $ticket->resolution_notes ? 'pt-2 border-t border-emerald-100 dark:border-emerald-900/20' : '' }}">
                             <div class="flex items-center gap-1.5 mb-1 text-amber-600 dark:text-amber-400">
                                 <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                                <h4 class="text-[11px] font-semibold uppercase tracking-wider">Internal Notes</h4>
+                                <h4 class="text-theme-xs font-semibold uppercase tracking-wider">Internal Notes</h4>
                             </div>
                             <div class="whitespace-pre-wrap text-xs text-gray-700 dark:text-gray-300 bg-amber-50/50 p-3 rounded-lg dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/20">
                                 {{ $ticket->internal_notes }}
@@ -120,10 +120,10 @@
                                         <div class="flex items-center gap-2">
                                             <span class="font-semibold text-gray-900 dark:text-white">{{ $history->action ?? 'Event' }}</span>
                                             @if($history->user)
-                                                <span class="text-gray-500 text-[11px]">by {{ $history->user->name }}</span>
+                                                <span class="text-gray-500 text-theme-xs">by {{ $history->user->name }}</span>
                                             @endif
                                         </div>
-                                        <span class="text-[11px] text-gray-400 font-mono">{{ $history->created_at->format('d M Y H:i') }}</span>
+                                        <span class="text-theme-xs text-gray-400 font-mono">{{ $history->created_at->format('d M Y H:i') }}</span>
                                     </div>
                                     <p class="text-xs text-gray-700 dark:text-gray-300">{{ $history->description }}</p>
                                 </div>
@@ -137,7 +137,7 @@
         </div>
 
         <aside class="min-w-0 space-y-4">
-            <section class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+            <section class="asset-surface">
                 <h2 class="border-b border-gray-100 p-4 text-base font-semibold text-gray-900 dark:border-gray-800 dark:text-white">Ticket Details</h2>
                 <dl class="divide-y divide-gray-100 px-4 py-1 text-xs dark:divide-gray-800">
                     @foreach([
@@ -185,7 +185,7 @@
                             </button>
                         @endif
                         @if($isStaff)
-                            <button type="button" @click="statusModalOpen = true" class="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-brand-600 transition-colors">
+                            <button type="button" @click="statusModalOpen = true" class="asset-primary">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                                 Update Status
                             </button>
@@ -205,7 +205,7 @@
                     $assetHolder = $ticket->asset->currentCheckout?->checkedOutToUser?->name ?? $ticket->asset->assignedToUser?->name;
                     $assetDept = $ticket->asset->department?->name;
                 @endphp
-                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-2.5 text-xs">
+                <div class="asset-surface p-4  space-y-2.5 text-xs">
                     <div class="flex items-center justify-between">
                         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Linked IT Asset</h3>
                         <a href="{{ route('assets.show', $ticket->asset_id) }}" class="text-brand-600 font-semibold hover:underline">View Asset</a>
@@ -220,9 +220,9 @@
                             @endif
                         </div>
                         <p class="text-gray-900 dark:text-white font-semibold text-xs">{{ $ticket->asset->device_name ?? $ticket->asset->name }}</p>
-                        <p class="text-gray-500 text-[11px]">S/N: {{ $ticket->asset->serial_number ?? '-' }}</p>
+                        <p class="text-gray-500 text-theme-xs">S/N: {{ $ticket->asset->serial_number ?? '-' }}</p>
                         @if($assetHolder)
-                            <p class="text-gray-700 dark:text-gray-300 pt-1 border-t border-brand-100 dark:border-brand-900/30 text-[11px]">
+                            <p class="text-gray-700 dark:text-gray-300 pt-1 border-t border-brand-100 dark:border-brand-900/30 text-theme-xs">
                                 <span class="text-gray-400">User / Holder:</span> <span class="font-semibold text-gray-800 dark:text-white">{{ $assetHolder }}</span> {{ $assetDept ? '('.$assetDept.')' : '' }}
                             </p>
                         @endif
@@ -282,7 +282,7 @@
                             <div class="min-w-0 flex-1">
                                 <p class="text-xs font-semibold text-gray-900 dark:text-white line-clamp-1">{{ $ticket->display_subject }}</p>
                                 @if($ticket->problem_description)
-                                    <p class="mt-1 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400 line-clamp-2">{{ $ticket->problem_description }}</p>
+                                    <p class="mt-1 text-theme-xs leading-relaxed text-gray-500 dark:text-gray-400 line-clamp-2">{{ $ticket->problem_description }}</p>
                                 @endif
                             </div>
                         </div>
@@ -294,7 +294,7 @@
                         New Status <span class="text-error-500">*</span>
                     </label>
                     <select id="updateStatusSelect" name="status_id" required @change="autoComplete()"
-                        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white">
+                        class="asset-input">
                         @foreach($statuses as $st)
                             <option value="{{ $st->id }}" {{ $ticket->status_id == $st->id ? 'selected' : '' }}>{{ $st->name }}</option>
                         @endforeach
@@ -302,11 +302,11 @@
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                    <label for="resolution_notes" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                         Resolution Notes
                     </label>
-                    <textarea name="resolution_notes" rows="3" placeholder="Describe the resolution or lesson learned..."
-                        class="w-full rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white">{{ old('resolution_notes', $ticket->resolution_notes) }}</textarea>
+                    <textarea id="resolution_notes" name="resolution_notes" rows="3" placeholder="Describe the resolution or lesson learned..."
+                        class="asset-input">{{ old('resolution_notes', $ticket->resolution_notes) }}</textarea>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -315,23 +315,23 @@
                             Completed Date
                         </label>
                         <input type="date" id="updateCompletedDate" name="completed_date" value="{{ old('completed_date', $ticket->completed_date?->format('Y-m-d')) }}"
-                            class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white" />
+                            class="asset-input" />
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                             Completed Time
                         </label>
                         <input type="time" id="updateCompletedTime" name="completed_time" value="{{ old('completed_time', $ticket->completed_time?->format('H:i')) }}"
-                            class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white" />
+                            class="asset-input" />
                     </div>
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                    <label for="actual_hours" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                         Actual Hours Spent
                     </label>
-                    <input type="number" name="actual_hours" step="0.5" min="0" value="{{ old('actual_hours', $ticket->actual_hours) }}" placeholder="e.g. 2.5"
-                        class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white" />
+                    <input id="actual_hours" type="number" name="actual_hours" step="0.5" min="0" value="{{ old('actual_hours', $ticket->actual_hours) }}" placeholder="e.g. 2.5"
+                        class="asset-input" />
                 </div>
 
                 <div class="flex items-center justify-end gap-2 border-t border-gray-100 pt-4 dark:border-gray-800">
@@ -370,7 +370,7 @@
 
                     <div>
                         <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Target Project <span class="text-error-500">*</span></label>
-                        <select x-model="selectedProject" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200">
+                        <select x-model="selectedProject" class="asset-input">
                             @foreach($projects as $prj)
                                 <option value="{{ $prj->id }}">{{ $prj->code }} - {{ $prj->name }}</option>
                             @endforeach
@@ -378,21 +378,21 @@
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Task Title <span class="text-error-500">*</span></label>
-                        <input type="text" name="title" value="[Ticket #{{ $ticket->request_id }}] {{ \Illuminate\Support\Str::limit($ticket->problem_description, 80) }}" required class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"/>
+                        <label for="title" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">Task Title <span class="text-error-500">*</span></label>
+                        <input id="title" type="text" name="title" value="[Ticket #{{ $ticket->request_id }}] {{ \Illuminate\Support\Str::limit($ticket->problem_description, 80) }}" required class="asset-input"/>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Assign Tech/Staff</label>
-                            <select name="assigned_to_id" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200">
+                            <label for="assigned_to_id" class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Assign Tech/Staff</label>
+                            <select id="assigned_to_id" name="assigned_to_id" class="asset-input">
                                 <option value="">Unassigned</option>
                                 <option value="{{ $ticket->assigned_to_id }}" selected>{{ $ticket->assignedTo?->name ?: 'Same as Ticket Assignee' }}</option>
                             </select>
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Priority</label>
-                            <select name="priority" class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200">
+                            <label for="priority" class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Priority</label>
+                            <select id="priority" name="priority" class="asset-input">
                                 <option value="low">Low</option>
                                 <option value="medium" {{ strtolower($ticket->priority?->name) === 'medium' ? 'selected' : '' }}>Medium</option>
                                 <option value="high" {{ strtolower($ticket->priority?->name) === 'high' ? 'selected' : '' }}>High</option>
@@ -402,8 +402,8 @@
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Task Notes / Details</label>
-                        <textarea name="description" rows="3" class="w-full rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200">{{ $ticket->problem_description }}</textarea>
+                        <label for="description" class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Task Notes / Details</label>
+                        <textarea id="description" name="description" rows="3" class="asset-input">{{ $ticket->problem_description }}</textarea>
                     </div>
 
                     <div class="flex justify-end gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">

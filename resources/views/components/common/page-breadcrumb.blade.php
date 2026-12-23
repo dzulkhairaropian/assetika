@@ -1,45 +1,19 @@
-@props([
-    'pageTitle' => 'Page',
-    'items' => [],
-    'dashboardRoute' => null,
-])
-
-<div class="flex w-full flex-wrap items-center justify-between gap-3 mb-6">
-    <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">
-        {{ $pageTitle }}
-    </h2>
-    <nav>
-        <ol class="flex flex-wrap items-center gap-1.5">
-            <li>
-                <a class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" href="{{ url('/') }}">
-                    Home
-                    <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </a>
-            </li>
-            @foreach($items as $item)
-                <li>
+@props(['pageTitle' => 'Page', 'items' => [], 'dashboardRoute' => null])
+<div class="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+    <h1 class="ui-page-title min-w-0 wrap-anywhere">{{ $pageTitle }}</h1>
+    <nav class="min-w-0" aria-label="Breadcrumb">
+        <ol class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-gray-600 sm:text-theme-sm dark:text-gray-400">
+            @foreach([['label' => 'Home', 'url' => url('/')], ...$items] as $item)
+                <li class="inline-flex min-w-0 items-center gap-1.5 wrap-anywhere">
                     @if(isset($item['url']))
-                        <a class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" href="{{ $item['url'] }}">
-                            {{ $item['label'] }}
-                            <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </a>
+                        <a class="rounded hover:text-brand-600 focus-visible:outline-brand-500 dark:hover:text-brand-300" href="{{ $item['url'] }}">{{ $item['label'] }}</a>
                     @else
-                        <span class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
-                            {{ $item['label'] }}
-                            <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </span>
+                        {{ $item['label'] }}
                     @endif
+                    <i data-lucide="chevron-right" class="size-3.5 shrink-0" aria-hidden="true"></i>
                 </li>
             @endforeach
-            <li class="text-sm font-medium text-gray-800 dark:text-white/90">
-                {{ $pageTitle }}
-            </li>
+            <li aria-current="page" class="min-w-0 font-medium wrap-anywhere text-gray-800 dark:text-white/90">{{ $pageTitle }}</li>
         </ol>
     </nav>
 </div>

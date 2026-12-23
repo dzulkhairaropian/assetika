@@ -88,6 +88,14 @@ The shell uses a sticky header and a 290 px sidebar that collapses to 90 px at d
 
 Follow [CRUD conventions](CRUD_STANDARDIZATION.md) for filters and forms, and [architecture rules](ARCHITECTURE.md) for scope and permissions. Use real values, including zero and missing states. Do not change business logic to match a demo.
 
+## Administration and operational pages
+
+- Use `x-assets.page-header` for the page title, breadcrumb, description and optional actions. Use `x-common.page-breadcrumb` alone when the page needs custom feedback or navigation.
+- Put `x-assets.list-toolbar` and `x-common.table-pagination` in the same `asset-surface`. Supply only the filters and sorts supported by the controller. Keep zero-valued filters such as inactive status when changing tabs.
+- Use `asset-grid ui-table ui-directory` for responsive directories. Mark the primary cell with `asset-identity`. Add meaningful `data-label` values to secondary cells, `asset-wide` for long values, and `asset-row-menu` for a single `x-assets.row-actions` menu. Keep bulk checkboxes out of the empty state on small screens.
+- Use `asset-form` and `asset-panel` for edit screens. Place `x-common.form-actions` after the fields and enable the extra save action only when the controller supports `create_another`.
+- See the Users directory for multiple roles and scoped selection. See the Roles editor for grouped checkboxes, partial selection and preserving values while filtering.
+
 ## Review before shipping
 
 - Open the affected page in both themes and with a custom brand color. Check normal text contrast of at least 4.5 to 1 and visible keyboard focus.

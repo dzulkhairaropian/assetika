@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'Component Details'])
 
 @section('content')
     @php
@@ -28,7 +28,7 @@
     <div class="space-y-4">
         <x-common.page-breadcrumb pageTitle="Component Details" :items="[['label' => 'Components', 'url' => route('components.index')]]" />
         @include('pages.components._feedback')
-        <header class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 flex flex-wrap items-center justify-between gap-3 p-4">
+        <header class="asset-surface  flex flex-wrap items-center justify-between gap-3 p-4">
             <div class="flex min-w-0 items-start gap-3">
                 <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
                     <i data-lucide="cpu" class="size-5"></i>
@@ -74,15 +74,15 @@
                         @if($host)
                             <input type="hidden" name="host_id" value="{{ $host->id }}">
                         @else
-                            <x-form.searchable-select name="asset_id" label="Target IT Asset" :options="$assetOpts" :selected="old('asset_id')" placeholder="Search asset tag, device or user" :required="true" />
+                            <x-form.searchable-select name="asset_id" label="Target IT Asset" :options="$assetOpts" :selected="old('asset_id')" placeholder="Search asset tag, device or user" :required="true" input-class="asset-input" />
                             <label class="block space-y-1.5 text-xs font-medium text-gray-700 dark:text-gray-300">Installation Date *
-                                <input type="date" name="release_date" value="{{ old('release_date', today()->toDateString()) }}" required class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                                <input type="date" name="release_date" value="{{ old('release_date', today()->toDateString()) }}" required class="asset-input">
                             </label>
                         @endif
                         <label class="block space-y-1.5 text-xs font-medium text-gray-700 dark:text-gray-300">{{ $host ? 'Removal Notes' : 'Installation Notes' }}
-                            <textarea name="notes" rows="2" class="py-2 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-950 dark:text-white">{{ old('notes') }}</textarea>
+                            <textarea name="notes" rows="2" class="asset-input">{{ old('notes') }}</textarea>
                         </label>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">Confirmation records a custody event and a maintenance ticket.</p>
+                        <p class="text-theme-xs text-gray-500 dark:text-gray-400">Confirmation records a custody event and a maintenance ticket.</p>
                         <button type="submit" class="w-full inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
                             <i data-lucide="{{ $host ? 'unplug' : 'plug' }}" class="size-4"></i>
                             {{ $host ? 'Detach from Asset' : 'Install on Asset' }}
@@ -111,7 +111,7 @@
                         </a>
                     @endforeach
                 </nav>
-                <section x-show="tab === 'details'" class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 p-4">
+                <section x-show="tab === 'details'" class="asset-surface  p-4">
                     <dl class="grid gap-x-6 gap-y-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
                         @foreach($specs as $key => $value)
                             <div class="min-w-0">
@@ -130,22 +130,22 @@
                 <div x-show="tab === 'custody'" x-cloak>
                     @include('pages.assets.partials.custody-events', ['events' => $component->custodyEvents, 'showAsset' => true])
                 </div>
-                <section x-show="tab === 'tickets'" x-cloak class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-x-auto">
+                <section x-show="tab === 'tickets'" x-cloak class="asset-surface  overflow-x-auto">
                     <h3 class="px-4 py-3 text-xs font-semibold text-gray-700 dark:text-gray-300">Recent tickets for this component or its current host</h3>
-                    <table class="w-full text-left text-xs text-gray-800 dark:text-gray-200">
-                        <thead class="border-y border-gray-100 bg-gray-50 text-left text-xs font-medium text-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
-                            <tr class="[&>th]:px-4 [&>th]:py-2.5 [&>th]:font-medium"><th>Ticket</th><th>Subject</th><th>Status</th><th>Created</th></tr>
+                    <table class="asset-grid ui-table ui-directory">
+                        <thead>
+                            <tr><th scope="col">Ticket</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col">Created</th></tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                             @forelse($tickets as $ticket)
-                                <tr class="[&>td]:px-4 [&>td]:py-2.5">
-                                    <td><a href="{{ route('tickets.show', $ticket) }}" class="whitespace-nowrap font-mono font-semibold text-brand-600 hover:underline dark:text-brand-400">{{ $ticket->request_id ?: '#'.$ticket->id }}</a></td>
-                                    <td class="min-w-44">{{ $ticket->display_subject }}</td>
-                                    <td><x-ui.badge size="sm" :color="$ticket->status?->color ?? 'secondary'">{{ $ticket->status?->name ?? 'Open' }}</x-ui.badge></td>
-                                    <td class="whitespace-nowrap">{{ $ticket->created_at?->format('d M Y') }}</td>
+                                <tr class="">
+                                    <td class="asset-identity font-medium text-gray-900 dark:text-white/90"><a href="{{ route('tickets.show', $ticket) }}" class="whitespace-nowrap font-mono font-semibold text-brand-600 hover:underline dark:text-brand-400">{{ $ticket->request_id ?: '#'.$ticket->id }}</a></td>
+                                    <td class="min-w-44" data-label="Subject">{{ $ticket->display_subject }}</td>
+                                    <td data-label="Status"><x-ui.badge size="sm" :color="$ticket->status?->color ?? 'secondary'">{{ $ticket->status?->name ?? 'Open' }}</x-ui.badge></td>
+                                    <td data-label="Created">{{ $ticket->created_at?->format('d M Y') }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="4" class="p-8 text-center text-gray-500 dark:text-gray-400">No related tickets found.</td></tr>
+                                <tr class="empty-row"><td colspan="4" class="p-8 text-center text-gray-500 dark:text-gray-400">No related tickets found.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

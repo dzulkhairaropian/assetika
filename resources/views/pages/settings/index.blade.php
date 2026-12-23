@@ -1,7 +1,7 @@
-@extends('layouts.app')
+@extends('layouts.app', ['title' => 'System Settings'])
 
 @section('content')
-    <div class="space-y-6">
+    <div class="space-y-4">
         <x-common.page-breadcrumb pageTitle="System Settings" />
 
         <div class="-mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -18,56 +18,56 @@
             <x-ui.alert variant="error" message="{{ session('error') }}" />
         @endif
 
-        <div class="grid gap-6 xl:grid-cols-[minmax(0,1.75fr)_380px]">
-            <form id="branding-settings" action="{{ route('settings.update') }}" method="POST" enctype="multipart/form-data" class="min-w-0 space-y-6">
+        <div class="asset-form">
+            <form id="branding-settings" action="{{ route('settings.update') }}" method="POST" enctype="multipart/form-data" class="min-w-0 space-y-4">
                 @csrf
                 <!-- System & Organization Branding Card -->
-                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 space-y-6">
+                <div class="asset-panel">
                     <div>
                         <h3 class="text-base font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
                             <i data-lucide="settings" class="w-5 h-5 text-brand-500"></i>
                             General Application Settings
                         </h3>
 
-                        <div class="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-x-4 gap-y-5 lg:grid-cols-2">
                             <div>
-                                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                                <label for="app_name" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
                                     Application Name <span class="text-error-500">*</span>
                                 </label>
-                                <input type="text" name="app_name" value="{{ old('app_name', $settings['app_name'] ?? 'Assetika') }}" required
+                                <input id="app_name" type="text" name="app_name" value="{{ old('app_name', $settings['app_name'] ?? 'Assetika') }}" required
                                     placeholder="e.g. Assetika ITSM"
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200" />
-                                @error('app_name') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
+                                    class="asset-input" />
+                                @error('app_name') <p class="mt-1 text-xs text-error-700 dark:text-error-400">{{ $message }}</p> @enderror
                             </div>
 
                             <div>
-                                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                                <label for="company_name" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
                                     Company / Organization Name
                                 </label>
-                                <input type="text" name="company_name" value="{{ old('company_name', $settings['company_name'] ?? '') }}"
+                                <input id="company_name" type="text" name="company_name" value="{{ old('company_name', $settings['company_name'] ?? '') }}"
                                     placeholder="e.g. PT Diastika Biotekindo Tbk"
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200" />
-                                @error('company_name') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
+                                    class="asset-input" />
+                                @error('company_name') <p class="mt-1 text-xs text-error-700 dark:text-error-400">{{ $message }}</p> @enderror
                             </div>
 
                             <div class="lg:col-span-2">
-                                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                                <label for="app_slogan" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
                                     Application Slogan / Tagline
                                 </label>
-                                <input type="text" name="app_slogan" value="{{ old('app_slogan', $settings['app_slogan'] ?? '') }}"
+                                <input id="app_slogan" type="text" name="app_slogan" value="{{ old('app_slogan', $settings['app_slogan'] ?? '') }}"
                                     placeholder="e.g. Enterprise Asset & Maintenance Management System"
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200" />
-                                @error('app_slogan') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
+                                    class="asset-input" />
+                                @error('app_slogan') <p class="mt-1 text-xs text-error-700 dark:text-error-400">{{ $message }}</p> @enderror
                             </div>
 
                             <div class="lg:col-span-2">
-                                <label class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
+                                <label for="footer_text" class="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-400">
                                     Footer Copyright Text
                                 </label>
-                                <input type="text" name="footer_text" value="{{ old('footer_text', $settings['footer_text'] ?? '') }}"
+                                <input id="footer_text" type="text" name="footer_text" value="{{ old('footer_text', $settings['footer_text'] ?? '') }}"
                                     placeholder="e.g. Assetika. All rights reserved."
-                                    class="h-9 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs text-gray-800 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200" />
-                                @error('footer_text') <p class="mt-1 text-xs text-error-500">{{ $message }}</p> @enderror
+                                    class="asset-input" />
+                                @error('footer_text') <p class="mt-1 text-xs text-error-700 dark:text-error-400">{{ $message }}</p> @enderror
                             </div>
 
                             @include('pages.settings._brand-color')
@@ -76,7 +76,7 @@
                 </div>
 
 	                <!-- Logo & Favicon Upload Card -->
-	                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 space-y-6">
+	                <div class="asset-panel">
 	                    <div>
 	                        <h3 class="text-base font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
 	                            <i data-lucide="image" class="w-5 h-5 text-brand-500"></i>
@@ -136,7 +136,7 @@
 	                </div>
 
 	                <!-- Active Directory / LDAP & Email Notifications Card -->
-	                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 space-y-6">
+	                <div class="asset-panel">
 	                    <div>
 	                        <h3 class="text-base font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2 border-b border-gray-100 pb-3 dark:border-gray-800">
 	                            <i data-lucide="network" class="w-5 h-5 text-brand-500"></i>
@@ -159,7 +159,7 @@
 	                                        <x-ui.badge color="warning" variant="light" size="sm">Inactive / Unreachable</x-ui.badge>
 	                                    @endif
 	                                </div>
-	                                <p class="text-[11px] text-gray-500 dark:text-gray-400">
+	                                <p class="text-theme-xs text-gray-500 dark:text-gray-400">
 	                                    {{ $ldapInfo['message'] ?? 'LDAP Domain Controller is currently unconfigured or running in dummy mode.' }}
 	                                </p>
 	                            </div>
@@ -169,7 +169,7 @@
 	                                    <i data-lucide="mail" class="w-4 h-4 text-brand-500"></i>
 	                                    Auto-Email Notifications
 	                                </span>
-	                                <ul class="text-[11px] text-gray-600 dark:text-gray-400 space-y-1">
+	                                <ul class="text-theme-xs text-gray-600 dark:text-gray-400 space-y-1">
 	                                    <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-success-500"></i> Handover confirmation email</li>
 	                                    <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-success-500"></i> Return confirmation email</li>
 	                                    <li class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-success-500"></i> Asset Maintenance Started Email</li>
@@ -182,7 +182,7 @@
             </form>
 
 	            <!-- Actions Sidebar Card -->
-	            <div class="space-y-6">
+	            <div class="space-y-4">
 	                <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
 	                    <h3 class="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white border-b border-gray-100 pb-3 dark:border-gray-800">
 	                        <i data-lucide="save" class="w-4 h-4 text-brand-500"></i>
