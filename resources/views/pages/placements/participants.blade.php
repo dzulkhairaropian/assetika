@@ -14,7 +14,7 @@
                 $key = ($forReplacement ?? false) ? 'replacement.'.$field : $field;
                 $side = App\Models\PlacementDocument::WITNESS_SIDES[$role][$kind] ?? null;
             @endphp
-            <div @class(['min-w-0', 'sm:col-span-full' => $role === 'finance_witness'])>
+            <div class="min-w-0">
                 <x-form.searchable-select :name="$input" :label="$side ? 'Knowing · '.$side.' (optional)' : $labels[$kind][$role]"
                     :required="$side === null" :selected="old($key, $savedParties[$role]['id'] ?? null)"
                     :x-effect="$side ? 'options = placementPeople' : 'options = placementPeople.filter(person => person.active)'"

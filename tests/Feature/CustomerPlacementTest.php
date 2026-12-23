@@ -385,7 +385,11 @@ test('instrument and contract swaps issue linked handovers and failed swaps roll
     $spare->update(['retired_at' => today()]);
     $swap = $this->receipt + ['replacement_asset_id' => $spare->id, 'return_receiver_witness_id' => $this->sender->id];
     $this->post(route('placements.return', $p), $swap)->assertSessionHasErrors('replacement.requester_it_id');
-    $swap['replacement'] = ['requester_it_id' => $this->secondSender->id, 'requester_receiver_witness_id' => $this->logistics->id] + $this->participants;
+    $swap['replacement'] = [
+        'requester_it_id' => $this->secondSender->id,
+        'requester_receiver_witness_id' => $this->logistics->id,
+        'requester_legal_witness_id' => $this->sender->id,
+    ] + $this->participants;
     $this->post(route('placements.return', $p), $swap)->assertSessionHasErrors('asset_id');
     expect($p->refresh()->active)->toBeTrue()->and($p->return_number)->toBeNull();
     expect(Ticket::count())->toBe(1);
@@ -398,6 +402,7 @@ test('instrument and contract swaps issue linked handovers and failed swaps roll
         ->and($next->handovers)->toHaveCount(2)
         ->and($p->documents()->where('kind', 'return')->sole()->parties['receiver_witness']['id'])->toBe($this->sender->id)
         ->and($next->handovers->firstWhere('kind', 'requester')->parties['receiver_witness']['id'])->toBe($this->logistics->id)
+        ->and($next->handovers->firstWhere('kind', 'requester')->parties['legal_witness']['id'])->toBe($this->sender->id)
         ->and($next->handovers->firstWhere('kind', 'requester')->parties['sender']['id'])->toBe($this->secondSender->id);
     $this->payload['purpose'] = 'contract';
     $this->post(route('placements.store'), $this->payload)->assertSessionHasErrors('asset_id');
@@ -595,6 +600,59 @@ test('Finance can be chosen independently for both handovers and is recorded alo
     expect($requester->refresh()->parties['finance_witness']['id'])->toBe($this->logistics->id);
 });
 
+test('Legal is optional per handover and prints alone or alongside IT, Logistics and Finance', function () {
+    $legal = User::factory()->create([
+        'company_id' => $this->company->id, 'name' => 'Legal Reviewer', 'is_active' => false,
+        'position_id' => Position::create(['name' => 'Legal Counsel'])->id,
+    ]);
+    $finance = User::factory()->create(['company_id' => $this->company->id, 'name' => 'Finance Reviewer']);
+    $other = User::factory()->create(['company_id' => Company::create(['name' => 'Other', 'code' => 'OTH'])->id]);
+    $this->get(route('placements.create', ['asset_id' => $this->asset->id]))->assertOk()
+        ->assertSee('Knowing · Legal (optional)')
+        ->assertSee('name="requester_legal_witness_id"', false)
+        ->assertSee('name="logistics_legal_witness_id"', false);
+
+    $data = $this->payload + [
+        'requester_legal_witness_id' => $this->secondSender->id,
+        'logistics_witness_id' => $this->sender->id,
+        'logistics_receiver_witness_id' => $this->user->id,
+        'logistics_finance_witness_id' => $finance->id,
+        'logistics_legal_witness_id' => $legal->id,
+    ];
+    foreach ([$other, $finance] as $invalid) {
+        $this->post(route('placements.store'), ['logistics_legal_witness_id' => $invalid->id] + $data)
+            ->assertSessionHasErrors('logistics_legal_witness_id');
+    }
+    $this->post(route('placements.store'), $data)->assertSessionHas('success');
+    $placement = AssetPlacement::sole();
+    $this->get(route('placements.show', $placement))->assertOk()
+        ->assertSee('Knowing · Legal &middot; Legal Reviewer', false)
+        ->assertSee('name="replacement[requester_legal_witness_id]"', false)
+        ->assertSee('name="replacement[logistics_legal_witness_id]"', false)
+        ->assertDontSee('name="return_legal_witness_id"', false);
+
+    $legal->position->update(['name' => 'New Position']);
+    foreach ($placement->handovers as $document) {
+        $html = view('pdf.customer-handover', [
+            'placement' => $placement, 'document' => $document, 'number' => $document->number, 'return' => false,
+        ])->render();
+        $knowing = strstr($html, '>Knowing</strong>');
+        if ($document->kind === 'requester') {
+            expect($knowing)->toContain('(Second Sender)')->not->toContain('Legal Reviewer');
+        } else {
+            expect($knowing)->toContain('(First Sender)', '('.e($this->user->name).')', '(Finance Reviewer)', '(Legal Reviewer)', 'Legal Counsel')
+                ->not->toContain('New Position');
+        }
+    }
+
+    $this->put(route('placements.update', $placement), ['logistics_legal_witness_id' => ''] + Arr::except($data, 'asset_id'))
+        ->assertSessionHas('success');
+    $handovers = $placement->handovers()->get()->keyBy('kind');
+    expect($handovers['logistics']->parties)->not->toHaveKey('legal_witness');
+    expect($handovers['logistics']->parties['finance_witness']['id'])->toBe($finance->id)
+        ->and($handovers['requester']->parties['legal_witness']['id'])->toBe($this->secondSender->id);
+});
+
 test('on-site name and contact are independently optional on create and edit', function () {
     $data = Arr::except($this->payload, ['customer_pic', 'contact']);
     $this->get(route('placements.create', ['asset_id' => $this->asset->id]))->assertOk()
@@ -668,8 +726,8 @@ test('editing keeps signed handovers intact while unsigned documents reflect cor
         + Arr::except($this->payload, ['asset_id', 'internal_pic_id', 'requester_it_id']);
     $this->put(route('placements.update', $p), [
         'internal_pic_id' => $this->secondSender->id, 'requester_receiver_witness_id' => $this->logistics->id,
-        'requester_finance_witness_id' => $this->secondSender->id,
-    ] + $data)->assertSessionHasErrors(['internal_pic_id', 'requester_receiver_witness_id', 'requester_finance_witness_id']);
+        'requester_finance_witness_id' => $this->secondSender->id, 'requester_legal_witness_id' => $this->user->id,
+    ] + $data)->assertSessionHasErrors(['internal_pic_id', 'requester_receiver_witness_id', 'requester_finance_witness_id', 'requester_legal_witness_id']);
     $this->put(route('placements.update', $p), $data)->assertSessionHas('success');
     $this->put(route('placements.update', $p), ['notes' => 'Updated again'] + $data)->assertSessionHas('success');
 

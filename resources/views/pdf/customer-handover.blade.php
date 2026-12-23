@@ -18,8 +18,12 @@
         $parties = [$employee($signers['sender']), $employee($signers['receiver'])];
         $selected = array_intersect_key(App\Models\PlacementDocument::WITNESS_SIDES, $signers);
         if ($selected) {
-            // Preserve left and right signature positions on handovers without Finance.
-            $roles = isset($selected['finance_witness']) ? array_keys($selected) : ['witness', 'receiver_witness'];
+            // Keep the original left and right slots unless additional witnesses are selected.
+            $sides = ['witness', 'receiver_witness'];
+            $roles = array_keys($selected);
+            if (!array_diff($roles, $sides)) {
+                $roles = $sides;
+            }
             foreach ($roles as $role) {
                 $witnesses[] = [$signers[$role]['name'] ?? null, $signers[$role]['position'] ?? null];
             }
