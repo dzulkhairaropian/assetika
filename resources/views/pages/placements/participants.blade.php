@@ -7,15 +7,16 @@
 @endphp
 <fieldset class="min-w-0 space-y-3 border-t border-gray-100 pt-3 dark:border-gray-800">
     <legend class="float-left mb-3 w-full text-theme-sm font-semibold">{{ App\Models\PlacementDocument::LABELS[$kind] }}</legend>
-    <div class="clear-both grid gap-3 sm:grid-cols-2 {{ ($compact ?? false) ? 'lg:grid-cols-1' : 'xl:grid-cols-3' }}">
+    <div class="clear-both grid gap-3 sm:grid-cols-2 {{ ($compact ?? false) ? 'lg:grid-cols-1' : '' }}">
         @foreach(App\Models\PlacementDocument::FIELDS[$kind] as $role => $field)
             @php
                 $input = ($forReplacement ?? false) ? "replacement[$field]" : $field;
                 $key = ($forReplacement ?? false) ? 'replacement.'.$field : $field;
+                $side = App\Models\PlacementDocument::WITNESS_SIDES[$role][$kind] ?? null;
             @endphp
             <div class="min-w-0">
-                <x-form.searchable-select :name="$input" :label="$labels[$kind][$role] ?? 'Knowing party (optional)'"
-                    :required="$role !== 'witness'" :options="$people->all()" :selected="old($key, $savedParties[$role]['id'] ?? null)"
+                <x-form.searchable-select :name="$input" :label="$side ? 'Knowing · '.$side.' (optional)' : $labels[$kind][$role]"
+                    :required="$side === null" :options="$people->all()" :selected="old($key, $savedParties[$role]['id'] ?? null)"
                     placeholder="Select employee" input-class="placement-input w-full" />
                 @error($key)<span class="mt-1 block text-xs text-error-600 dark:text-error-400">{{ $message }}</span>@enderror
             </div>

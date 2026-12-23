@@ -14,10 +14,25 @@ class PlacementDocument extends Model
         'return' => 'Return to IT',
     ];
 
+    // The original witness key belongs to the left (sender) column on existing documents.
+    public const WITNESS_SIDES = [
+        'witness' => ['requester' => 'IT', 'logistics' => 'IT', 'return' => 'Returner'],
+        'receiver_witness' => ['requester' => 'Requester', 'logistics' => 'Logistics', 'return' => 'IT'],
+    ];
+
     public const FIELDS = [
-        'requester' => ['sender' => 'requester_it_id', 'receiver' => 'internal_pic_id', 'witness' => 'requester_witness_id'],
-        'logistics' => ['sender' => 'logistics_it_id', 'receiver' => 'logistics_recipient_id', 'witness' => 'logistics_witness_id'],
-        'return' => ['sender' => 'return_sender_id', 'receiver' => 'return_receiver_id', 'witness' => 'return_witness_id'],
+        'requester' => [
+            'sender' => 'requester_it_id', 'receiver' => 'internal_pic_id',
+            'witness' => 'requester_witness_id', 'receiver_witness' => 'requester_receiver_witness_id',
+        ],
+        'logistics' => [
+            'sender' => 'logistics_it_id', 'receiver' => 'logistics_recipient_id',
+            'witness' => 'logistics_witness_id', 'receiver_witness' => 'logistics_receiver_witness_id',
+        ],
+        'return' => [
+            'sender' => 'return_sender_id', 'receiver' => 'return_receiver_id',
+            'witness' => 'return_witness_id', 'receiver_witness' => 'return_receiver_witness_id',
+        ],
     ];
 
     protected $fillable = ['kind', 'number', 'parties', 'created_by', 'signed_path'];

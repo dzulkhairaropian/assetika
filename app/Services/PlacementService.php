@@ -67,7 +67,7 @@ class PlacementService
         $parties = [];
         foreach ($fields as $role => $field) {
             $id = $ids[$field] ?? null;
-            if ($role === 'witness' && ! $id) {
+            if (isset(PlacementDocument::WITNESS_SIDES[$role]) && ! $id) {
                 continue;
             }
             if (in_array((int) $id, array_column($parties, 'id'), true)) {
@@ -76,6 +76,7 @@ class PlacementService
 
             if (isset($existing[$role]) && $existing[$role]['id'] === (int) $id) {
                 $parties[$role] = $existing[$role];
+                $parties[$role]['position'] ??= $people->get($id)?->position?->name;
 
                 continue;
             }

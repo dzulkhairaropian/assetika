@@ -10,25 +10,16 @@
     $witnesses = [];
     if (isset($document)) {
         $signers = $document->parties;
-        $employee = static fn (array $person, string $role) => [
+        $employee = static fn (array $person) => [
             'name' => $person['name'],
-            'details' => [
-                'Role' => $role,
-                'Position' => $person['position'],
-                'Department' => $person['department'],
-            ],
-            'signature' => $person['position'] ?: $role,
+            'details' => ['Department' => $person['department']],
+            'signature' => $person['position'] ?? null,
         ];
-        $parties = [
-            $employee($signers['sender'], $isReturn ? 'Returned by' : 'IT sender'),
-            $employee($signers['receiver'], match ($document->kind) {
-                'requester' => 'Requester',
-                'logistics' => 'Logistics recipient',
-                'return' => 'IT receiver',
-            }),
-        ];
-        if (isset($signers['witness'])) {
-            $witnesses = [[$signers['witness']['name'], $signers['witness']['position']], [null, null]];
+        $parties = [$employee($signers['sender']), $employee($signers['receiver'])];
+        if (array_intersect_key($signers, App\Models\PlacementDocument::WITNESS_SIDES)) {
+            foreach (App\Models\PlacementDocument::WITNESS_SIDES as $role => $sides) {
+                $witnesses[] = [$signers[$role]['name'] ?? null, $signers[$role]['position'] ?? null];
+            }
         }
     } else {
         // Historical customer documents retain the names recorded when they were issued.
@@ -42,7 +33,7 @@
         if ($isReturn) {
             $internal['details']['Internal PIC'] = $record['internal_pic'];
         } else {
-            $internal['details']['Position'] = $record['internal_position'] ?? 'Internal PIC';
+            $internal['signature'] = $record['internal_position'] ?? null;
             if (filled($record['internal_department'] ?? null)) {
                 $internal['details']['Department'] = $record['internal_department'];
             }

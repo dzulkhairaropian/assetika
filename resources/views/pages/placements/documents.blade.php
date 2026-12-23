@@ -12,16 +12,12 @@
     @endif
 
     @foreach($placement->handovers->sortByDesc('kind') as $document)
-        @php($parties = $document->parties)
         <div class="space-y-2 border-t border-gray-100 pt-3 dark:border-gray-800">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-medium">{{ App\Models\PlacementDocument::LABELS[$document->kind] }}</h3>
                 <x-ui.badge size="sm" :color="$document->signed_path ? 'success' : 'warning'">{{ $document->signed_path ? 'Signed' : 'Awaiting signature' }}</x-ui.badge>
             </div>
-            <p class="ui-muted wrap-anywhere">{{ $parties['sender']['name'] }} &rarr; {{ $parties['receiver']['name'] }}</p>
-            @isset($parties['witness'])
-                <p class="ui-meta">Knowing party &middot; {{ $parties['witness']['name'] }}</p>
-            @endisset
+            @include('pages.placements.parties')
             <a class="placement-link inline-flex items-center gap-2 text-xs" href="{{ route('placements.document', [$placement, $document->kind]) }}">
                 <i data-lucide="download" class="size-4 shrink-0"></i>{{ $document->number }} &middot; PDF
             </a>

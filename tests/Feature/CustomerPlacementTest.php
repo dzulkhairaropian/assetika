@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\CustomerSite;
 use App\Models\Department;
 use App\Models\MasterCategory;
+use App\Models\Position;
 use App\Models\Product;
 use App\Models\Status;
 use App\Models\User;
@@ -87,7 +88,8 @@ test('the first customer, site and handover are saved together without leaving t
     $this->customer->delete();
     $this->get(route('placements.create', ['asset_id' => $this->asset->id]))->assertOk()
         ->assertSee('Customer name')->assertSee('Site address')->assertSee('On-site PIC')
-        ->assertSee('IT to requester')->assertSee('IT to logistics')->assertSee('Knowing party (optional)')
+        ->assertSee('IT to requester')->assertSee('IT to logistics')
+        ->assertSee('Knowing · IT (optional)')->assertSee('Knowing · Requester (optional)')->assertSee('Knowing · Logistics (optional)')
         ->assertSee('Placement date')->assertSee('Place &amp; Create Handovers', false);
     $data = [
         'destination' => 'customer', 'customer_name' => 'Regional Hospital',
@@ -224,7 +226,7 @@ test('customer handover and return use the IT minutes and keep their original pa
             'requester' => ['First Sender', 'Original PIC'],
             'logistics' => ['Second Sender', 'Logistics Person'],
         };
-        expect($signatures)->toContain("($sender)", "($recipient)")->not->toContain('(Test Contact)', 'Afrizal Rajab', 'Knowing');
+        expect($signatures)->toContain("($sender)", "($recipient)")->not->toContain('(Test Contact)', 'Afrizal Rajab', 'Knowing', 'Logistics recipient', 'IT sender', 'IT receiver', 'Returned by', 'Requester');
         expect(strpos($signatures, "($sender)"))->toBeLessThan(strpos($signatures, "($recipient)"));
         if ($return) {
             expect($html)->toContain('Good, with charger', $placement->handover_number, '17 December 2026');
@@ -275,9 +277,9 @@ test('instrument and contract swaps issue linked handovers and failed swaps roll
     $p = AssetPlacement::sole();
     $spare = ($this->makeUnit)('SPARE');
     $spare->update(['retired_at' => today()]);
-    $swap = $this->receipt + ['replacement_asset_id' => $spare->id];
+    $swap = $this->receipt + ['replacement_asset_id' => $spare->id, 'return_receiver_witness_id' => $this->sender->id];
     $this->post(route('placements.return', $p), $swap)->assertSessionHasErrors('replacement.requester_it_id');
-    $swap['replacement'] = ['requester_it_id' => $this->secondSender->id] + $this->participants;
+    $swap['replacement'] = ['requester_it_id' => $this->secondSender->id, 'requester_receiver_witness_id' => $this->logistics->id] + $this->participants;
     $this->post(route('placements.return', $p), $swap)->assertSessionHasErrors('asset_id');
     expect($p->refresh()->active)->toBeTrue()->and($p->return_number)->toBeNull();
     $spare->update(['retired_at' => null]);
@@ -287,6 +289,8 @@ test('instrument and contract swaps issue linked handovers and failed swaps roll
         ->and($next->handover_number)->toBe('HANDOVER-CUST/2026/0002')
         ->and($next->instrument)->toBe('Analyzer')
         ->and($next->handovers)->toHaveCount(2)
+        ->and($p->documents()->where('kind', 'return')->sole()->parties['receiver_witness']['id'])->toBe($this->sender->id)
+        ->and($next->handovers->firstWhere('kind', 'requester')->parties['receiver_witness']['id'])->toBe($this->logistics->id)
         ->and($next->handovers->firstWhere('kind', 'requester')->parties['sender']['id'])->toBe($this->secondSender->id);
     $this->payload['purpose'] = 'contract';
     $this->post(route('placements.store'), $this->payload)->assertSessionHasErrors('asset_id');
@@ -298,7 +302,7 @@ test('managers can only use their company sites, people and documents', function
     $other = Company::create(['name' => 'Other', 'code' => 'OTH']);
     $person = User::factory()->create(['company_id' => $other->id]);
     $site = Customer::create(['name' => 'Another', 'company_id' => $other->id])->sites()->create(['name' => 'Remote', 'address' => 'City']);
-    foreach (['internal_pic_id' => $person->id, 'customer_site_id' => $site->id, 'logistics_it_id' => $person->id, 'requester_witness_id' => $person->id] as $field => $id) {
+    foreach (['internal_pic_id' => $person->id, 'customer_site_id' => $site->id, 'logistics_it_id' => $person->id, 'requester_witness_id' => $person->id, 'logistics_receiver_witness_id' => $person->id] as $field => $id) {
         $this->post(route('placements.store'), [$field => $id] + $this->payload)->assertSessionHasErrors($field);
     }
     $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
@@ -345,6 +349,52 @@ test('signers require explicit choices and knowing parties are optional per docu
     $this->post(route('placements.return', $placement), Arr::except($this->receipt, ['return_receiver_id']))
         ->assertSessionHasErrors('return_receiver_id');
     expect($placement->refresh()->active)->toBeTrue();
+});
+
+test('each side can select a different witness and signatures use the recorded job positions only', function () {
+    $staff = [
+        [$this->secondSender, 'IT Support'],
+        [$this->logistics, 'Logistics Officer'],
+        [$this->sender, 'IT Manager'],
+        [$this->user, 'Supply Chain Manager'],
+    ];
+    foreach ($staff as [$employee, $title]) {
+        $employee->update(['position_id' => Position::create(['name' => $title])->id]);
+    }
+    $data = $this->payload + [
+        'logistics_witness_id' => $this->sender->id,
+        'logistics_receiver_witness_id' => $this->user->id,
+        'requester_receiver_witness_id' => $this->logistics->id,
+    ];
+    foreach ([$this->sender, $this->logistics] as $duplicate) {
+        $this->post(route('placements.store'), ['logistics_receiver_witness_id' => $duplicate->id] + $data)
+            ->assertSessionHasErrors('logistics_receiver_witness_id');
+    }
+    $this->post(route('placements.store'), $data)->assertSessionHas('success');
+    $placement = AssetPlacement::sole();
+    $this->get(route('placements.edit', $placement))->assertOk()->assertSee('name="logistics_receiver_witness_id"', false);
+    $this->get(route('placements.show', $placement))->assertOk()->assertSee('Knowing · Logistics')->assertSee('Knowing · Requester');
+    $this->user->position->update(['name' => 'New Job Title']);
+
+    $document = $placement->handovers->firstWhere('kind', 'logistics');
+    $html = view('pdf.customer-handover', [
+        'placement' => $placement, 'document' => $document, 'number' => $document->number, 'return' => false,
+    ])->render();
+    [$identity, $signatures] = explode('<div class="signature-area">', $html);
+    expect($identity)->toContain('Department')->not->toContain('Role', 'Position', 'IT Support', 'Logistics Officer');
+    expect($signatures)->toContain('Knowing')->not->toContain('New Job Title', 'IT sender', 'Logistics recipient', 'Afrizal Rajab');
+    foreach ($staff as [$employee, $title]) {
+        expect($signatures)->toContain('('.$employee->name.')', $title);
+    }
+    expect(strpos($signatures, '(First Sender)'))->toBeLessThan(strpos($signatures, '('.$this->user->name.')'));
+    $this->get(route('placements.document', [$placement, 'logistics']))->assertDownload();
+
+    $edit = Arr::except($data, 'asset_id');
+    $this->put(route('placements.update', $placement), ['logistics_receiver_witness_id' => ''] + $edit)->assertSessionHas('success');
+    expect($document->refresh()->parties)->toHaveKey('witness')->not->toHaveKey('receiver_witness');
+    $requester = $placement->handovers()->where('kind', 'requester')->sole();
+    expect($requester->parties)->not->toHaveKey('witness');
+    expect($requester->parties['receiver_witness']['id'])->toBe($this->logistics->id);
 });
 
 test('on-site name and contact are independently optional on create and edit', function () {
@@ -414,8 +464,9 @@ test('editing keeps signed handovers intact while unsigned documents reflect cor
         ->assertSee('name="logistics_it_id"', false);
     $data = ['customer_pic' => 'Corrected contact', 'logistics_it_id' => $this->sender->id, 'placed_at' => '2026-12-11']
         + Arr::except($this->payload, ['asset_id', 'internal_pic_id', 'requester_it_id']);
-    $this->put(route('placements.update', $p), ['internal_pic_id' => $this->secondSender->id] + $data)
-        ->assertSessionHasErrors('internal_pic_id');
+    $this->put(route('placements.update', $p), [
+        'internal_pic_id' => $this->secondSender->id, 'requester_receiver_witness_id' => $this->logistics->id,
+    ] + $data)->assertSessionHasErrors(['internal_pic_id', 'requester_receiver_witness_id']);
     $this->put(route('placements.update', $p), $data)->assertSessionHas('success');
     $this->put(route('placements.update', $p), ['notes' => 'Updated again'] + $data)->assertSessionHas('success');
 

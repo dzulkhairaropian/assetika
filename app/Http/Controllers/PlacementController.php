@@ -61,7 +61,7 @@ class PlacementController extends Controller
         $rules = [];
         foreach ($kinds as $kind) {
             foreach (PlacementDocument::FIELDS[$kind] as $role => $field) {
-                $rules[$prefix.$field] = $role === 'witness' ? 'nullable|integer|min:1' : 'required|integer|min:1';
+                $rules[$prefix.$field] = isset(PlacementDocument::WITNESS_SIDES[$role]) ? 'nullable|integer|min:1' : 'required|integer|min:1';
             }
         }
 
@@ -71,8 +71,11 @@ class PlacementController extends Controller
     private function people(int $company)
     {
         return User::where('company_id', $company)->where('is_active', true)->orderBy('name')
-            ->get(['id', 'name', 'email'])
-            ->map(fn ($person) => ['id' => $person->id, 'text' => $person->name.' · '.$person->email]);
+            ->with('position:id,name')->get(['id', 'name', 'email', 'position_id'])
+            ->map(fn ($person) => [
+                'id' => $person->id,
+                'text' => implode(' · ', array_filter([$person->name, $person->position?->name, $person->email], 'filled')),
+            ]);
     }
 
     private function options(int $company)

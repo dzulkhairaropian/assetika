@@ -122,7 +122,7 @@
                     <a class="placement-link" href="{{ route('placements.show', $placement) }}#documents">Handover Documents</a>.
                 </p>
             @else
-                <p class="ui-muted">The on-site PIC is a contact only. Participants are locked once a signed copy is uploaded.</p>
+                <p class="ui-muted">Select a witness for either side if needed. Job titles come from employee profiles. Uploading a signed copy locks that document.</p>
                 @foreach(array_keys(App\Models\PlacementDocument::HANDOVERS) as $kind)
                     @php($document = $placement?->handovers->firstWhere('kind', $kind))
                     @if($document?->signed_path)
@@ -131,10 +131,7 @@
                                 <h3 class="font-semibold">{{ App\Models\PlacementDocument::LABELS[$kind] }}</h3>
                                 <x-ui.badge size="sm" color="success">Signed</x-ui.badge>
                             </div>
-                            <p class="ui-muted wrap-anywhere">{{ $document->parties['sender']['name'] }} &rarr; {{ $document->parties['receiver']['name'] }}</p>
-                            @isset($document->parties['witness'])
-                                <p class="ui-meta">Knowing party &middot; {{ $document->parties['witness']['name'] }}</p>
-                            @endisset
+                            @include('pages.placements.parties')
                         </div>
                     @else
                         @include('pages.placements.participants', ['kind' => $kind, 'savedParties' => $document?->parties ?? []])
