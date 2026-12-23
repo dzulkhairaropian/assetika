@@ -49,7 +49,7 @@
                     </thead>
                     <tbody>
                         @forelse($transfers as $transfer)
-                            <tr class="transition-colors hover:bg-gray-50/80 dark:hover:bg-white/[0.03]">
+                            <tr class="transition-colors">
                                 {{-- Asset Info --}}
                                 <td class="asset-identity lg:whitespace-nowrap">
                                     <div class="flex flex-col">

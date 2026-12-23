@@ -84,20 +84,27 @@
   .asset-grid > tbody {
     @apply block divide-y divide-gray-100 border-t border-gray-100 lg:table-row-group lg:border-none dark:divide-gray-800 dark:border-gray-800;
   }
+  /* Sticky actions inherit the row's opaque surface so scrolled content stays hidden. */
+  .asset-grid > tbody > tr:has(> .asset-controls) {
+    @apply lg:bg-white dark:lg:bg-gray-900;
+  }
   .asset-grid > tbody > tr:not(.empty-row) {
-    @apply relative grid grid-cols-2 items-start gap-x-3 gap-y-3 p-4 hover:bg-gray-50 lg:table-row dark:hover:bg-white/5;
+    @apply relative grid grid-cols-2 items-start gap-x-3 gap-y-3 p-4 lg:table-row;
+  }
+  .asset-grid > tbody > tr:not(.empty-row, [aria-selected="true"]) {
+    @apply hover:bg-gray-50 dark:hover:bg-gray-800;
   }
   .asset-grid > tbody > tr[aria-selected="true"] {
-    @apply bg-brand-50 dark:bg-brand-500/10;
+    @apply bg-brand-50;
+    @variant dark {
+      background-color: color-mix(in srgb, var(--color-brand-500) 10%, var(--color-gray-900));
+    }
   }
   .asset-grid > tbody > tr > td {
     @apply min-w-0 lg:px-1.5 lg:py-2 xl:px-2 2xl:px-3;
   }
   .asset-grid .asset-controls {
-    @apply text-right lg:sticky lg:right-0 lg:bg-white lg:dark:bg-gray-900;
-  }
-  .asset-grid > tbody > tr[aria-selected="true"] .asset-controls {
-    @apply lg:bg-brand-50 dark:lg:bg-gray-800;
+    @apply text-right lg:sticky lg:right-0 lg:bg-inherit;
   }
   @media (64rem <= width < 80rem) {
     .asset-grid > thead th {

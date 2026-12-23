@@ -452,7 +452,7 @@
                                 $statusSlug = strtolower($statusName);
 
                             @endphp
-                            <tr :aria-selected="selectedAssets.some(a => a.id === {{ $asset->id }})" class="transition-colors hover:bg-gray-50/80 dark:hover:bg-white/[0.03]">
+                            <tr :aria-selected="selectedAssets.some(a => a.id === {{ $asset->id }})" class="transition-colors">
                                 <td class="asset-pick">
                                     <label class="flex size-10 cursor-pointer items-center justify-center">
                                         <input type="checkbox" class="asset-checkbox asset-select"
