@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\AssetService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 
@@ -170,6 +171,62 @@ test('the 30 day window includes both boundaries and excludes completed returns'
     expect($placement->state)->toBe('Overdue')->and(AssetPlacement::forTab('overdue')->count())->toBe(1);
     $this->post(route('placements.return', $placement), ['returned_at' => today()->toDateString()] + $this->receipt)->assertSessionHas('success');
     expect(AssetPlacement::forTab('overdue')->count())->toBe(0);
+});
+
+test('customer handover and return use the IT minutes and keep their original parties and specifications', function () {
+    $this->user->update(['name' => 'Original PIC']);
+    $this->asset->update([
+        'serial_number' => 'SN-1234', 'device_name' => 'OWNNBIT-011',
+        'specification' => '16 GB RAM', 'accessories' => 'Power adapter',
+    ]);
+    $this->post(route('placements.store'), $this->payload + ['notes' => 'Unit and bag'])->assertSessionHas('success');
+    $placement = AssetPlacement::sole();
+    $this->asset->update(['specification' => '32 GB RAM', 'accessories' => 'Dock']);
+    $this->user->update(['name' => 'Return Officer']);
+    $this->patch(route('placements.extend', $placement), ['expected_return_date' => '2027-01-15'])->assertSessionHas('success');
+    $this->post(route('placements.return', $placement), $this->receipt)->assertSessionHas('success');
+    $placement->refresh();
+
+    foreach (['handover', 'return'] as $kind) {
+        $return = $kind === 'return';
+        $number = $return ? $placement->return_number : $placement->handover_number;
+        $html = view('pdf.customer-handover', compact('placement', 'return', 'number'))->render();
+        expect($html)->toContain('diastikalogo.png', 'MINUTES OF '.strtoupper($kind), $number,
+            'As a FIRST PARTY', 'As a SECOND PARTY', 'Asset Specifications', 'Knowing',
+            'Example', 'Notebook N1', 'SN-1234', '16 GB RAM', 'Power adapter', 'OWNNBIT-011',
+            'Sample Hospital', 'West wing', 'pic@example.com', 'Original PIC')
+            ->not->toContain('32 GB RAM', '2027-01-15', 'employment termination');
+        $signatures = strstr($html, '<div class="signature-area">');
+        expect($signatures)->toContain('(Test Contact)', $return ? '(Return Officer)' : '(Original PIC)');
+        if ($return) {
+            expect($html)->toContain('Good, with charger', $placement->handover_number, '17 December 2026');
+            expect(strpos($signatures, '(Test Contact)'))->toBeLessThan(strpos($signatures, '(Return Officer)'));
+        } else {
+            expect($html)->toContain('24 Dec 2026', 'Unit and bag', '10 December 2026')
+                ->not->toContain('Return Officer', '15 Jan 2027', 'Good, with charger');
+            expect(strpos($signatures, '(Original PIC)'))->toBeLessThan(strpos($signatures, '(Test Contact)'));
+        }
+        expect($this->get(route('placements.document', [$placement, $kind]))->assertOk()->getContent())
+            ->toMatch('/\/Type\s*\/Pages\b[\s\S]*?\/Count\s+1\b/');
+    }
+});
+
+test('previously issued open-ended placements can still print from their original snapshot', function () {
+    $this->post(route('placements.store'), array_replace($this->payload, [
+        'purpose' => 'instrument', 'instrument' => 'Lab analyzer', 'expected_return_date' => null,
+    ]))->assertSessionHas('success');
+    $placement = AssetPlacement::sole();
+    $placement->handover_snapshot = Arr::only($placement->handover_snapshot, [
+        'owner', 'tag', 'serial', 'model', 'customer', 'site', 'address', 'internal_pic', 'issued_by', 'due',
+    ]);
+    $placement->save();
+    $this->asset->update(['serial_number' => 'NEW-SERIAL', 'specification' => 'New hardware']);
+    $html = view('pdf.customer-handover', [
+        'placement' => $placement, 'number' => $placement->handover_number, 'return' => false,
+    ])->render();
+    expect($html)->toContain('MINUTES OF HANDOVER', 'Brand / Type', 'Example Notebook N1', 'Instrument support', 'Lab analyzer', 'Open-ended')
+        ->not->toContain('NEW-SERIAL', 'New hardware');
+    $this->get(route('placements.document', [$placement, 'handover']))->assertDownload('HANDOVER-CUST-2026-0001.pdf');
 });
 
 test('instrument and contract swaps issue linked handovers and failed swaps roll back', function () {
