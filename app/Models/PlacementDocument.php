@@ -55,6 +55,11 @@ class PlacementDocument extends Model
 
     protected $casts = ['parties' => 'array'];
 
+    public static function allowsInactiveEmployee(string $kind, string $role): bool
+    {
+        return isset(self::WITNESS_SIDES[$role][$kind]) || ($kind === 'sales' && $role === 'sender');
+    }
+
     public function contactName(): string
     {
         return $this->parties[$this->kind === 'sales' ? 'sender' : 'receiver']['name'];

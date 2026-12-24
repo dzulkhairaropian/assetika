@@ -26,7 +26,7 @@
                 @else
                     <x-form.searchable-select :name="$input" :label="$side ? 'Knowing · '.$side.' (optional)' : $labels[$kind][$role]"
                         :required="$side === null" :selected="old($key, $savedParties[$role]['id'] ?? null)"
-                        :x-effect="$side ? 'options = placementPeople' : 'options = placementPeople.filter(person => person.active)'"
+                        :x-effect="App\Models\PlacementDocument::allowsInactiveEmployee($kind, $role) ? 'options = placementPeople' : 'options = placementPeople.filter(person => person.active)'"
                         :detailed="true"
                         placeholder="Select employee" input-class="placement-input w-full" />
                 @endif

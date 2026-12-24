@@ -78,16 +78,17 @@ class PlacementService
                 throw ValidationException::withMessages([$field => 'Each signer on the same document must be a different person.']);
             }
 
-            if (isset($existing[$role]) && $existing[$role]['id'] === (int) $id) {
+            $person = $people->get($id);
+            if ($person && isset($existing[$role]) && $existing[$role]['id'] === (int) $id) {
                 $parties[$role] = $existing[$role];
-                $parties[$role]['position'] ??= $people->get($id)?->position?->name;
+                $parties[$role]['position'] ??= $person->position?->name;
 
                 continue;
             }
-            $person = $people->get($id);
-            if (! $person || (! $isWitness && ! $person->is_active)) {
-                throw ValidationException::withMessages([$field => $isWitness
-                    ? 'Choose a witness from the asset company.'
+            $allowsInactive = PlacementDocument::allowsInactiveEmployee($kind, $role);
+            if (! $person || (! $allowsInactive && ! $person->is_active)) {
+                throw ValidationException::withMessages([$field => $allowsInactive
+                    ? 'Choose an employee from the asset company.'
                     : 'Choose an active employee of the asset company.']);
             }
 

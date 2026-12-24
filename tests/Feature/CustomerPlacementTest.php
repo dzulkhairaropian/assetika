@@ -128,7 +128,7 @@ test('sales can hand over directly to an external PIC and signed copies cannot b
     $this->get(route('placements.index', ['unsigned' => 1]))->assertSee('1/2 signed');
 });
 
-test('handover selection validates kinds, company and active Sales employee before issuing any document', function () {
+test('handover selection validates kinds and the Sales sender company before issuing any document', function () {
     $this->post(route('placements.store'), ['handovers' => []] + $this->payload)->assertSessionHasErrors('handovers');
     foreach ([['return'], ['sales', 'sales'], ['unknown']] as $kinds) {
         $this->post(route('placements.store'), ['handovers' => $kinds] + $this->payload)->assertSessionHasErrors('handovers.0');
@@ -136,12 +136,32 @@ test('handover selection validates kinds, company and active Sales employee befo
     $data = ['handovers' => ['sales']] + $this->payload;
     $this->post(route('placements.store'), $data)->assertSessionHasErrors(['sales_sender_id', 'sales_customer_pic']);
     $outside = User::factory()->create(['company_id' => Company::create(['name' => 'External', 'code' => 'EXT'])->id]);
-    $this->sender->update(['is_active' => false]);
-    foreach ([$this->sender, $outside] as $invalid) {
-        $this->post(route('placements.store'), $data + ['sales_sender_id' => $invalid->id, 'sales_customer_pic' => 'Site Receiver'])
-            ->assertSessionHasErrors('sales_sender_id');
-    }
+    $this->post(route('placements.store'), $data + ['sales_sender_id' => $outside->id, 'sales_customer_pic' => 'Site Receiver'])
+        ->assertSessionHasErrors('sales_sender_id');
     expect(AssetPlacement::count())->toBe(0);
+});
+
+test('Sales senders can be inactive without reactivating their account or relaxing other signer rules', function () {
+    $this->sender->update(['is_active' => false]);
+    $data = [
+        'handovers' => ['sales'], 'sales_sender_id' => $this->sender->id,
+        'sales_customer_pic' => 'Site Receiver',
+    ] + $this->payload;
+    $this->get(route('placements.create', ['asset_id' => $this->asset->id]))->assertOk()
+        ->assertViewHas('people', fn ($people) => $people->firstWhere('id', $this->sender->id)['text'] === 'Inactive · First Sender');
+    $this->post(route('placements.store'), ['internal_pic_id' => $this->sender->id] + $data)->assertSessionHasErrors('internal_pic_id');
+    $this->post(route('placements.store'), $data + ['sales_witness_id' => $this->sender->id])->assertSessionHasErrors('sales_witness_id');
+    $this->post(route('placements.store'), $data)->assertSessionHas('success');
+    $placement = AssetPlacement::sole();
+    expect($placement->handovers()->sole()->parties['sender']['id'])->toBe($this->sender->id);
+
+    $this->secondSender->update(['is_active' => false]);
+    $this->put(route('placements.update', $placement), [
+        'sales_sender_id' => $this->secondSender->id,
+    ] + Arr::except($data, 'asset_id'))->assertSessionHas('success');
+    expect($placement->handovers()->sole()->parties['sender']['name'])->toBe('Second Sender')
+        ->and($this->sender->fresh()->is_active)->toBeFalse()
+        ->and($this->secondSender->fresh()->is_active)->toBeFalse();
 });
 
 test('a replacement can use a different handover selection from its original unit', function () {

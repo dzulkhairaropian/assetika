@@ -124,7 +124,7 @@
                 </p>
             @else
                 @include('pages.placements.handover-editor', ['editingPlacement' => $placement])
-                <p class="ui-muted">Choose active employees for internal handovers. Knowing can include inactive employees.</p>
+                <p class="ui-muted">Sales sender and Knowing can include inactive employees. Other employee roles require active accounts.</p>
             @endif
             @if($people->doesntContain('active', true))
                 <p class="text-xs text-amber-800 dark:text-amber-300">No active employees found for {{ $company->name }}.</p>
