@@ -11,7 +11,7 @@
 @endphp
 <form method="POST" action="{{ $placement ? route('placements.update', $placement) : route('placements.store') }}"
       class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_310px] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_340px]"
-      x-data="{ mode: @js($mode), purpose: @js($purpose), placed: @js($placed), placementPeople: @js($people) }">
+      x-data="{ mode: @js($mode), purpose: @js($purpose), placed: @js($placed), placementPeople: @js($people), sitePic: @js(old('customer_pic', $placement?->customer_pic)) }">
     @csrf
     @if($placement)
         @method('PUT')
@@ -105,7 +105,7 @@
             </fieldset>
             <div class="grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-2 dark:border-gray-800">
                 <label class="placement-field">On-site PIC
-                    <input class="placement-input" name="customer_pic" value="{{ old('customer_pic', $placement?->customer_pic) }}" maxlength="100" placeholder="Name at the customer site">
+                    <input class="placement-input" name="customer_pic" x-model="sitePic" value="{{ old('customer_pic', $placement?->customer_pic) }}" maxlength="100" placeholder="Name at the customer site">
                 </label>
                 <label class="placement-field">Phone or email
                     <input class="placement-input" name="contact" value="{{ old('contact', $placement?->contact) }}" maxlength="100" placeholder="On-site phone or email">
@@ -119,25 +119,12 @@
                     x-effect="options = placementPeople.filter(person => person.active)" :detailed="true"
                     :selected="old('internal_pic_id', $placement->internal_pic_id)"
                     placeholder="Select employee" input-class="placement-input w-full" />
-                <p class="ui-muted">This placement has a single handover. You can create separate requester and logistics handovers in
+                <p class="ui-muted">This placement has a single handover. You can add handovers in
                     <a class="placement-link" href="{{ route('placements.show', $placement) }}#documents">Handover Documents</a>.
                 </p>
             @else
-                <p class="ui-muted">Knowing can include inactive employees. Senders and recipients must be active. Uploading a signed copy locks that document.</p>
-                @foreach(array_keys(App\Models\PlacementDocument::HANDOVERS) as $kind)
-                    @php($document = $placement?->handovers->firstWhere('kind', $kind))
-                    @if($document?->signed_path)
-                        <div class="space-y-2 border-t border-gray-100 pt-3 dark:border-gray-800">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <h3 class="font-semibold">{{ App\Models\PlacementDocument::LABELS[$kind] }}</h3>
-                                <x-ui.badge size="sm" color="success">Signed</x-ui.badge>
-                            </div>
-                            @include('pages.placements.parties')
-                        </div>
-                    @else
-                        @include('pages.placements.participants', ['kind' => $kind, 'savedParties' => $document?->parties ?? []])
-                    @endif
-                @endforeach
+                @include('pages.placements.handover-editor', ['editingPlacement' => $placement])
+                <p class="ui-muted">Choose active employees for internal handovers. Knowing can include inactive employees.</p>
             @endif
             @if($people->doesntContain('active', true))
                 <p class="text-xs text-amber-800 dark:text-amber-300">No active employees found for {{ $company->name }}.</p>
@@ -183,7 +170,7 @@
                 <a class="placement-action" href="{{ route('placements.show', $placement) }}">Cancel</a>
             </div>
         @else
-            <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">Saving reserves this unit and creates two numbered PDFs. Upload the requester and logistics copies separately after signing.</p>
+            <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">Saving reserves this unit and creates the selected documents. Upload each signed copy separately.</p>
             <div class="flex flex-col gap-2">
                 <button class="placement-primary" @disabled($people->doesntContain('active', true))><i data-lucide="file-check" class="size-4"></i>Place &amp; Create Handovers</button>
                 <a class="placement-action" href="{{ route('placements.index') }}">Cancel</a>

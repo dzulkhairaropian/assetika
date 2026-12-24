@@ -5,7 +5,7 @@
     $record = $placement->handover_snapshot;
     $today = today()->toDateString();
 @endphp
-<div class="space-y-4" x-data="{ placementPeople: @js($people) }">
+<div class="space-y-4" x-data="{ placementPeople: @js($people), sitePic: @js($placement->customer_pic) }">
     <x-common.page-breadcrumb :pageTitle="$record['tag']" :items="[['label' => 'Customer Placements', 'url' => route('placements.index')]]" />
     <div class="-mt-3 flex flex-wrap items-center justify-between gap-2">
         <a class="placement-link inline-flex items-center gap-1.5" href="{{ route('placements.index') }}"><i data-lucide="arrow-left" class="size-3.5"></i>Back to Placements</a>
@@ -40,13 +40,12 @@
                 <dt>Owner</dt><dd>{{ $record['owner'] }}</dd>
                 <dt>Site address</dt><dd>{{ $placement->site->address }}</dd>
                 <dt>On-site PIC</dt><dd>{{ implode(' · ', array_filter([$placement->customer_pic, $placement->contact], 'filled')) ?: '—' }}</dd>
-                @if($placement->handovers->isEmpty())
+                @unless($placement->handovers->contains('kind', 'requester'))
                     <dt>Internal PIC</dt><dd>{{ $record['internal_pic'] }}</dd>
-                @else
-                    @foreach($placement->handovers->sortByDesc('kind') as $handover)
-                        <dt>{{ ucfirst($handover->kind) }}</dt><dd>{{ $handover->parties['receiver']['name'] }}</dd>
-                    @endforeach
-                @endif
+                @endunless
+                @foreach($placement->handovers as $handover)
+                    <dt>{{ ucfirst($handover->kind) }}</dt><dd>{{ $handover->contactName() }}</dd>
+                @endforeach
                 <dt>Purpose</dt><dd>{{ App\Models\AssetPlacement::PURPOSES[$placement->purpose] }}</dd>
                 @if($placement->instrument)<dt>Instrument</dt><dd>{{ $placement->instrument }}</dd>@endif
                 <dt>Placed</dt><dd>{{ $placement->placed_at->format('d M Y') }} by {{ $record['issued_by'] }}</dd>
@@ -84,7 +83,7 @@
             <form method="POST" action="{{ route('placements.return', $placement) }}" class="grid gap-4 md:grid-cols-2"
                 x-data="{ swapping: @js(filled(old('replacement_asset_id'))) }"
                 @select-changed="if ($event.detail.name === 'replacement_asset_id') swapping = !!$event.detail.id"
-                onsubmit="return confirm('Record the return and close this placement? A replacement will receive two new handovers.')">
+                onsubmit="return confirm('Record the return and close this placement?')">
                 @csrf
                 <label class="placement-field">Return date *
                     <input type="date" class="placement-input" name="returned_at" min="{{ $placement->placed_at->toDateString() }}" max="{{ $today }}" value="{{ old('returned_at', $today) }}" required>
@@ -98,10 +97,7 @@
                 </div>
                 <fieldset x-cloak x-show="swapping" :disabled="!swapping" class="min-w-0 space-y-4 md:col-span-2">
                     <legend class="font-semibold">Replacement handovers</legend>
-                    <p class="ui-muted">Choose the participants again for the replacement asset.</p>
-                    @foreach(array_keys(App\Models\PlacementDocument::HANDOVERS) as $kind)
-                        @include('pages.placements.participants', ['kind' => $kind, 'forReplacement' => true])
-                    @endforeach
+                    @include('pages.placements.handover-editor', ['forReplacement' => true])
                 </fieldset>
                 <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
                     <p class="text-xs">The asset keeps its current condition. Mark damage or start maintenance in Asset Details before returning a faulty unit.</p>

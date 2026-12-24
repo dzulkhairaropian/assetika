@@ -59,6 +59,7 @@ use App\Http\Controllers\StockCountController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketDashboardController;
 use App\Http\Controllers\UserController;
+use App\Models\PlacementDocument;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -183,9 +184,9 @@ Route::middleware('auth')->group(function () {
         Route::patch('placements/{placement}/extend', [PlacementController::class, 'extend'])->name('placements.extend');
         Route::post('placements/{placement}/return', [PlacementController::class, 'close'])->name('placements.return');
         Route::post('placements/{placement}/handovers', [PlacementController::class, 'addHandovers'])->name('placements.handovers');
-        Route::get('placements/{placement}/documents/{kind}', [PlacementController::class, 'document'])->whereIn('kind', ['handover', 'requester', 'logistics', 'return'])->name('placements.document');
-        Route::post('placements/{placement}/signed/{kind?}', [PlacementController::class, 'upload'])->whereIn('kind', ['requester', 'logistics'])->name('placements.upload');
-        Route::get('placements/{placement}/signed/{kind?}', [PlacementController::class, 'signed'])->whereIn('kind', ['requester', 'logistics'])->name('placements.signed');
+        Route::get('placements/{placement}/documents/{kind}', [PlacementController::class, 'document'])->whereIn('kind', ['handover', ...array_keys(PlacementDocument::HANDOVERS), 'return'])->name('placements.document');
+        Route::post('placements/{placement}/signed/{kind?}', [PlacementController::class, 'upload'])->whereIn('kind', array_keys(PlacementDocument::HANDOVERS))->name('placements.upload');
+        Route::get('placements/{placement}/signed/{kind?}', [PlacementController::class, 'signed'])->whereIn('kind', array_keys(PlacementDocument::HANDOVERS))->name('placements.signed');
         Route::get('asset-transfers/create', [AssetTransferController::class, 'create'])->name('asset-transfers.create');
         Route::post('asset-transfers', [AssetTransferController::class, 'store'])->name('asset-transfers.store');
         Route::post('asset-transfers/{transfer}/approve', [AssetTransferController::class, 'approve'])->name('asset-transfers.approve');

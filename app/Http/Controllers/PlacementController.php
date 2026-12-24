@@ -61,11 +61,42 @@ class PlacementController extends Controller
         $rules = [];
         foreach ($kinds as $kind) {
             foreach (PlacementDocument::FIELDS[$kind] as $role => $field) {
-                $rules[$prefix.$field] = isset(PlacementDocument::WITNESS_SIDES[$role]) ? 'nullable|integer|min:1' : 'required|integer|min:1';
+                $rules[$prefix.$field] = match (true) {
+                    $field === 'sales_customer_pic' => 'required|string|max:100',
+                    isset(PlacementDocument::WITNESS_SIDES[$role]) => 'nullable|integer|min:1',
+                    default => 'required|integer|min:1',
+                };
             }
         }
 
         return $rules;
+    }
+
+    private function handoverData(Request $request, array $rules = [], ?AssetPlacement $editing = null, string $prefix = ''): array
+    {
+        $key = $prefix.'handovers';
+        $existing = $editing?->handovers->keyBy('kind');
+        if ($existing?->isEmpty()) {
+            // Original single-document placements have a separate issuance form.
+            return $request->validate($rules + ['handovers' => 'prohibited', 'internal_pic_id' => 'required|integer|min:1']);
+        }
+
+        $request->validate([
+            $key => 'sometimes|required|array|list|min:1|max:'.count(PlacementDocument::HANDOVERS),
+            $key.'.*' => ['string', 'distinct', Rule::in(array_keys(PlacementDocument::HANDOVERS))],
+        ]);
+        $kinds = $request->input($key, $existing?->keys()->all() ?? PlacementDocument::LEGACY_PAIR);
+        foreach ($kinds as $kind) {
+            $fields = $this->participantRules([$kind], $prefix);
+            $rules += $existing?->get($kind)?->signed_path ? array_fill_keys(array_keys($fields), 'prohibited') : $fields;
+        }
+        if (! in_array('requester', $kinds, true)) {
+            $rules[$prefix.'internal_pic_id'] = 'required|integer|min:1';
+        }
+        $data = $request->validate($rules);
+        data_set($data, $key, $kinds);
+
+        return $data;
     }
 
     private function people(int $company)
@@ -154,28 +185,18 @@ class PlacementController extends Controller
 
     public function store(Request $request, PlacementService $service)
     {
-        $data = $request->validate([
-            'asset_id' => 'required|integer',
-            ...$this->placementRules(),
-            ...$this->participantRules(array_keys(PlacementDocument::HANDOVERS)),
-        ]);
+        $data = $this->handoverData($request, ['asset_id' => 'required|integer'] + $this->placementRules());
 
-        return to_route('placements.show', $service->place($data))->with('success', 'Placement recorded. Download the requester and logistics handovers separately.');
+        return to_route('placements.show', $service->place($data))->with('success', 'Placement recorded. The selected handovers are ready.');
     }
 
     public function update(Request $request, AssetPlacement $placement, PlacementService $service)
     {
         abort_unless($placement->active, 404);
         $placement->load('handovers');
-        $rules = $this->placementRules();
-        if ($placement->handovers->isEmpty()) {
-            $rules['internal_pic_id'] = 'required|integer|min:1';
-        }
-        foreach ($placement->handovers as $document) {
-            $fields = $this->participantRules([$document->kind]);
-            $rules += $document->signed_path ? array_fill_keys(array_keys($fields), 'prohibited') : $fields;
-        }
-        $data = $request->validate($rules + ['asset_id' => 'prohibited', 'company_id' => 'prohibited']);
+        $data = $this->handoverData($request, $this->placementRules() + [
+            'asset_id' => 'prohibited', 'company_id' => 'prohibited', 'issued_handovers' => 'sometimes|required|string|max:100',
+        ], $placement);
         $service->update($placement, $data);
 
         return to_route('placements.show', $placement)->with('success', 'Placement updated.');
@@ -193,10 +214,10 @@ class PlacementController extends Controller
 
     public function addHandovers(Request $request, AssetPlacement $placement, PlacementService $service)
     {
-        $data = $request->validate($this->participantRules(array_keys(PlacementDocument::HANDOVERS)));
+        $data = $this->handoverData($request);
         $service->addHandovers($placement, $data);
 
-        return back()->with('success', 'Both handovers are ready. The original document is still available.');
+        return back()->with('success', 'The selected handovers are ready. The original document is still available.');
     }
 
     public function extend(Request $request, AssetPlacement $placement, PlacementService $service)
@@ -209,19 +230,19 @@ class PlacementController extends Controller
 
     public function close(Request $request, AssetPlacement $placement, PlacementService $service)
     {
-        $data = $request->validate([
+        $rules = [
             'returned_at' => 'required|date_format:Y-m-d|before_or_equal:today|after_or_equal:'.$placement->placed_at->toDateString(),
             'return_condition' => 'required|string|max:300',
             'replacement_asset_id' => 'nullable|integer|min:1',
             ...$this->participantRules(['return']),
-            ...($request->filled('replacement_asset_id')
-                ? $this->participantRules(array_keys(PlacementDocument::HANDOVERS), 'replacement.')
-                : []),
-        ]);
+        ];
+        $data = $request->filled('replacement_asset_id')
+            ? $this->handoverData($request, $rules, prefix: 'replacement.')
+            : $request->validate($rules);
         $result = $service->close($placement, $data);
 
         return to_route('placements.show', $result)->with('success', $result->active
-            ? 'Original unit returned. Both handovers are ready for the replacement unit.'
+            ? 'Original unit returned. The selected replacement documents are ready.'
             : 'Return recorded. The return document is ready.');
     }
 

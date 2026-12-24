@@ -15,7 +15,12 @@
             'details' => ['Department' => $person['department']],
             'signature' => $person['position'] ?? null,
         ];
-        $parties = [$employee($signers['sender']), $employee($signers['receiver'])];
+        $receiver = $document->kind === 'sales' ? [
+            'name' => $signers['receiver']['name'],
+            'details' => ['Customer' => $record['customer'], 'Site' => $record['site']],
+            'signature' => $record['customer'],
+        ] : $employee($signers['receiver']);
+        $parties = [$employee($signers['sender']), $receiver];
         $selected = array_intersect_key(App\Models\PlacementDocument::WITNESS_SIDES, $signers);
         if ($selected) {
             // Keep the original left and right slots unless additional witnesses are selected.
@@ -96,6 +101,7 @@
 
     $terms = [
         match ($document->kind ?? null) {
+            'sales' => 'The customer representative acknowledges receipt of the equipment and accessories from Sales for use at the specified site.',
             'logistics' => 'The logistics recipient acknowledges receipt of the equipment for delivery to the customer site listed above.',
             'requester' => 'The requester acknowledges receipt of the equipment for the placement described above.',
             default => $isReturn

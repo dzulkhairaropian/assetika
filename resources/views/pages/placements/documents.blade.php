@@ -3,15 +3,13 @@
     @if($placement->active && $placement->handovers->isEmpty())
         <form action="{{ route('placements.handovers', $placement) }}" method="POST" class="space-y-4">
             @csrf
-            <p class="ui-muted">Select the participants for two new handovers. The original document and any signed copy will stay on file.</p>
-            @foreach(array_keys(App\Models\PlacementDocument::HANDOVERS) as $kind)
-                @include('pages.placements.participants', ['kind' => $kind, 'compact' => true])
-            @endforeach
-            <button class="placement-primary w-full" @disabled($people->doesntContain('active', true))>Create Both Handovers</button>
+            <p class="ui-muted">The original handover and any signed copy will stay on file.</p>
+            @include('pages.placements.handover-editor', ['compact' => true])
+            <button class="placement-primary w-full" @disabled($people->doesntContain('active', true))>Create Selected Handovers</button>
         </form>
     @endif
 
-    @foreach($placement->handovers->sortByDesc('kind') as $document)
+    @foreach($placement->handovers as $document)
         <div class="space-y-2 border-t border-gray-100 pt-3 dark:border-gray-800">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-medium">{{ App\Models\PlacementDocument::LABELS[$document->kind] }}</h3>

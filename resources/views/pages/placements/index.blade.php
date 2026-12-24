@@ -72,11 +72,12 @@
                         </td>
                         <td class="lg:px-4 lg:py-3">
                             <span class="font-medium">{{ $p->customer_pic ?? $p->contact ?? '—' }}</span>
-                            @forelse($p->handovers->sortByDesc('kind') as $doc)
-                                <div class="mt-1 text-gray-500 dark:text-gray-400">{{ ucfirst($doc->kind) }} &middot; {{ $doc->parties['receiver']['name'] }}</div>
-                            @empty
+                            @unless($p->handovers->contains('kind', 'requester'))
                                 <div class="mt-1 text-gray-500 dark:text-gray-400">Internal &middot; {{ $p->handover_snapshot['internal_pic'] }}</div>
-                            @endforelse
+                            @endunless
+                            @foreach($p->handovers as $doc)
+                                <div class="mt-1 text-gray-500 dark:text-gray-400">{{ ucfirst($doc->kind) }} &middot; {{ $doc->contactName() }}</div>
+                            @endforeach
                         </td>
                         <td class="tabular-nums lg:px-4 lg:py-3">
                             {{ $p->placed_at->format('d M Y') }}
@@ -102,7 +103,7 @@
                             @endif
                         </td>
                         <td class="lg:px-4 lg:py-3">
-                            @forelse($p->handovers->sortByDesc('kind') as $doc)
+                            @forelse($p->handovers as $doc)
                                 <a class="placement-link flex min-h-7 items-center gap-1" href="{{ route('placements.document', [$p, $doc->kind]) }}" title="{{ $doc->number }}">
                                     <i data-lucide="download" class="size-3.5 shrink-0"></i>{{ ucfirst($doc->kind) }} PDF
                                 </a>
@@ -111,7 +112,7 @@
                             @endforelse
                             <a class="block text-gray-600 hover:underline dark:text-gray-400" href="{{ route('placements.show', $p) }}#documents">
                                 @if($p->handovers->isNotEmpty())
-                                    {{ $p->handover_number }} &middot; {{ $p->handovers->whereNotNull('signed_path')->count() }}/2 signed
+                                    {{ $p->handover_number }} &middot; {{ $p->handovers->whereNotNull('signed_path')->count() }}/{{ $p->handovers->count() }} signed
                                 @else
                                     {{ $p->signed_path ? 'Signed copy' : 'Upload signed copy' }}
                                 @endif

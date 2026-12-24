@@ -61,6 +61,9 @@ class PlacementService
     private function parties(int $companyId, string $kind, array $data, array $existing = []): array
     {
         $fields = PlacementDocument::FIELDS[$kind];
+        if ($kind === 'sales') {
+            unset($fields['receiver']);
+        }
         $ids = Arr::only($data, array_values($fields));
         $people = User::where('company_id', $companyId)
             ->with(['department', 'position'])->whereKey(array_filter(array_values($ids)))->get()->keyBy('id');
@@ -96,19 +99,73 @@ class PlacementService
             ];
         }
 
+        if ($kind === 'sales') {
+            $parties['receiver'] = ['name' => $data['sales_customer_pic']];
+        }
+
         return $parties;
     }
 
-    private function issueHandovers(AssetPlacement $placement, array $data, array $requester): void
+    private function prepareHandovers(int $companyId, array $data, ?AssetPlacement $placement = null): array
     {
-        foreach (PlacementDocument::HANDOVERS as $kind => $suffix) {
+        $existing = $placement?->handovers->keyBy('kind') ?? collect();
+        $kinds = $data['handovers'] ?? [];
+        // Compare under the placement lock so a stale selection cannot drop a newly issued document.
+        if ((! $kinds && (! $placement?->hasOriginalHandover() || $existing->isNotEmpty()))
+            || (isset($data['issued_handovers']) && $data['issued_handovers'] !== $existing->pluck('id')->sort()->implode(','))) {
+            throw ValidationException::withMessages(['handovers' => 'The documents changed. Reload this placement before editing.']);
+        }
+
+        $documents = [];
+        foreach (array_keys(PlacementDocument::HANDOVERS) as $kind) {
+            $document = $existing->get($kind);
+            $selected = in_array($kind, $kinds, true);
+            if ($document?->signed_path) {
+                if (! $selected || Arr::hasAny($data, array_values(PlacementDocument::FIELDS[$kind]))) {
+                    throw ValidationException::withMessages(['handovers' => 'A signed handover cannot be removed or changed. Reload this placement.']);
+                }
+                $documents[$kind] = $document->parties;
+            } elseif ($selected) {
+                $documents[$kind] = $this->parties($companyId, $kind, $data, $document?->parties ?? []);
+            }
+        }
+
+        // The placement still needs an internal contact for custody and tickets without a requester PDF.
+        $pic = $documents['requester']['receiver'] ?? null;
+        if (! $pic) {
+            $person = User::where('company_id', $companyId)->where('is_active', true)->find($data['internal_pic_id']);
+            if (! $person) {
+                throw ValidationException::withMessages(['internal_pic_id' => 'Choose an active employee of the asset company.']);
+            }
+            $pic = ['id' => $person->id, 'name' => $person->name, 'position' => $person->position?->name, 'department' => $person->department?->name];
+        }
+
+        return [$documents, $pic];
+    }
+
+    private function syncHandovers(AssetPlacement $placement, array $documents): void
+    {
+        $existing = $placement->handovers->keyBy('kind');
+        foreach ($existing as $kind => $document) {
+            if ($document->signed_path) {
+                continue;
+            }
+            if (isset($documents[$kind])) {
+                $document->update(['parties' => $documents[$kind]]);
+            } else {
+                $document->delete();
+            }
+        }
+
+        foreach (array_diff_key($documents, $existing->all()) as $kind => $parties) {
             $placement->documents()->create([
                 'kind' => $kind,
-                'number' => $placement->handover_number.'-'.$suffix,
-                'parties' => $kind === 'requester' ? $requester : $this->parties($placement->company_id, $kind, $data),
+                'number' => $placement->handover_number.'-'.PlacementDocument::HANDOVERS[$kind],
+                'parties' => $parties,
                 'created_by' => auth()->id(),
             ]);
         }
+        $placement->unsetRelation('handovers');
     }
 
     public function addHandovers(AssetPlacement $placement, array $data): void
@@ -118,9 +175,11 @@ class PlacementService
             if ($current->handovers()->exists()) {
                 throw ValidationException::withMessages(['placement' => 'These handovers have already been issued.']);
             }
-            $requester = $this->parties($current->company_id, 'requester', $data);
-            $this->issueHandovers($current, $data, $requester);
-            $current->update(['internal_pic_id' => $requester['receiver']['id']]);
+            [$documents, $pic] = $this->prepareHandovers($current->company_id, $data);
+            $this->syncHandovers($current, $documents);
+            $record = $this->preserveHandovers($current);
+            $record['internal_pic'] = $pic['name'];
+            $current->update(['internal_pic_id' => $pic['id'], 'handover_snapshot' => $record]);
             AssetTicketService::recordPlacement($current, correct: true);
         });
     }
@@ -139,8 +198,7 @@ class PlacementService
             throw ValidationException::withMessages(['customer_site_id' => 'The site must belong to the asset company.']);
         }
 
-        $requester = $this->parties($company->id, 'requester', $data);
-        $pic = $requester['receiver'];
+        [$documents, $pic] = $this->prepareHandovers($company->id, $data);
         $placement = AssetPlacement::create([
             ...Arr::only($data, ['asset_id', 'internal_pic_id', 'customer_pic', 'contact', 'purpose', 'instrument',
                 'placed_at', 'expected_return_date', 'notes']),
@@ -170,7 +228,7 @@ class PlacementService
                 'due' => $data['expected_return_date'] ?? null,
             ],
         ]);
-        $this->issueHandovers($placement, $data, $requester);
+        $this->syncHandovers($placement, $documents);
         AssetTicketService::recordPlacement($placement);
 
         return $placement;
@@ -204,10 +262,17 @@ class PlacementService
                 $record['due'] = $due;
             }
 
-            $this->updateParticipants($current, $data, $record);
+            [$documents, $pic] = $this->prepareHandovers($current->company_id, $data, $current);
+            $this->syncHandovers($current, $documents);
+            if ($current->internal_pic_id !== $pic['id']) {
+                $record['internal_pic'] = $pic['name'];
+                $record['internal_position'] = $pic['position'];
+                $record['internal_department'] = $pic['department'];
+            }
             $current->update([
                 ...Arr::only($data, ['customer_pic', 'contact', 'purpose', 'placed_at']),
                 'customer_site_id' => $site->id,
+                'internal_pic_id' => $pic['id'],
                 'instrument' => $data['purpose'] === 'instrument' ? $data['instrument'] : null,
                 'expected_return_date' => $due,
                 'notes' => $data['notes'] ?? null,
@@ -235,37 +300,6 @@ class PlacementService
         }
 
         return $record;
-    }
-
-    private function updateParticipants(AssetPlacement $placement, array $data, array &$record): void
-    {
-        if ($placement->handovers->isEmpty() && (int) $data['internal_pic_id'] !== $placement->internal_pic_id) {
-            $pic = User::where('company_id', $placement->company_id)->where('is_active', true)->find($data['internal_pic_id']);
-            if (! $pic) {
-                throw ValidationException::withMessages(['internal_pic_id' => 'Choose an active employee of the asset company.']);
-            }
-            $placement->internal_pic_id = $pic->id;
-            $record['internal_pic'] = $pic->name;
-            $record['internal_position'] = $pic->position?->name;
-            $record['internal_department'] = $pic->department?->name;
-        }
-        foreach ($placement->handovers as $document) {
-            $fields = PlacementDocument::FIELDS[$document->kind];
-            if ($document->signed_path) {
-                if (Arr::hasAny($data, array_values($fields))) {
-                    throw ValidationException::withMessages(['placement' => 'A handover has been signed. Reload before editing.']);
-                }
-
-                continue;
-            }
-
-            $parties = $this->parties($placement->company_id, $document->kind, $data, $document->parties);
-            $document->update(['parties' => $parties]);
-            if ($document->kind === 'requester') {
-                $placement->internal_pic_id = $parties['receiver']['id'];
-                $record['internal_pic'] = $parties['receiver']['name'];
-            }
-        }
     }
 
     public function extend(AssetPlacement $placement, string $date): void
