@@ -1,8 +1,13 @@
+@php
+    $language ??= \App\Support\HandoverLanguage::English;
+    $t = $language->text(...);
+@endphp
 <!DOCTYPE html>
-<html>
+<html lang="{{ $language->value }}">
 
 <head>
-    <title>GA Minutes of Return</title>
+    <meta charset="utf-8">
+    <title>{{ $t('ga_return') }}</title>
     <style>
         @page {
             margin: 12mm 14mm;
@@ -10,7 +15,7 @@
 
         body {
             font-family: Arial, sans-serif;
-            font-size: 11.5px;
+            font-size: 12px;
             line-height: 1.35;
             margin: 0;
             padding: 0;
@@ -31,7 +36,7 @@
             text-align: center;
             font-weight: bold;
             margin-top: 8px;
-            font-size: 13px;
+            font-size: 14px;
             text-transform: uppercase;
         }
 
@@ -42,11 +47,12 @@
         }
 
         table.info-table td {
-            padding: 0 !important;
-            line-height: 1.2;
+            padding: 2px 4px 2px 0;
+            line-height: 1.35;
         }
 
         .section-title {
+            margin: 5px 0;
             font-weight: bold;
         }
 
@@ -56,27 +62,23 @@
         }
 
         .spec-table td {
-            padding: 0 !important;
-            line-height: 1.15;
+            padding: 2px 4px 2px 0;
+            line-height: 1.35;
             vertical-align: top;
         }
 
-        .signature-area {
-            margin-top: 8px;
+        table.info-table, .signature-area {
             width: 100%;
+            border-collapse: collapse;
         }
 
-        .signature-box {
-            width: 33.33%;
-            text-align: center;
-            float: left;
-        }
-
-        .signature-name {
-            margin-top: 28px;
-            font-weight: bold;
-            text-decoration: underline;
-        }
+        table.info-table td:first-child { width: 115px; }
+        .spec-table td:first-child { width: 24px; }
+        .spec-table td:nth-child(2) { width: 150px; }
+        .signature-area { margin-top: 16px; table-layout: fixed; }
+        .signature-area td { text-align: center; vertical-align: top; }
+        .signature-name { margin-top: 58px; font-weight: bold; text-decoration: underline; }
+        td { overflow-wrap: break-word; }
 
         p {
             margin: 6px 0;
@@ -84,12 +86,6 @@
 
         .no-break {
             page-break-inside: avoid;
-        }
-
-        .clearfix::after {
-            content: "";
-            clear: both;
-            display: table;
         }
 
         footer {
@@ -109,154 +105,150 @@
         </div>
     </div>
 
-    <div class="doc-title">MINUTES OF RETURN (GA ASSET)</div>
-    <div class="doc-number">
-        No.{{ $sequence_number }}/GA/{{ $company_code }}/RT/{{ $assignment->returned_at->format('m') }}/{{ $assignment->returned_at->format('Y') }}
-    </div>
+    <div class="doc-title">{{ $t('ga_return') }}</div>
+    <div class="doc-number">{{ $t('handover_ref') }} · {{ $assignment->handover_number }}</div>
 
     <p class="no-break">
-        On the day <strong>{{ $day }}</strong> date <strong>{{ $date }}</strong> month <strong>{{ $month }}</strong>
-        in <strong>{{ $year }}</strong>, the return of <strong>{{ $asset->name ?? 'GA Asset' }}</strong> has been
-        carried out between:
+        {{ $t('on') }} <strong>{{ $language->date($assignment->returned_at, 'l, d F Y') }}</strong>,
+        {{ $t('return_intro') }} <strong>{{ $asset->name }}</strong>.
     </p>
 
-    <table class="info-table" style="margin-top: -10px">
-        <tr>
-            <td>Name</td>
-            <td>: {{ $user->name }}</td>
-        </tr>
-        <tr>
-            <td>Position</td>
-            <td>: {{ $user->position->name ?? '-' }}</td>
-        </tr>
-    </table>
-    <div class="section-title">As a FIRST PARTY (The Returner),</div>
-
-    <div class="section-title">With</div>
     <table class="info-table">
         <tr>
-            <td>Name</td>
-            <td>: {{ $admin->name }}</td>
+            <td>{{ $t('name') }}</td>
+            <td>: {{ $assignment->user?->name ?? '-' }}</td>
         </tr>
         <tr>
-            <td>Position</td>
-            <td>: {{ $admin->position->name ?? '-' }}</td>
+            <td>{{ $t('position') }}</td>
+            <td>: {{ $assignment->user?->position?->name ?? '-' }}</td>
         </tr>
     </table>
-    <div class="section-title">As a SECOND PARTY (The Receiver),</div>
+    <div class="section-title">{{ $t('first_return') }}</div>
+
+    <div class="section-title">{{ $t('with') }}</div>
+    <table class="info-table">
+        <tr>
+            <td>{{ $t('name') }}</td>
+            <td>: {{ $assignment->checkedInByUser?->name ?? '-' }}</td>
+        </tr>
+        <tr>
+            <td>{{ $t('position') }}</td>
+            <td>: {{ $assignment->checkedInByUser?->position?->name ?? '-' }}</td>
+        </tr>
+    </table>
+    <div class="section-title">{{ $t('second_return') }}</div>
 
     @php
         $specNo = 1;
         $vehicle = $asset->vehicle;
     @endphp
-    <div class="section-title" style="margin-top: 8px">Asset Specifications:</div>
+    <div class="section-title" style="margin-top: 8px">{{ $t('asset_specs') }}:</div>
     <table class="spec-table no-break">
         <tr>
             <td>{{ $specNo++ }}.</td>
-            <td>Asset Name</td>
+            <td>{{ $t('asset_name') }}</td>
             <td>: {{ $asset->name ?? '-' }}</td>
         </tr>
         <tr>
             <td>{{ $specNo++ }}.</td>
-            <td>Quantity</td>
+            <td>{{ $t('quantity') }}</td>
             <td>: {{ $asset->qty ?? 1 }}</td>
         </tr>
         <tr>
             <td>{{ $specNo++ }}.</td>
-            <td>Category</td>
+            <td>{{ $t('category') }}</td>
             <td>: {{ $asset->category->name ?? '-' }}</td>
         </tr>
         <tr>
             <td>{{ $specNo++ }}.</td>
-            <td>Brand / Model</td>
+            <td>{{ $t('model') }}</td>
             <td>: {{ $asset->brand ?? '-' }} / {{ $asset->model ?? '-' }}</td>
         </tr>
         <tr>
             <td>{{ $specNo++ }}.</td>
-            <td>Asset Code</td>
+            <td>{{ $t('code') }}</td>
             <td>: {{ $asset->asset_code ?? '-' }}</td>
         </tr>
         <tr>
             <td>{{ $specNo++ }}.</td>
-            <td>Inventory Number</td>
+            <td>{{ $t('inventory_number') }}</td>
             <td>: {{ $asset->inventory_number ?? '-' }}</td>
         </tr>
         <tr>
             <td>{{ $specNo++ }}.</td>
-            <td>Serial Number</td>
+            <td>{{ $t('serial') }}</td>
             <td>: {{ $asset->serial_number ?? '-' }}</td>
         </tr>
         <tr>
             <td>{{ $specNo++ }}.</td>
-            <td>Condition on Return</td>
-            <td>: {{ $assignment->condition_on_return ?? '-' }}</td>
+            <td>{{ $t('condition_returned') }}</td>
+            <td>: {{ $language->condition($assignment->condition_on_return) ?? '-' }}</td>
         </tr>
         @if($vehicle)
             @if($vehicle->license_plate)
                 <tr>
                     <td>{{ $specNo++ }}.</td>
-                    <td>License Plate</td>
+                    <td>{{ $t('plate') }}</td>
                     <td>: {{ $vehicle->license_plate }}</td>
                 </tr>
             @endif
             @if($vehicle->chassis_number)
                 <tr>
                     <td>{{ $specNo++ }}.</td>
-                    <td>Chassis Number</td>
+                    <td>{{ $t('chassis') }}</td>
                     <td>: {{ $vehicle->chassis_number }}</td>
                 </tr>
             @endif
             @if($vehicle->engine_number)
                 <tr>
                     <td>{{ $specNo++ }}.</td>
-                    <td>Engine Number</td>
+                    <td>{{ $t('engine') }}</td>
                     <td>: {{ $vehicle->engine_number }}</td>
                 </tr>
             @endif
             @if($vehicle->bpkb_number)
                 <tr>
                     <td>{{ $specNo++ }}.</td>
-                    <td>BPKB Number</td>
+                    <td>{{ $t('bpkb') }}</td>
                     <td>: {{ $vehicle->bpkb_number }}</td>
                 </tr>
             @endif
             @if($vehicle->stnk_number)
                 <tr>
                     <td>{{ $specNo++ }}.</td>
-                    <td>STNK Number</td>
+                    <td>{{ $t('stnk') }}</td>
                     <td>: {{ $vehicle->stnk_number }}</td>
                 </tr>
             @endif
             @if($vehicle->tax_due_date)
                 <tr>
                     <td>{{ $specNo++ }}.</td>
-                    <td>Vehicle Tax Due</td>
-                    <td>: {{ $vehicle->tax_due_date->format('d M Y') }}</td>
+                    <td>{{ $t('tax_due') }}</td>
+                    <td>: {{ $language->date($vehicle->tax_due_date) }}</td>
                 </tr>
             @endif
         @endif
     </table>
 
     @if($assignment->checkin_notes)
-        <p class="no-break"><strong>Additional Notes:</strong> {{ $assignment->checkin_notes }}</p>
+        <p class="no-break"><strong>{{ $t('additional_notes') }}:</strong> {{ $assignment->checkin_notes }}</p>
     @endif
 
-    <p>The asset has been returned in the condition described above.</p>
+    <p>{{ $t('ga_received') }}</p>
 
-    <div class="signature-area clearfix no-break">
-        <div class="signature-box">
-            The Returner,<br><br>
-            <div class="signature-name">({{ $user->name }})</div>
-        </div>
-        <div class="signature-box">
-            <br><br>
-            Knowing
-        </div>
-        <div class="signature-box">
-            The Receiver,<br><br>
-            <div class="signature-name">({{ $admin->name }})</div>
-        </div>
-    </div>
+    <table class="signature-area no-break">
+        <tr>
+            <td>
+                {{ $t('returner') }}
+                <div class="signature-name">({{ $assignment->user?->name ?? '-' }})</div>
+            </td>
+            <td>{{ $t('knowing') }}</td>
+            <td>
+                {{ $t('receiver') }}
+                <div class="signature-name">({{ $assignment->checkedInByUser?->name ?? '-' }})</div>
+            </td>
+        </tr>
+    </table>
 
     <footer class="no-break">
         Jalan Rawa Gelam V Blok L, Kav 11-13, Gedung Etana Lantai 3,<br>

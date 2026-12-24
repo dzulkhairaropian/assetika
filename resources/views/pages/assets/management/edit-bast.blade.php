@@ -114,11 +114,7 @@
                             Save Handover Changes
                         </button>
 
-                        <a href="{{ route('assets.bast', [$asset, $checkout]) }}" target="_blank"
-                           class="asset-action w-full">
-                            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                            Preview PDF
-                        </a>
+                        <x-handover-pdf :href="route('assets.bast', [$asset, $checkout])" label="Preview PDF" class="asset-action w-full" preview />
 
                         <a href="{{ route('assets.show', $asset) }}" class="asset-action w-full">
                             Cancel

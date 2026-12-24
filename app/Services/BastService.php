@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Asset;
 use App\Models\AssetCheckout;
 use App\Models\User;
+use App\Support\HandoverLanguage;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Response;
@@ -40,73 +41,32 @@ class BastService
         return sprintf('Equipment-Loan-Form-%s-%s.pdf', $safeUser, $date->format('Ymd'));
     }
 
-    public static function generateBastPdf(Asset $asset, AssetCheckout $checkout): Response
+    public static function generateBastPdf(Asset $asset, AssetCheckout $checkout, HandoverLanguage $language = HandoverLanguage::English): Response
     {
         $asset->load(['product.brand', 'product.category', 'department.company', 'location', 'operatingSystem', 'assignedToUser.position']);
         $checkout->load(['checkedOutByUser.position', 'checkedOutByUser.department', 'checkedOutToUser.position', 'checkedOutToUser.department', 'checkedInByUser.position', 'checkedInByUser.department', 'supervisor.position', 'department', 'location']);
 
-        if ($checkout->checked_in_at !== null) {
-            $dateForBast = Carbon::parse($checkout->checked_in_at);
-            $seqStr = self::numberSequence($checkout->return_number);
-
-            $user = $checkout->checkedOutToUser ?? $asset->assignedToUser ?? new User(['name' => 'User']);
-            $admin = $checkout->checkedInByUser ?? auth()->user() ?? new User(['name' => 'IT Admin']);
-
-            $knowingUser = $checkout->supervisor;
-            $supervisorName = $knowingUser?->name;
-            $supervisorPosition = $knowingUser?->position?->name ?? 'Supervisor';
-
-            $pdf = Pdf::loadView('pdf.bast_checkin', [
-                'asset' => $asset,
-                'checkout' => $checkout,
-                'day' => $dateForBast->format('l'),
-                'date' => $dateForBast->format('d'),
-                'month' => $dateForBast->format('F'),
-                'year' => $dateForBast->format('Y'),
-                'user' => $user,
-                'user_position' => $user->position?->name ?? 'Staff',
-                'admin' => $admin,
-                'admin_position' => $admin->position?->name ?? 'IT Staff',
-                'it_manager_name' => 'Afrizal Rajab',
-                'it_manager_position' => 'IT Manager',
-                'supervisor_name' => $supervisorName,
-                'supervisor_position' => $supervisorPosition,
-            ])->setPaper('a4', 'portrait');
-
-            $fileName = self::bastUrlSlug($asset, $checkout, $seqStr);
-
-            return $pdf->download($fileName);
-        }
-
-        $dateForBast = Carbon::parse($checkout->checked_out_at ?? $checkout->created_at);
-        $seqStr = self::numberSequence($checkout->handover_number);
-
-        $giver = $checkout->checkedOutByUser ?? auth()->user() ?? new User(['name' => 'IT Admin']);
-        $receiver = $checkout->checkedOutToUser ?? $asset->assignedToUser ?? new User(['name' => 'User']);
-        $knowingUser = $checkout->supervisor;
-        $supervisorName = $knowingUser?->name;
-        $supervisorPosition = $knowingUser?->position?->name ?? 'Supervisor';
+        $isReturn = $checkout->checked_in_at !== null;
+        $employee = $checkout->checkedOutToUser ?? $asset->assignedToUser ?? new User(['name' => $language->text('user')]);
+        $operator = ($isReturn ? $checkout->checkedInByUser : $checkout->checkedOutByUser)
+            ?? auth()->user() ?? new User(['name' => $language->text('it_admin')]);
+        $employeePosition = $employee->position?->name ?? $language->text('staff');
+        $operatorPosition = $operator->position?->name ?? $language->text($isReturn ? 'it_staff' : 'it_support');
 
         $pdf = Pdf::loadView('pdf.bast', [
             'asset' => $asset,
             'checkout' => $checkout,
-            'day' => $dateForBast->format('l'),
-            'date' => $dateForBast->format('d'),
-            'month' => $dateForBast->format('F'),
-            'year' => $dateForBast->format('Y'),
-            'giver' => $giver,
-            'giver_position' => $giver->position?->name ?? 'IT Support',
-            'receiver' => $receiver,
-            'receiver_position' => $receiver->position?->name ?? 'Staff',
-            'it_manager_name' => 'Afrizal Rajab',
-            'it_manager_position' => 'IT Manager',
-            'supervisor_name' => $supervisorName,
-            'supervisor_position' => $supervisorPosition,
+            'language' => $language,
+            'isReturn' => $isReturn,
+            'giver' => $isReturn ? $employee : $operator,
+            'giver_position' => $isReturn ? $employeePosition : $operatorPosition,
+            'receiver' => $isReturn ? $operator : $employee,
+            'receiver_position' => $isReturn ? $operatorPosition : $employeePosition,
+            'supervisor_name' => $checkout->supervisor?->name,
+            'supervisor_position' => $checkout->supervisor?->position?->name,
         ])->setPaper('a4', 'portrait');
 
-        $fileName = self::bastUrlSlug($asset, $checkout, $seqStr);
-
-        return $pdf->download($fileName);
+        return $pdf->download($language->filename(self::bastUrlSlug($asset, $checkout)));
     }
 
     private static function numberSequence(?string $number): string

@@ -16,9 +16,7 @@
                 <x-ui.badge size="sm" :color="$document->signed_path ? 'success' : 'warning'">{{ $document->signed_path ? 'Signed' : 'Awaiting signature' }}</x-ui.badge>
             </div>
             @include('pages.placements.parties')
-            <a class="placement-link inline-flex items-center gap-2 text-xs" href="{{ route('placements.document', [$placement, $document->kind]) }}">
-                <i data-lucide="download" class="size-4 shrink-0"></i>{{ $document->number }} &middot; PDF
-            </a>
+            <x-handover-pdf :href="route('placements.document', [$placement, $document->kind])" :label="$document->number.' · PDF'" class="placement-link min-h-8 text-xs" />
             @if($document->signed_path)
                 <a class="placement-action w-full" href="{{ route('placements.signed', [$placement, $document->kind]) }}">Download signed {{ $document->kind }} copy</a>
             @else
@@ -33,7 +31,7 @@
     @if($placement->hasOriginalHandover())
         <details class="space-y-2 border-t border-gray-100 pt-3 dark:border-gray-800">
             <summary class="cursor-pointer font-medium">Original customer handover</summary>
-            <a class="placement-link block text-xs" href="{{ route('placements.document', [$placement, 'handover']) }}">{{ $placement->handover_number }} &middot; PDF</a>
+            <x-handover-pdf :href="route('placements.document', [$placement, 'handover'])" :label="$placement->handover_number.' · PDF'" class="placement-link min-h-8 text-xs" />
             @if($placement->signed_path)
                 <a class="placement-link block text-xs" href="{{ route('placements.signed', $placement) }}">Download original signed copy</a>
             @else
@@ -42,6 +40,6 @@
         </details>
     @endif
     @if($placement->return_number)
-        <a class="placement-action" href="{{ route('placements.document', [$placement, 'return']) }}"><i data-lucide="download" class="size-4"></i>{{ $placement->return_number }} &middot; PDF</a>
+        <x-handover-pdf :href="route('placements.document', [$placement, 'return'])" :label="$placement->return_number.' · PDF'" class="placement-action" />
     @endif
 </section>

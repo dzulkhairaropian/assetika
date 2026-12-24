@@ -17,6 +17,7 @@ use App\Models\TicketType;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Services\BastService;
+use App\Support\HandoverLanguage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 
@@ -333,7 +334,7 @@ test('asset show page displays comprehensive last user details after checkin and
     $showResponse->assertSee('rina@example.com');
     $showResponse->assertSee('LCD flickering and hinge cracked');
     $showResponse->assertSee('Returned by user before replacement');
-    $showResponse->assertSee('Last Handover PDF');
+    $showResponse->assertSee('Last Return PDF')->assertSee('Bahasa Indonesia')->assertSee('English');
     $showResponse->assertSee($this->admin->name);
 
     // Fallback when asset has legacy user_name set without checkout history
@@ -448,7 +449,9 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     $bastResponse->assertHeader('content-type', 'application/pdf');
     $expectedPrefix = sprintf('ACM-HD-%s-%s-001-Andi-Borrower.pdf', now()->format('m'), now()->format('Y'));
     expect($bastResponse->headers->get('content-disposition'))->toContain($expectedPrefix);
-    $this->get(route('assets.bast.edit', [$asset, $checkout]))->assertOk();
+    $this->get(route('assets.bast.edit', [$asset, $checkout]))->assertOk()->assertSee('Bahasa Indonesia');
+    $this->get(route('assets.bast', [$asset, $checkout, 'lang' => 'id']))
+        ->assertDownload(str_replace('.pdf', '-ID.pdf', $expectedPrefix));
 
     $bastHtml = view('pdf.bast', [
         'asset' => $asset->load(['product.brand', 'product.category', 'location']),
@@ -506,6 +509,8 @@ test('equipment loan form pdf can be downloaded blank, with selected assets, and
     $bastReturnResponse = $this->get(route('assets.bast', [$asset, $checkout->fresh(), BastService::bastUrlSlug($asset, $checkout->fresh())]));
     $bastReturnResponse->assertOk();
     $bastReturnResponse->assertHeader('content-type', 'application/pdf');
+    $this->get(route('assets.bast', [$asset, $checkout, 'lang' => 'id']))
+        ->assertDownload(HandoverLanguage::Indonesian->filename(BastService::bastUrlSlug($asset, $checkout->fresh())));
     expect($bastReturnResponse->getContent())->toMatch('/\/Type\s*\/Pages\b[\s\S]*?\/Count\s+1\b/');
 });
 

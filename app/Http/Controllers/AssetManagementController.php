@@ -13,6 +13,7 @@ use App\Models\Vendor;
 use App\Services\AssetService;
 use App\Services\AssetTicketService;
 use App\Services\BastService;
+use App\Support\HandoverLanguage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -142,7 +143,7 @@ class AssetManagementController extends Controller
             abort(404);
         }
 
-        return BastService::generateBastPdf($asset, $checkout);
+        return BastService::generateBastPdf($asset, $checkout, HandoverLanguage::fromRequest($request));
     }
 
     public function downloadLoanForm(Request $request)

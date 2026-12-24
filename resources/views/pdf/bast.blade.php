@@ -1,5 +1,8 @@
 @php
+    $language ??= \App\Support\HandoverLanguage::English;
+    $t = $language->text(...);
     $isReturn = $isReturn ?? false;
+    $event = $isReturn ? $checkout->checked_in_at : ($checkout->checked_out_at ?? $checkout->created_at);
     $giverPosition = $giver->position?->name ?? $giver_position;
     $receiverPosition = $receiver->position?->name ?? $receiver_position;
     $giverDepartment = $giver->department?->name;
@@ -8,57 +11,49 @@
         [
             'name' => $giver->name,
             'details' => [
-                'Position' => $giverPosition,
-                'Department' => $isReturn ? ($checkout->department?->name ?? $giverDepartment) : ($giverDepartment ?? 'IT Department'),
+                'position' => $giverPosition,
+                'department' => $isReturn ? ($checkout->department?->name ?? $giverDepartment) : ($giverDepartment ?? $t('it_department')),
             ],
             'signature' => $giverPosition,
         ],
         [
             'name' => $receiver->name,
             'details' => [
-                'Position' => $receiverPosition,
-                'Department' => $isReturn ? ($receiverDepartment ?? 'IT Department') : ($checkout->department?->name ?? $receiverDepartment),
+                'position' => $receiverPosition,
+                'department' => $isReturn ? ($receiverDepartment ?? $t('it_department')) : ($checkout->department?->name ?? $receiverDepartment),
             ],
             'signature' => $receiverPosition,
         ],
     ];
 
     $number = $isReturn ? $checkout->return_number : $checkout->handover_number;
-    $equipment = $asset->product->name ?? 'Asset';
+    $equipment = $asset->product->name ?? $t('asset');
     $specifications = [
-        'Brand' => $asset->product->brand->name ?? null,
-        'Type' => $asset->product->name ?? null,
-        'Asset Tag' => $asset->asset_tag,
-        'Specifications' => $asset->specification,
-        'Serial Number' => $asset->serial_number,
-        'Completeness' => $asset->accessories,
-        'Condition' => $isReturn ? ($checkout->condition_report ?? 'Returned') : ($asset->condition_report ?? 'Good'),
-        'Device Name' => $asset->device_name,
+        'brand' => $asset->product->brand->name ?? null,
+        'type' => $asset->product->name ?? null,
+        'tag' => $asset->asset_tag,
+        'specifications' => $asset->specification,
+        'serial' => $asset->serial_number,
+        'accessories' => $asset->accessories,
+        'condition' => $language->condition($isReturn ? ($checkout->condition_report ?? 'Returned') : ($asset->condition_report ?? 'Good')),
+        'device' => $asset->device_name,
     ];
     if ($isReturn) {
         if (filled($checkout->checkin_notes)) {
-            $specifications['Return Notes'] = $checkout->checkin_notes;
+            $specifications['return_notes'] = $checkout->checkin_notes;
         }
     } else {
-        $parties[1]['details']['Location'] = $checkout->location?->name ?? $asset->location?->name;
+        $parties[1]['details']['location'] = $checkout->location?->name ?? $asset->location?->name;
         if ($checkout->expected_return_date) {
-            $specifications['Expected Return'] = $checkout->expected_return_date->format('d M Y');
+            $specifications['due'] = $language->date($checkout->expected_return_date);
         }
         if (filled($checkout->checkout_notes)) {
-            $specifications['Notes'] = $checkout->checkout_notes;
+            $specifications['notes'] = $checkout->checkout_notes;
         }
     }
 
-    $terms = $isReturn ? [
-        'The Second Party confirms receipt of the returned IT asset and all listed completeness/accessories in the stated condition.',
-        'Custody and operational responsibility for the asset are officially transferred back from the First Party to IT Support upon signing.',
-        'Any hardware damage, malfunction, or missing accessories identified upon inspection are recorded in the condition and notes above.',
-        'Corporate data, credentials, and access associated with the asset shall be decommissioned or reassigned according to IT security policy.',
-    ] : [
-        'The Second Party confirms receipt of the above IT asset and all listed completeness/accessories in good working condition.',
-        'The asset shall be used strictly for official company operations and must not be transferred or lent to third parties without IT approval.',
-        'Any hardware damage, malfunction, or loss occurring during custody must be reported immediately to IT Support.',
-        'The asset and all accessories must be returned to IT Support upon role transfer, employment termination, or hardware replacement.',
-    ];
+    $terms = $isReturn
+        ? [$t('it_returned'), $t('it_custody'), $t('it_inspection'), $t('it_access')]
+        : [$t('it_received'), $t('it_use'), $t('it_report'), $t('it_return')];
 @endphp
 @include('pdf.partials.it-handover')

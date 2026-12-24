@@ -8,6 +8,7 @@ use App\Models\GaAssetCategory;
 use App\Models\GaAssetSubcategory;
 use App\Models\GaAssetVehicle;
 use App\Models\User;
+use App\Support\HandoverLanguage;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -304,6 +305,8 @@ class GaAssetController extends Controller
             if ($request->hasFile('checkin_evidence')) {
                 $validated['checkin_evidence'] = $request->file('checkin_evidence')->store('ga-evidence', 'public');
             }
+            $validated['checkin_notes'] = $validated['notes'] ?? null;
+            unset($validated['notes']);
             $validated['checked_in_by_user_id'] = auth()->id();
             $assignment->update($validated);
         }
@@ -389,17 +392,22 @@ class GaAssetController extends Controller
         return response()->json($subcategories);
     }
 
-    public function showBAST(GaAsset $asset, GaAssetAssignment $assignment)
+    public function showBAST(Request $request, GaAsset $asset, GaAssetAssignment $assignment)
     {
         if ($assignment->asset_id !== $asset->id) {
             abort(404);
         }
 
-        $assignment->load(['user.department', 'user.company', 'checkedOutByUser']);
+        $language = HandoverLanguage::fromRequest($request);
+        $return = $request->query('document') === 'return';
+        abort_if($return && ! $assignment->returned_at, 404);
+        $assignment->load(['user.department', 'user.position', 'checkedOutByUser', 'checkedInByUser.position']);
         $asset->load(['category', 'subcategory', 'vehicle']);
 
-        $pdf = Pdf::loadView('pdf.ga_bast', compact('asset', 'assignment'));
+        $template = $return ? 'pdf.ga_bast_checkin' : 'pdf.ga_bast';
+        $pdf = Pdf::loadView($template, compact('asset', 'assignment', 'language'))->setPaper('a4');
+        $type = $return ? 'Return' : 'Handover';
 
-        return $pdf->stream("Handover-GA-{$asset->asset_code}-{$assignment->id}.pdf");
+        return $pdf->stream($language->filename("{$type}-GA-{$asset->asset_code}-{$assignment->id}.pdf"));
     }
 }

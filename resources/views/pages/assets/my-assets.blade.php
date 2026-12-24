@@ -100,12 +100,7 @@
                             <td class="asset-wide" data-label="Handover">
                                 @if($checkout && $canDownloadHandover)
                                     @php($filename = \App\Services\BastService::bastUrlSlug($asset, $checkout))
-                                    <a class="asset-link inline-flex min-h-10 items-center gap-1.5"
-                                       href="{{ route('assets.bast', [$asset, $checkout, $filename]) }}" download="{{ $filename }}"
-                                       aria-label="Download handover PDF for {{ $asset->asset_tag }}">
-                                        <i data-lucide="download" class="size-4 shrink-0" aria-hidden="true"></i>
-                                        Handover PDF
-                                    </a>
+                                    <x-handover-pdf :href="route('assets.bast', [$asset, $checkout, $filename])" label="Handover PDF" class="asset-link min-h-10" title="{{ $asset->asset_tag }}" />
                                     @if($checkout->handover_number)
                                         <p class="text-gray-600 dark:text-gray-400">{{ $checkout->handover_number }}</p>
                                     @endif

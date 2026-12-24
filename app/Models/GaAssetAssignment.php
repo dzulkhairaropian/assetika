@@ -19,6 +19,8 @@ class GaAssetAssignment extends Model
         'returned_at',
         'checkout_evidence',
         'checkin_evidence',
+        'condition_on_return',
+        'checkin_notes',
         'notes',
     ];
 

@@ -11,6 +11,7 @@ use App\Models\Department;
 use App\Models\PlacementDocument;
 use App\Models\User;
 use App\Services\PlacementService;
+use App\Support\HandoverLanguage;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -246,7 +247,7 @@ class PlacementController extends Controller
             : 'Return recorded. The return document is ready.');
     }
 
-    public function document(AssetPlacement $placement, string $kind)
+    public function document(Request $request, AssetPlacement $placement, string $kind)
     {
         $return = $kind === 'return';
         if ($kind === 'handover') {
@@ -259,9 +260,10 @@ class PlacementController extends Controller
         }
         abort_unless($number, 404);
         $placement = $placement->forDocument($kind);
+        $language = HandoverLanguage::fromRequest($request);
 
-        return Pdf::loadView('pdf.customer-handover', compact('placement', 'document', 'return', 'number'))
-            ->setPaper('a4')->download(str_replace('/', '-', $number).'.pdf');
+        return Pdf::loadView('pdf.customer-handover', compact('placement', 'document', 'return', 'number', 'language'))
+            ->setPaper('a4')->download($language->filename(str_replace('/', '-', $number).'.pdf'));
     }
 
     private function signingTarget(AssetPlacement $placement, string $kind): AssetPlacement|PlacementDocument

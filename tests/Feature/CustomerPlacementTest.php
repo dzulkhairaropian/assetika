@@ -16,6 +16,7 @@ use App\Models\Status;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\AssetService;
+use App\Support\HandoverLanguage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -110,10 +111,15 @@ test('sales can hand over directly to an external PIC and signed copies cannot b
     ])->render();
     expect($html)->toContain('(First Sender)', '(Site Receiver)', 'Sample Hospital', '(Logistics Person)', '(Second Sender)');
     $this->get(route('placements.document', [$placement, 'sales']))->assertDownload('HANDOVER-CUST-2026-0001-SAL.pdf');
+    $this->get(route('placements.document', [$placement, 'sales', 'lang' => 'id']))->assertDownload('HANDOVER-CUST-2026-0001-SAL-ID.pdf');
+    $this->get(route('placements.document', [$placement, 'sales', 'lang' => 'fr']))->assertStatus(422);
+    $this->get(route('placements.show', $placement))->assertSee('English')->assertSee('Bahasa Indonesia')
+        ->assertSee(route('placements.document', [$placement, 'sales', 'lang' => 'id']));
     $this->post(route('placements.upload', [$placement, 'sales']), [
         'signed' => UploadedFile::fake()->create('sales.pdf', 10, 'application/pdf'),
     ])->assertSessionHas('success');
     $this->get(route('placements.signed', [$placement, 'sales']))->assertDownload('Signed-HANDOVER-CUST-2026-0001-SAL.pdf');
+    $this->get(route('placements.signed', [$placement, 'sales', 'lang' => 'id']))->assertDownload('Signed-HANDOVER-CUST-2026-0001-SAL.pdf');
     $this->get(route('placements.index', ['unsigned' => 1]))->assertDontSee($placement->handover_number);
     $this->get(route('placements.edit', $placement))->assertOk()->assertDontSee('name="sales_sender_id"', false);
     $edit = Arr::except($this->payload, 'asset_id');
@@ -439,6 +445,15 @@ test('customer handover and return use the IT minutes and keep their original pa
             'Example', 'Notebook N1', 'SN-1234', '16 GB RAM', 'Power adapter', 'OWNNBIT-011',
             'Sample Hospital', 'West wing', 'pic@example.com')
             ->not->toContain('32 GB RAM', '2027-01-15', 'employment termination');
+        $id = view('pdf.customer-handover', compact('placement', 'document', 'return', 'number') + [
+            'language' => HandoverLanguage::Indonesian,
+        ])->render();
+        expect($id)->toContain($number, 'Spesifikasi Aset', 'Peminjaman sementara', 'Sample Hospital', '16 GB RAM',
+            $return ? 'BERITA ACARA PENGEMBALIAN ASET' : 'BERITA ACARA SERAH TERIMA ASET',
+            $return ? 'Kamis, 17 Desember 2026' : 'Kamis, 10 Desember 2026')
+            ->not->toContain('32 GB RAM', 'MINUTES OF', 'handover.');
+        $this->get(route('placements.document', [$placement, $kind, 'lang' => 'id']))
+            ->assertDownload(str_replace('/', '-', $number).'-ID.pdf');
         $signatures = strstr($html, '<div class="signature-area">');
         [$sender, $recipient] = match ($kind) {
             'return' => ['Logistics Person', 'Return Officer'],
@@ -475,6 +490,7 @@ test('previously issued open-ended placements can still print from their origina
     expect($html)->toContain('MINUTES OF HANDOVER', 'Brand / Type', 'Example Notebook N1', 'Instrument support', 'Lab analyzer', 'Open-ended')
         ->not->toContain('NEW-SERIAL', 'New hardware');
     $this->get(route('placements.document', [$placement, 'handover']))->assertDownload('HANDOVER-CUST-2026-0001.pdf');
+    $this->get(route('placements.document', [$placement, 'handover', 'lang' => 'id']))->assertDownload('HANDOVER-CUST-2026-0001-ID.pdf');
     Storage::fake('local');
     $this->post(route('placements.upload', $placement), ['signed' => UploadedFile::fake()->create('original.pdf', 10, 'application/pdf')])->assertSessionHas('success');
     $original = $placement->refresh()->signed_path;
@@ -621,6 +637,7 @@ test('knowing lists and accepts inactive staff only from the asset company acros
 });
 
 test('each side can select a different witness and signatures use the recorded job positions only', function () {
+    $this->user->update(['name' => "Jessica O'Conner"]);
     $staff = [
         [$this->secondSender, 'IT Support'],
         [$this->logistics, 'Logistics Officer'],
@@ -653,9 +670,9 @@ test('each side can select a different witness and signatures use the recorded j
     expect($identity)->toContain('Department')->not->toContain('Role', 'Position', 'IT Support', 'Logistics Officer');
     expect($signatures)->toContain('Knowing')->not->toContain('New Job Title', 'IT sender', 'Logistics recipient', 'Afrizal Rajab');
     foreach ($staff as [$employee, $title]) {
-        expect($signatures)->toContain('('.$employee->name.')', $title);
+        expect($signatures)->toContain('('.e($employee->name).')', $title);
     }
-    expect(strpos($signatures, '(First Sender)'))->toBeLessThan(strpos($signatures, '('.$this->user->name.')'));
+    expect(strpos($signatures, '(First Sender)'))->toBeLessThan(strpos($signatures, '('.e($this->user->name).')'));
     $this->get(route('placements.document', [$placement, 'logistics']))->assertDownload();
 
     $edit = Arr::except($data, 'asset_id');
@@ -701,7 +718,7 @@ test('Finance can be chosen independently for both handovers and is recorded alo
         'placement' => $placement, 'document' => $logistics, 'number' => $logistics->number, 'return' => false,
     ])->render();
     $signatures = strstr($html, '<div class="signature-area">');
-    expect($signatures)->toContain('(First Sender)', '('.$this->user->name.')', '(Finance Reviewer)', 'Finance Manager')
+    expect($signatures)->toContain('(First Sender)', '('.e($this->user->name).')', '(Finance Reviewer)', 'Finance Manager')
         ->not->toContain('Changed Title');
     foreach (['requester', 'logistics'] as $kind) {
         $this->get(route('placements.document', [$placement, $kind]))->assertDownload();

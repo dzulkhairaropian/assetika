@@ -286,10 +286,12 @@
                                                     {{ $assign->condition_on_return ?? '-' }}
                                                 </td>
                                                 <td class="text-right" data-label="Handover">
-                                                    <a href="{{ route('ga-assets.bast', [$asset, $assign]) }}" target="_blank"
-                                                        class="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-theme-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">
-                                                        <i data-lucide="file-text" class="w-3 h-3 text-brand-500"></i> Handover PDF
-                                                    </a>
+                                                    <div class="flex flex-wrap justify-end gap-1.5">
+                                                        <x-handover-pdf :href="route('ga-assets.bast', [$asset, $assign])" label="Handover PDF" class="rounded-md border border-gray-200 bg-white px-2 py-1 text-theme-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300" preview />
+                                                        @if($assign->returned_at)
+                                                            <x-handover-pdf :href="route('ga-assets.bast', [$asset, $assign, 'document' => 'return'])" label="Return PDF" class="rounded-md border border-gray-200 bg-white px-2 py-1 text-theme-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300" preview />
+                                                        @endif
+                                                    </div>
                                                 </td>
                                             </tr>
                                         @empty

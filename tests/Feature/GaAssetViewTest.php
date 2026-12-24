@@ -4,6 +4,7 @@ use App\Models\GaAsset;
 use App\Models\GaAssetCategory;
 use App\Models\GaAssetVehicle;
 use App\Models\User;
+use App\Support\HandoverLanguage;
 use Spatie\Permission\Models\Role;
 
 test('GA asset list searches vehicle plates and only flags upcoming warranties', function () {
@@ -118,4 +119,43 @@ test('GA asset forms save asset and vehicle details', function () {
 
     expect($asset->fresh()->name)->toBe('Updated Service Van');
     expect($asset->fresh()->vehicle?->license_plate)->toBe('B 9876 ZZ');
+});
+
+test('GA handovers and returns offer two languages and retain their own notes', function () {
+    $admin = User::factory()->create(['name' => 'GA Officer']);
+    $admin->assignRole(Role::firstOrCreate(['name' => 'ga_admin']));
+    $this->actingAs($admin);
+    $category = new GaAssetCategory;
+    $category->name = 'Office';
+    $category->code_prefix = 'OFF';
+    $category->save();
+    $asset = GaAsset::create([
+        'asset_code' => 'GA-OFF-01', 'name' => 'Cabinet', 'category_id' => $category->id,
+        'qty' => 1, 'purchase_date' => '2026-01-01', 'purchase_price' => 100000, 'status' => 'Available',
+    ]);
+    $this->post(route('ga-assets.checkout', $asset), [
+        'user_id' => User::factory()->create()->id, 'assigned_at' => '2026-12-10', 'notes' => 'With keys',
+    ])->assertSessionHasNoErrors();
+    $assignment = $asset->assignments()->sole();
+    $url = route('ga-assets.bast', [$asset, $assignment]);
+    $this->get($url.'?document=return')->assertNotFound();
+    $this->get($url.'?lang=unsupported')->assertStatus(422);
+    $this->get($url)->assertOk()->assertHeader('content-type', 'application/pdf');
+    $this->post(route('ga-assets.checkin', $asset), [
+        'returned_at' => '2026-12-17', 'status' => 'Available', 'condition_on_return' => 'Fair', 'notes' => 'Keys returned',
+    ])->assertSessionHasNoErrors();
+    $assignment->refresh();
+    $this->get(route('ga-assets.show', $asset))->assertOk()
+        ->assertSee('Return PDF')->assertSee('document=return&amp;lang=id', false);
+    $language = HandoverLanguage::Indonesian;
+    $data = compact('asset', 'assignment', 'language');
+    expect(view('pdf.ga_bast', $data)->render())->toContain('SERAH TERIMA ASET', 'Kamis, 10 Desember 2026', 'With keys')
+        ->not->toContain('Keys returned');
+    expect(view('pdf.ga_bast_checkin', $data)->render())->toContain(
+        'BERITA ACARA PENGEMBALIAN', $assignment->handover_number, '17 Desember 2026', 'Keys returned', 'GA Officer', 'Cukup baik'
+    );
+    foreach (['handover', 'return'] as $kind) {
+        $pdf = $this->get($url.'?document='.$kind.'&lang=id')->assertOk()->assertHeader('content-type', 'application/pdf');
+        expect($pdf->headers->get('content-disposition'))->toContain('-ID.pdf');
+    }
 });

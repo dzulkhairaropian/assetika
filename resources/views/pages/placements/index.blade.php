@@ -103,13 +103,13 @@
                             @endif
                         </td>
                         <td class="lg:px-4 lg:py-3">
-                            @forelse($p->handovers as $doc)
-                                <a class="placement-link flex min-h-7 items-center gap-1" href="{{ route('placements.document', [$p, $doc->kind]) }}" title="{{ $doc->number }}">
-                                    <i data-lucide="download" class="size-3.5 shrink-0"></i>{{ ucfirst($doc->kind) }} PDF
-                                </a>
-                            @empty
-                                <a class="placement-link" href="{{ route('placements.document', [$p, 'handover']) }}">{{ $p->handover_number }}</a>
-                            @endforelse
+                            <div class="flex flex-col items-start">
+                                @forelse($p->handovers as $doc)
+                                    <x-handover-pdf :href="route('placements.document', [$p, $doc->kind])" :label="ucfirst($doc->kind).' PDF'" class="placement-link min-h-7" :title="$doc->number" />
+                                @empty
+                                    <x-handover-pdf :href="route('placements.document', [$p, 'handover'])" :label="$p->handover_number" class="placement-link min-h-7" />
+                                @endforelse
+                            </div>
                             <a class="block text-gray-600 hover:underline dark:text-gray-400" href="{{ route('placements.show', $p) }}#documents">
                                 @if($p->handovers->isNotEmpty())
                                     {{ $p->handover_number }} &middot; {{ $p->handovers->whereNotNull('signed_path')->count() }}/{{ $p->handovers->count() }} signed
