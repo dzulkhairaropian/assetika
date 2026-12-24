@@ -26,10 +26,11 @@ class CustomerController extends Controller
         $size = $request->integer('per_page', 25);
         $customers = Customer::with(['company', 'sites' => fn ($q) => $q->withCount(['placements as active_count' => fn ($p) => $p->active()])->orderBy('name')])
             ->when($companyId, fn ($q) => $q->where('company_id', $companyId))
+            ->when(! $companyId && $request->filled('company_id'), fn ($q) => $q->where('company_id', $request->integer('company_id')))
             ->when($request->filled('search'), function ($q) use ($request) {
                 $term = '%'.$request->string('search').'%';
                 $q->where(fn ($q) => $q->where('name', 'like', $term)
-                    ->orWhereHas('sites', fn ($s) => $s->where('name', 'like', $term)));
+                    ->orWhereHas('sites', fn ($s) => $s->where('name', 'like', $term)->orWhere('address', 'like', $term)));
             })
             ->orderBy('name')->paginate(in_array($size, [10, 25, 50, 100]) ? $size : 25)->withQueryString();
 

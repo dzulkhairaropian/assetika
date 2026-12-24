@@ -332,6 +332,58 @@ test('the first customer, site and handover are saved together without leaving t
     $this->get(route('placements.document', [$placement, 'requester']))->assertDownload();
 });
 
+test('the customer directory groups sites and filters addresses within the accessible companies', function () {
+    $this->customer->sites()->create(['name' => 'Office', 'address' => 'South wing']);
+    $other = Company::create(['name' => 'Other company', 'code' => 'OT']);
+    $outside = Customer::create(['company_id' => $other->id, 'name' => 'Other clinic']);
+    $outside->sites()->create(['name' => 'First floor', 'address' => 'South wing']);
+    $this->post(route('placements.store'), $this->payload)->assertSessionHas('success');
+
+    $this->get(route('customers.index', ['search' => 'South wing', 'per_page' => 10]))->assertOk()
+        ->assertSee('Customers & Sites')->assertDontSee('Customers &amp; Sites')
+        ->assertSee('Sample Hospital')->assertSee('South wing')->assertDontSee('Other clinic')
+        ->assertSee(route('placements.index', ['site_id' => $this->site->id, 'tab' => 'active']))
+        ->assertSee(route('placements.index', ['site_id' => $this->site->id]))
+        ->assertViewHas('customers', fn ($customers) => $customers->perPage() === 10
+            && $customers->total() === 1 && $customers->first()->sites->sum('active_count') === 1);
+    $this->get(route('customers.index', ['company_id' => $other->id]))->assertOk()
+        ->assertSee('No matching customers')->assertDontSee('Other clinic');
+
+    $this->user->assignRole(Role::firstOrCreate(['name' => 'super_admin']));
+    $this->get(route('customers.index', ['company_id' => $other->id]))->assertOk()
+        ->assertSee('Other clinic')->assertDontSee('Sample Hospital');
+});
+
+test('searching and creating sites preserves the selected asset and its company', function () {
+    $context = ['asset_id' => $this->asset->id, 'per_page' => 10];
+    $this->get(route('customers.index', $context + ['search' => 'missing']))->assertOk()
+        ->assertSee('No matching customers')->assertSee(route('customers.index', $context));
+    $this->get(route('customers.index', $context))->assertOk()->assertSee('Select Site')
+        ->assertSee(route('placements.create', ['asset_id' => $this->asset->id, 'site_id' => $this->site->id]))
+        ->assertSee(route('placements.create', ['asset_id' => $this->asset->id]));
+    $response = $this->post(route('customers.sites.store', $this->customer), [
+        'asset_id' => $this->asset->id, 'site' => 'Annex', 'address' => 'North wing',
+    ]);
+    $site = $this->customer->sites()->where('name', 'Annex')->sole();
+    $response->assertRedirect(route('placements.create', ['asset_id' => $this->asset->id, 'site_id' => $site->id]));
+});
+
+test('site validation keeps the correct editor and pending address without updating the original record', function () {
+    $site = $this->customer->sites()->create(['name' => 'Office', 'address' => 'Original address']);
+    $url = route('customers.sites.update', [$this->customer, $site]);
+    $index = route('customers.index', ['search' => 'Hospital']);
+    $this->from($index)->patch($url, [
+        'editor' => 'edit-'.$site->id, 'site' => $this->site->name, 'address' => 'Updated address',
+    ])->assertRedirect($index)->assertSessionHasErrors('site')
+        ->assertSessionHasInput('editor', 'edit-'.$site->id)
+        ->assertSessionHasInput('address', 'Updated address');
+    expect($site->refresh()->address)->toBe('Original address');
+    $this->withCookie(config('session.cookie'), session()->getId())->get($index)
+        ->assertOk()->assertSee('Updated address')->assertSee('error-site');
+    $this->patch($url, ['site' => 'New office', 'address' => 'Updated address'])->assertSessionHas('success');
+    expect($site->refresh()->name)->toBe('New office')->and($site->address)->toBe('Updated address');
+});
+
 test('adding a site checks the owning company and prevents duplicate names', function () {
     $company = Company::create(['name' => 'External', 'code' => 'EXT']);
     $outside = Customer::create(['name' => 'External customer', 'company_id' => $company->id]);
