@@ -15,7 +15,6 @@ use App\Http\Controllers\AssetTransactionController;
 use App\Http\Controllers\AssetTransferController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
-use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ComponentController;
@@ -65,9 +64,6 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('signin', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('signin', [LoginController::class, 'login'])->middleware('throttle:5,1');
-
-    Route::get('signup', [RegisterController::class, 'showRegistrationForm'])->name('register');
-    Route::post('signup', [RegisterController::class, 'register'])->middleware('throttle:3,1');
 
     Route::get('forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
     Route::post('forgot-password', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');

@@ -2,7 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
+use Illuminate\Support\Facades\Route;
 
 uses(RefreshDatabase::class);
 
@@ -10,7 +10,6 @@ test('guest authentication pages render', function (string $url, string $title) 
     $this->get($url)->assertOk()->assertSee($title.' | Assetika', false);
 })->with([
     ['/signin', 'Sign In'],
-    ['/signup', 'Create Account'],
     ['/forgot-password', 'Forgot Password'],
     ['/reset-password/example?email=person@example.com', 'Reset Password'],
 ]);
@@ -28,21 +27,22 @@ test('reset link errors are visible and offer a recovery path', function () {
         ->assertSee('Request a new reset link');
 });
 
-test('registration rejects mismatched passwords without creating an account', function () {
-    $this->post('/signup', [
-        'fname' => 'Test', 'lname' => 'User', 'email' => 'person@example.com',
-        'password' => 'correct-password', 'password_confirmation' => 'different-password',
-    ])->assertSessionHasErrors('password');
-
-    expect(User::where('email', 'person@example.com')->exists())->toBeFalse();
-});
-
-test('registration accepts matching passwords', function () {
-    Role::firstOrCreate(['name' => 'user']);
+test('public registration is unavailable and cannot create a user', function () {
+    expect(Route::has('register'))->toBeFalse();
+    $this->get('/signup')->assertNotFound();
     $this->post('/signup', [
         'fname' => 'Test', 'lname' => 'User', 'email' => 'person@example.com',
         'password' => 'correct-password', 'password_confirmation' => 'correct-password',
-    ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+    ])->assertNotFound();
 
-    expect(User::where('email', 'person@example.com')->exists())->toBeTrue();
+    $this->assertGuest();
+    $this->assertDatabaseMissing('users', ['email' => 'person@example.com']);
+});
+
+test('existing active users can still sign in', function () {
+    $user = User::factory()->create(['is_active' => true, 'password' => bcrypt('correct-password')]);
+
+    $this->post('/signin', ['email' => $user->email, 'password' => 'correct-password'])
+        ->assertRedirect('/');
+    $this->assertAuthenticatedAs($user);
 });

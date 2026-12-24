@@ -28,6 +28,23 @@ test('user tabs, role filters and membership links keep the correct accounts', f
     $this->get(route('roles.index', ['tab' => 'unassigned']))->assertOk()->assertSee('Unused')->assertDontSee('Asset Auditor');
 });
 
+test('only authorized administrators can create an account from user management', function () {
+    $data = [
+        'name' => 'Test Employee',
+        'email' => 'new-employee@example.com',
+        'roles' => [$this->staff->id],
+        'password' => 'correct-password',
+        'password_confirmation' => 'correct-password',
+    ];
+
+    $this->actingAs($this->employee)->post(route('users.store'), $data)->assertForbidden();
+    $this->assertDatabaseMissing('users', ['email' => $data['email']]);
+
+    $this->actingAs($this->admin)->post(route('users.store'), $data)
+        ->assertRedirect(route('users.index'))->assertSessionHas('success');
+    expect(User::where('email', $data['email'])->sole()->hasRole('staff'))->toBeTrue();
+});
+
 test('user forms render every selected role and keep them through a profile edit', function () {
     $this->get(route('users.create'))->assertOk()->assertSee('Save &amp; Add Another', false);
     $page = $this->get(route('users.edit', $this->employee))->assertOk();
